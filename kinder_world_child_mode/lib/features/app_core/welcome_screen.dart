@@ -202,7 +202,7 @@ class _WelcomeHero extends StatelessWidget {
         child: const Padding(
           padding: EdgeInsets.only(top: AppSpacing.lg),
           child: Center(
-            child: KwMascot(height: 200, motion: KwMascotMotion.wave),
+            child: KwMascot(height: 170, motion: KwMascotMotion.wave),
           ),
         ),
       ),

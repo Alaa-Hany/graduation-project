@@ -406,14 +406,19 @@ class _KwMascotState extends State<KwMascot>
 
   @override
   Widget build(BuildContext context) {
-    final image = Image.asset(
-      AppBrandAssets.mascot,
-      height: widget.height,
-      fit: BoxFit.contain,
-      semanticLabel: widget.semanticLabel,
-      excludeFromSemantics: widget.semanticLabel == null,
-      // The source is 1024x1536; decode near display size to save memory.
-      cacheHeight: (widget.height * 3).round(),
+    // The artwork is 1024x1536 with transparent margins; the kids occupy
+    // x 50..950 and y 190..1276. Crop to that box (plus a few pixels) so
+    // [KwMascot.height] is the height of the kids, not of the empty canvas.
+    const visibleWidth = 0.898;
+    const visibleHeight = 0.72;
+    final fullHeight = widget.height / visibleHeight;
+    final image = ClipRect(
+      child: Align(
+        alignment: const Alignment(-0.235, -0.163),
+        widthFactor: visibleWidth,
+        heightFactor: visibleHeight,
+        child: _buildArtwork(fullHeight),
+      ),
     );
 
     return AnimatedBuilder(
@@ -437,6 +442,19 @@ class _KwMascotState extends State<KwMascot>
             );
         }
       },
+    );
+  }
+
+  Widget _buildArtwork(double fullHeight) {
+    return Image.asset(
+      AppBrandAssets.mascot,
+      height: fullHeight,
+      width: fullHeight * 1024 / 1536,
+      fit: BoxFit.contain,
+      semanticLabel: widget.semanticLabel,
+      excludeFromSemantics: widget.semanticLabel == null,
+      // Decode near display size; the source is far larger than needed.
+      cacheHeight: (fullHeight * 2).round(),
     );
   }
 }

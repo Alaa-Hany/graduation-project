@@ -311,7 +311,7 @@ class _ChildDoor extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final mascotHeight =
-                  (constraints.maxHeight * 0.92).clamp(90.0, 260.0);
+                  (constraints.maxHeight * 0.78).clamp(90.0, 260.0);
               return Row(
                 children: [
                   Expanded(
