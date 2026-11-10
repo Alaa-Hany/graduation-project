@@ -310,7 +310,12 @@ class _SplashBranding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appName = AppLocalizations.of(context)!.appTitle;
+    // Same family as the rendered text, so the measured width (and with it
+    // the rainbow) matches the letters instead of a narrower fallback font.
+    final inherited = DefaultTextStyle.of(context).style;
     final baseStyle = TextStyle(
+      fontFamily: inherited.fontFamily,
+      fontFamilyFallback: inherited.fontFamilyFallback,
       fontSize: layout.titleFontSize,
       fontWeight: FontWeight.w700,
       height: 1.25,
