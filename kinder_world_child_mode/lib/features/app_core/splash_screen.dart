@@ -309,67 +309,73 @@ class _SplashBranding extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appName = AppLocalizations.of(context)!.appTitle;
+    final baseStyle = TextStyle(
+      fontSize: layout.titleFontSize,
+      fontWeight: FontWeight.w700,
+      height: 1.25,
+    );
+
+    // Measure the wordmark so the rainbow spans the letters, not the screen.
+    final painter = TextPainter(
+      text: TextSpan(text: appName, style: baseStyle),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout();
+    final gradient = const LinearGradient(
+      colors: [
+        Color(0xFFD9489F),
+        Color(0xFF6F66E0),
+        Color(0xFF2E8FE8),
+        Color(0xFF2FA85A),
+        Color(0xFFC79A12),
+        Color(0xFFE2703F),
+      ],
+    ).createShader(Rect.fromLTWH(0, 0, painter.width, painter.height));
+    painter.dispose();
+
+    // White outline drawn as hard shadows around the letters. A stroked copy
+    // of the text filled the gaps between letters and read as a white box.
+    final outline = layout.titleStrokeWidth / 2.4;
+    final outlineShadows = <Shadow>[
+      for (var i = 0; i < 12; i++)
+        Shadow(
+          color: Colors.white,
+          blurRadius: 1.5,
+          offset: Offset(
+            outline * math.cos(i * math.pi / 6),
+            outline * math.sin(i * math.pi / 6),
+          ),
+        ),
+    ];
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            if (kDebugMode)
-              ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(
+                appName,
+                maxLines: 1,
+                style: baseStyle.copyWith(
+                  color: Colors.white,
+                  shadows: outlineShadows,
+                ),
+              ),
+              ExcludeSemantics(
                 child: Text(
-                  'Kinder World',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValuesCompat(alpha: 0.95),
-                    fontSize: layout.titleFontSize,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1,
-                    height: 1,
+                  appName,
+                  maxLines: 1,
+                  style: baseStyle.copyWith(
+                    foreground: Paint()..shader = gradient,
                   ),
                 ),
               ),
-            Text(
-              'Kinder World',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                foreground: Paint()
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = layout.titleStrokeWidth
-                  ..color = Colors.white,
-                fontSize: layout.titleFontSize,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1,
-                height: 1,
-              ),
-            ),
-            ShaderMask(
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color(0xFFE98BC8),
-                  Color(0xFF8F89E7),
-                  Color(0xFF77B8FF),
-                  Color(0xFF8BE18A),
-                  Color(0xFFF1DA75),
-                  Color(0xFFF3A281),
-                ],
-              ).createShader(bounds),
-              child: Text(
-                'Kinder World',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: layout.titleFontSize,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                  height: 1,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         SizedBox(height: layout.taglineSpacing),
         Text(
@@ -571,9 +577,10 @@ class _SplashLayout {
       bookTop: height * 0.15,
       bookLeft: width * 0.07,
       bookWidth: width * 0.16,
-      book2Top: height * 0.65,
-      book2Left: width * 0.33,
-      book2Width: width * 0.15,
+      // Kept clear of the wordmark; it used to sit behind the app name.
+      book2Top: height * 0.56,
+      book2Left: width * 0.05,
+      book2Width: width * 0.14,
       starTop: height * 0.13,
       starLeft: width * 0.6,
       starWidth: starWidth,
