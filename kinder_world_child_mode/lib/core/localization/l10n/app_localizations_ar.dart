@@ -96,9 +96,9 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get agreeToTermsError => 'يرجى الموافقة على الشروط والأحكام';
   @override
   String get registrationSuccess =>
-      'تم التسجيل بنجاح! مرحباً بك في كيندر وورلد!';
+      'تم التسجيل بنجاح! مرحباً بك في عالم كيندر!';
   @override
-  String get registerSubtitle => 'انضم إلى كيندر وورلد وابدأ رحلة تعلم طفلك';
+  String get registerSubtitle => 'انضم إلى عالم كيندر وابدأ رحلة تعلم طفلك';
   @override
   String get fullNameLabel => 'الاسم الكامل';
   @override
@@ -155,7 +155,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get selectUserType => 'اختر نوع المستخدم';
   @override
-  String get selectUserTypeSubtitle => 'اختر كيف تريد استخدام كيندر وورلد';
+  String get selectUserTypeSubtitle => 'اختر كيف تريد استخدام عالم كيندر';
   @override
   String get childMode => 'وضع الطفل';
   @override
@@ -734,7 +734,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get sleepMode => 'وضع النوم';
   @override
-  String get sleepModeMessage => 'حان وقت النوم! التطبيق مقفول حتى الصباح. أحلام سعيدة!';
+  String get sleepModeMessage =>
+      'حان وقت النوم! التطبيق مقفول حتى الصباح. أحلام سعيدة!';
   @override
   String get emergencyLock => 'القفل الطارئ';
   @override
@@ -1158,7 +1159,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   // ── Welcome / Onboarding ──
   @override
-  String get welcomeTitle => 'مرحباً بك في كيندر وورلد!';
+  String get welcomeTitle => 'مرحباً بك في عالم كيندر!';
   @override
   String get welcomeSubtitle => 'بيئة تعلم آمنة وممتعة للأطفال';
   @override
@@ -1221,17 +1222,17 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   // ── About ──
   @override
-  String get kinderWorldAppTitle => 'تطبيق كيندر وورلد';
+  String get kinderWorldAppTitle => 'تطبيق عالم كيندر';
   @override
-  String get aboutAppName => 'كيندر وورلد';
+  String get aboutAppName => 'عالم كيندر';
   @override
   String appVersionLabel(String version) => 'الإصدار $version';
   @override
   String get aboutAppDescription =>
-      'كيندر وورلد هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب. نركز على الأنشطة السلوكية والتعليمية والمهارية لتوفير تجربة تعلم شاملة.';
+      'عالم كيندر هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب. نركز على الأنشطة السلوكية والتعليمية والمهارية لتوفير تجربة تعلم شاملة.';
   @override
   String get aboutDescription =>
-      'كيندر وورلد هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب.';
+      'عالم كيندر هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب.';
   @override
   String lastUpdated(String date) => 'آخر تحديث: $date';
 
@@ -1444,7 +1445,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get maintenanceTitle => 'نحن نُحسّن الأمور!';
   @override
   String get maintenanceDescription =>
-      'كيندر وورلد يخضع حالياً للصيانة المجدولة. سنعود قريباً بتجربة أفضل!';
+      'عالم كيندر يخضع حالياً للصيانة المجدولة. سنعود قريباً بتجربة أفضل!';
   @override
   String get maintenanceEtaTitle => 'الوقت المتوقع للعودة';
   @override
@@ -1632,15 +1633,15 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get noActiveAlerts => 'لا توجد تنبيهات نشطة';
   @override
-  String get joinKinderWorld => 'انضم إلى كيندر وورلد';
+  String get joinKinderWorld => 'انضم إلى عالم كيندر';
   @override
   String get passwordVeryStrong => 'قوية جدًا';
   @override
   String get accountCreatedWelcome =>
-      'تم إنشاء الحساب! أهلاً بك في كيندر وورلد.';
+      'تم إنشاء الحساب! أهلاً بك في عالم كيندر.';
   @override
   String get aboutFallbackText =>
-      'يساعد كيندر وورلد أولياء الأمور على توجيه التعلّم في بيئة آمنة.';
+      'يساعد عالم كيندر أولياء الأمور على توجيه التعلّم في بيئة آمنة.';
   @override
   String get aboutSubtitle => 'الإصدار والتراخيص وحقوق النشر';
   @override
@@ -1894,8 +1895,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminCmsYoutubeNoVideosFound => 'لا توجد فيديوهات';
   @override
-  String adminCmsYoutubeImportSuccess(int count) =>
-      'تم استيراد $count فيديو';
+  String adminCmsYoutubeImportSuccess(int count) => 'تم استيراد $count فيديو';
   @override
   String get adminCmsAgeGroupLabel => 'الفئة العمرية';
   @override
@@ -2054,7 +2054,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminDashboardPermissionsTitle => 'صلاحياتك';
   @override
-  String get adminDashboardSubtitle => 'إليك ما يحدث في كيندر وورلد';
+  String get adminDashboardSubtitle => 'إليك ما يحدث في عالم كيندر';
   @override
   String get adminDashboardWelcome => 'مرحبًا بعودتك';
   @override
@@ -2067,10 +2067,9 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminEmailRequired => 'البريد الإلكتروني مطلوب';
   @override
-  String get adminLoginFooter =>
-      'بوابة إدارة كيندر وورلد — دخول للمصرح لهم فقط';
+  String get adminLoginFooter => 'بوابة إدارة عالم كيندر — دخول للمصرح لهم فقط';
   @override
-  String get adminLoginSubtitle => 'سجّل الدخول لإدارة كيندر وورلد';
+  String get adminLoginSubtitle => 'سجّل الدخول لإدارة عالم كيندر';
   @override
   String get adminLogout => 'تسجيل الخروج';
   @override
@@ -2122,8 +2121,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminSettingsSaved => 'تم حفظ الإعدادات';
   @override
-  String get adminSettingsSaveFailed =>
-      'تعذّر حفظ الإعدادات. حاول مرة أخرى.';
+  String get adminSettingsSaveFailed => 'تعذّر حفظ الإعدادات. حاول مرة أخرى.';
   @override
   String get adminSettingsDefaultPlanLabel => 'الخطة الافتراضية';
   @override
@@ -2389,7 +2387,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get amountLabel => 'المبلغ';
   @override
   String get analyticsSubtitle =>
-      'ساعد في تحسين كيندر وورلد من خلال بيانات الاستخدام';
+      'ساعد في تحسين عالم كيندر من خلال بيانات الاستخدام';
   @override
   String get analyticsTitle => 'التحليلات';
   @override
@@ -2568,9 +2566,11 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get passwordResetSuccessSubtitle =>
       'تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول بكلمة مرورك الجديدة.';
   @override
-  String get passwordResetFailed => 'فشل تعيين كلمة المرور. يرجى المحاولة مرة أخرى.';
+  String get passwordResetFailed =>
+      'فشل تعيين كلمة المرور. يرجى المحاولة مرة أخرى.';
   @override
-  String get invalidResetToken => 'رابط إعادة التعيين غير صالح أو منتهي الصلاحية.';
+  String get invalidResetToken =>
+      'رابط إعادة التعيين غير صالح أو منتهي الصلاحية.';
   @override
   String get resetLinkExpiredMessage =>
       'تنتهي صلاحية روابط إعادة تعيين كلمة المرور بعد 30 دقيقة. يرجى طلب رابط جديد.';
@@ -2973,7 +2973,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get startLearning => 'ابدأ التعلّم!';
   @override
-  String get step1OpenEmail => 'افتح البريد الإلكتروني من كيندر وورلد';
+  String get step1OpenEmail => 'افتح البريد الإلكتروني من عالم كيندر';
   @override
   String get step2ClickLink => 'اضغط على رابط "إعادة تعيين كلمة المرور"';
   @override
@@ -3235,7 +3235,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get whatHappensNext => 'ماذا يحدث بعد ذلك؟';
   @override
-  String get whoIsUsingKinderWorld => 'من يستخدم\nكيندر وورلد؟';
+  String get whoIsUsingKinderWorld => 'من يستخدم\nعالم كيندر؟';
   @override
   String get xpBonusEarned => '+ 50 نقطة خبرة إضافية!';
   @override
@@ -3362,7 +3362,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get puzzleTwoPuzzleStyles => 'نوعان من البازل';
   @override
-  String get puzzleTwoPuzzleStylesSubtitle => 'بازل الصور الكلاسيكي وبازل التبديل، كلاهما في مكان واحد!';
+  String get puzzleTwoPuzzleStylesSubtitle =>
+      'بازل الصور الكلاسيكي وبازل التبديل، كلاهما في مكان واحد!';
   @override
   String get puzzleHDPlayTag => 'جودة عالية';
   @override
@@ -3946,8 +3947,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get activityOfDayShareSmileTitle => 'شارك ابتسامة';
 
   @override
-  String get activityOfDaySpotShapesSubtitle =>
-      'دوّر على دائرة ومربع حواليك.';
+  String get activityOfDaySpotShapesSubtitle => 'دوّر على دائرة ومربع حواليك.';
 
   @override
   String get activityOfDaySpotShapesTitle => 'لاحظ شكلين';
@@ -4096,8 +4096,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
       'يجب أن تكون البيانات الوصفية المتقدمة على هيئة كائن JSON (object)';
 
   @override
-  String get adminCmsValidationInvalidJsonSyntax =>
-      'أدخل JSON صحيح قبل الحفظ';
+  String get adminCmsValidationInvalidJsonSyntax => 'أدخل JSON صحيح قبل الحفظ';
 
   @override
   String get adminCmsValidationInvalidUrl => 'أدخل رابط http أو https صحيح';
@@ -4184,7 +4183,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   @override
   String get aiStoryResponse =>
-      'في يوم من الأيام في عالم كيندر وورلد، مستكشف صغير وشجاع اكتشف إن التعلّم هو أعظم مغامرة على الإطلاق. ✨';
+      'في يوم من الأيام في عالم كيندر، مستكشف صغير وشجاع اكتشف إن التعلّم هو أعظم مغامرة على الإطلاق. ✨';
 
   @override
   String get aiTiredResponse =>
@@ -4216,15 +4215,13 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get childProfileBasicInfoTitle => 'قولّنا عن طفلك';
 
   @override
-  String get childProfileInterestsSubtitle =>
-      'اختر حتى 5 اهتمامات (اختياري)';
+  String get childProfileInterestsSubtitle => 'اختر حتى 5 اهتمامات (اختياري)';
 
   @override
   String get childProfileInterestsTitle => 'إيه اهتمامات طفلك؟';
 
   @override
-  String get childProfilePicturePasswordSubtitle =>
-      'اختر 3 صور هيتذكرها طفلك';
+  String get childProfilePicturePasswordSubtitle => 'اختر 3 صور هيتذكرها طفلك';
 
   @override
   String get childProfilePicturePasswordTitle => 'اعمل كلمة سر بالصور';
@@ -4319,7 +4316,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   // ── Legal Pages ──
   @override
-  String get legalCoppaFooterText => 'الأهل في السيطرة دايمًا، والأطفال في أمان.';
+  String get legalCoppaFooterText =>
+      'الأهل في السيطرة دايمًا، والأطفال في أمان.';
 
   @override
   String get legalCoppaHeroSubtitle => 'مصمم للأطفال بعناية وحماية إضافية.';
@@ -4344,11 +4342,10 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get legalPrivacySectionTitle => 'تفاصيل الخصوصية';
 
   @override
-  String get legalTermsFooterText =>
-      'نحمي عائلتك ونوضّح كل شيء بكل بساطة.';
+  String get legalTermsFooterText => 'نحمي عائلتك ونوضّح كل شيء بكل بساطة.';
 
   @override
-  String get legalTermsHeroSubtitle => 'إزاي بنحافظ على كيندر وورلد آمن وودود.';
+  String get legalTermsHeroSubtitle => 'إزاي بنحافظ على عالم كيندر آمن وودود.';
 
   @override
   String get legalTermsHeroTitle => 'قواعد واضحة وبسيطة';
