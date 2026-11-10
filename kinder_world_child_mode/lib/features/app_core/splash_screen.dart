@@ -310,24 +310,12 @@ class _SplashBranding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appName = AppLocalizations.of(context)!.appTitle;
-    // Same family as the rendered text, so the measured width (and with it
-    // the rainbow) matches the letters instead of a narrower fallback font.
-    final inherited = DefaultTextStyle.of(context).style;
     final baseStyle = TextStyle(
-      fontFamily: inherited.fontFamily,
-      fontFamilyFallback: inherited.fontFamilyFallback,
       fontSize: layout.titleFontSize,
       fontWeight: FontWeight.w700,
       height: 1.25,
     );
-
-    // Measure the wordmark so the rainbow spans the letters, not the screen.
-    final painter = TextPainter(
-      text: TextSpan(text: appName, style: baseStyle),
-      textDirection: Directionality.of(context),
-      maxLines: 1,
-    )..layout();
-    final gradient = const LinearGradient(
+    const gradient = LinearGradient(
       colors: [
         Color(0xFFD9489F),
         Color(0xFF6F66E0),
@@ -336,8 +324,7 @@ class _SplashBranding extends StatelessWidget {
         Color(0xFFC79A12),
         Color(0xFFE2703F),
       ],
-    ).createShader(Rect.fromLTWH(0, 0, painter.width, painter.height));
-    painter.dispose();
+    );
 
     // White outline drawn as hard shadows around the letters. A stroked copy
     // of the text filled the gaps between letters and read as a white box.
@@ -371,11 +358,16 @@ class _SplashBranding extends StatelessWidget {
                 ),
               ),
               ExcludeSemantics(
-                child: Text(
-                  appName,
-                  maxLines: 1,
-                  style: baseStyle.copyWith(
-                    foreground: Paint()..shader = gradient,
+                // The mask's bounds are the text's own box, so the rainbow
+                // always spans the letters in both text directions. A shader
+                // set on the text paint is positioned in screen space.
+                child: ShaderMask(
+                  blendMode: BlendMode.srcIn,
+                  shaderCallback: gradient.createShader,
+                  child: Text(
+                    appName,
+                    maxLines: 1,
+                    style: baseStyle.copyWith(color: Colors.white),
                   ),
                 ),
               ),
