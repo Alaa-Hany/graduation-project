@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -283,5 +285,95 @@ void main() {
       router.routerDelegate.currentConfiguration.uri.path,
       Routes.childLogin,
     );
+  });
+
+  // ── Back navigation ─────────────────────────────────────────────────────
+  // `handlePopRoute` is what the Android system back button (and the browser
+  // back button, through the router) delivers to the framework.
+
+  String currentPath(ProviderContainer container) => container
+      .read(routerProvider)
+      .routerDelegate
+      .currentConfiguration
+      .uri
+      .path;
+
+  Future<ProviderContainer> pumpAtUserType(WidgetTester tester) async {
+    final container = await _pumpApp(
+      tester,
+      preferences: const <String, Object>{
+        'app_locale': 'en',
+        'onboarding_completed': true,
+      },
+    );
+    await _pumpPastSplash(tester);
+    expect(currentPath(container), Routes.selectUserType);
+    return container;
+  }
+
+  testWidgets('system back on parent login returns to user type selection', (
+    WidgetTester tester,
+  ) async {
+    final container = await pumpAtUserType(tester);
+    container.read(routerProvider).go(Routes.parentLogin);
+    await tester.pumpAndSettle();
+    expect(currentPath(container), Routes.parentLogin);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(currentPath(container), Routes.selectUserType);
+  });
+
+  testWidgets('system back on child login returns to user type selection', (
+    WidgetTester tester,
+  ) async {
+    final container = await pumpAtUserType(tester);
+    container.read(routerProvider).go(Routes.childLogin);
+    await tester.pumpAndSettle();
+    expect(currentPath(container), Routes.childLogin);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(currentPath(container), Routes.selectUserType);
+  });
+
+  testWidgets('system back on user type selection returns to welcome', (
+    WidgetTester tester,
+  ) async {
+    final container = await pumpAtUserType(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(currentPath(container), Routes.welcome);
+  });
+
+  testWidgets('system back closes a pushed page before leaving the route', (
+    WidgetTester tester,
+  ) async {
+    final container = await pumpAtUserType(tester);
+    final router = container.read(routerProvider);
+    router.go(Routes.parentLogin);
+    await tester.pumpAndSettle();
+
+    // Many screens open detail pages with Navigator.push; back must close
+    // that page and stay on the same route underneath.
+    unawaited(
+      router.routerDelegate.navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('pushed-page')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('pushed-page'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('pushed-page'), findsNothing);
+    expect(currentPath(container), Routes.parentLogin);
   });
 }

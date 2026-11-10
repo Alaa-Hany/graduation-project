@@ -20,6 +20,8 @@ class AppNavigationController {
 
   List<String> get history => List.unmodifiable(_history);
 
+  GoRouter? get router => _router;
+
   void attach(GoRouter router) {
     if (identical(_router, router)) {
       _recordCurrentLocation();
@@ -99,8 +101,11 @@ class AppNavigationController {
       if (resolvedFallback != currentLocation) {
         clearHistory(seedLocation: resolvedFallback);
         router.go(resolvedFallback);
+        return true;
       }
-      return true;
+      // Nowhere left to go back to (the first screen). Report "not handled"
+      // so the platform can do its default: leave the app on Android.
+      return false;
     } finally {
       unawaited(Future<void>.microtask(() {
         _backHandlingLocked = false;
@@ -117,6 +122,13 @@ class AppNavigationController {
 
   String fallbackFor(String location) {
     final normalized = _normalize(location);
+
+    // Login/register screens live under /parent, /child and /admin too, so
+    // they must be matched before the section rules below; otherwise back
+    // from the parent login aimed at the (guarded) parent dashboard.
+    if (_isAuthRoute(normalized)) {
+      return Routes.selectUserType;
+    }
 
     if (normalized == Routes.adminDashboard) {
       return Routes.selectUserType;
@@ -331,7 +343,13 @@ class AppNavigationController {
   }
 }
 
-class AppNavigationBackHandler extends ConsumerWidget {
+/// Routes the platform back button (Android system back, browser back) through
+/// the same history as the in-app back arrow.
+///
+/// This widget sits in `MaterialApp.builder`, above the app's Navigator, so a
+/// `PopScope` here is never consulted: `PopScope` only works inside a route.
+/// It therefore listens for the pop request on the binding instead.
+class AppNavigationBackHandler extends ConsumerStatefulWidget {
   const AppNavigationBackHandler({
     super.key,
     required this.child,
@@ -340,16 +358,42 @@ class AppNavigationBackHandler extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        ref.read(appNavigationControllerProvider).handleSystemBack(context);
-      },
-      child: child,
-    );
+  ConsumerState<AppNavigationBackHandler> createState() =>
+      _AppNavigationBackHandlerState();
+}
+
+class _AppNavigationBackHandlerState
+    extends ConsumerState<AppNavigationBackHandler>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
   }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    final controller = ref.read(appNavigationControllerProvider);
+    final router = controller.router;
+    if (router == null) return false;
+
+    // Dialogs, sheets, pages opened with Navigator.push and screens with
+    // their own PopScope get the first chance, exactly as before.
+    if (await router.routerDelegate.popRoute()) return true;
+
+    final navigatorContext = router.routerDelegate.navigatorKey.currentContext;
+    if (navigatorContext == null || !navigatorContext.mounted) return false;
+    return controller.handleSystemBack(navigatorContext);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class AppBackButton extends StatelessWidget {
