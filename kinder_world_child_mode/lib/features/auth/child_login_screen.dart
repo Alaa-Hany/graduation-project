@@ -954,20 +954,6 @@ class _ChildLoginScreenState extends ConsumerState<ChildLoginScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: ChildPalette.text(brightness),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: _isLoading
-            ? const SizedBox.shrink()
-            : AppBackButton(
-                fallback: Routes.selectUserType,
-                icon: Icons.arrow_back,
-                iconSize: 24,
-              ),
-      ),
       body: ChildSkyBackground(
         child: SafeArea(
           child: SingleChildScrollView(
@@ -982,6 +968,22 @@ class _ChildLoginScreenState extends ConsumerState<ChildLoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Inside the width-capped column, so on wide screens the
+                  // arrow sits with the form instead of the far corner.
+                  SizedBox(
+                    height: 56,
+                    child: _isLoading
+                        ? null
+                        : Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: AppBackButton(
+                              fallback: Routes.selectUserType,
+                              icon: Icons.arrow_back,
+                              iconSize: 24,
+                              color: ChildPalette.text(brightness),
+                            ),
+                          ),
+                  ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
