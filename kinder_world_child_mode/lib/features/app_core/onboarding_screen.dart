@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/providers/app_launch_provider.dart';
+import 'package:kinder_world/core/constants/app_constants.dart';
 import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/kw_components.dart';
@@ -15,6 +16,7 @@ class _OnboardingData {
   final String subtitle;
   final String description;
   final IconData icon;
+  final String image;
   final List<Color> Function(BuildContext context) gradientBuilder;
   final IconData decorIcon1;
   final IconData decorIcon2;
@@ -25,6 +27,7 @@ class _OnboardingData {
     required this.subtitle,
     required this.description,
     required this.icon,
+    required this.image,
     required this.gradientBuilder,
     required this.decorIcon1,
     required this.decorIcon2,
@@ -84,6 +87,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           subtitle: l10n.onboardingLearnSubtitle,
           description: l10n.onboardingLearnDescription,
           icon: Icons.auto_stories_rounded,
+          image: 'assets/images/educational_main.png',
           gradientBuilder: (context) {
             final colors = Theme.of(context).colorScheme;
             return [
@@ -101,6 +105,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           subtitle: l10n.onboardingPlaySubtitle,
           description: l10n.onboardingPlayDescription,
           icon: Icons.sports_esports_rounded,
+          image: 'assets/images/entertaining_main.png',
           gradientBuilder: (context) {
             final colors = Theme.of(context).colorScheme;
             final childTheme = context.childTheme;
@@ -119,6 +124,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           subtitle: l10n.onboardingGrowSubtitle,
           description: l10n.onboardingGrowDescription,
           icon: Icons.psychology_rounded,
+          image: 'assets/images/behavioral_main.png',
           gradientBuilder: (context) {
             final colors = Theme.of(context).colorScheme;
             final childTheme = context.childTheme;
@@ -393,17 +399,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          pages[_currentPage].title,
-                          style: textTheme.labelLarge?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -582,57 +577,42 @@ class _OnboardingPageViewState extends State<_OnboardingPageView>
                 opacity: _fade,
                 child: ScaleTransition(
                   scale: _scale,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 200,
-                        height: 200,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: colors.onPrimary.withValuesCompat(alpha: 0.08),
+                  // An illustration from the app itself, framed like a
+                  // sticker, instead of a generic icon in circles.
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.onPrimary,
+                      borderRadius: BorderRadius.circular(AppRadius.xxl + 6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.shadow.withValuesCompat(alpha: 0.18),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
                         ),
-                      ),
-                      Container(
-                        width: 160,
-                        height: 160,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: colors.onPrimary.withValuesCompat(alpha: 0.12),
-                          border: Border.all(
-                            color:
-                                colors.onPrimary.withValuesCompat(alpha: 0.2),
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: colors.onPrimary.withValuesCompat(alpha: 0.22),
-                          border: Border.all(
-                            color:
-                                colors.onPrimary.withValuesCompat(alpha: 0.35),
-                            width: 2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  colors.shadow.withValuesCompat(alpha: 0.10),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.xxl),
+                        child: Image.asset(
+                          widget.data.image,
+                          width: 230,
+                          height: 230,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, __, ___) => SizedBox(
+                            width: 230,
+                            height: 230,
+                            child: Icon(
+                              widget.data.icon,
+                              size: 96,
+                              color: colors.primary,
                             ),
-                          ],
-                        ),
-                        child: Icon(
-                          widget.data.icon,
-                          size: 60,
-                          color: colors.onPrimary,
+                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
