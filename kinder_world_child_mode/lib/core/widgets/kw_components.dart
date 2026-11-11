@@ -685,3 +685,60 @@ class _ConfettiPainter extends CustomPainter {
   bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
       oldDelegate.progress != progress;
 }
+
+/// Quiet top row for parent/admin sign-in pages: a 48px back button and a
+/// small badge saying which door this is. Replaces the tall gradient headers
+/// that kept a quarter of the screen while the form scrolled underneath.
+class AuthTopBar extends StatelessWidget {
+  const AuthTopBar({
+    super.key,
+    required this.onBack,
+    required this.icon,
+    required this.label,
+  });
+
+  final VoidCallback? onBack;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        IconButton(
+          onPressed: onBack,
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const BackButtonIcon(),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        ),
+        const Spacer(),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(AppRadius.full),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: scheme.onPrimaryContainer),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

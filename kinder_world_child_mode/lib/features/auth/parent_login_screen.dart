@@ -5,10 +5,13 @@ import 'package:kinder_world/core/localization/auth_error_localizer.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/providers/auth_controller.dart';
 import 'package:kinder_world/core/providers/maintenance_mode_provider.dart';
+import 'package:kinder_world/core/constants/app_constants.dart';
+import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/core/utils/email_validation.dart';
 import 'package:kinder_world/core/widgets/auth_widgets.dart';
-import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/routing/route_paths.dart';
 
 class ParentLoginScreen extends ConsumerStatefulWidget {
@@ -28,8 +31,6 @@ class _ParentLoginScreenState extends ConsumerState<ParentLoginScreen>
   bool _obscurePassword = true;
 
   late AnimationController _animController;
-  late Animation<double> _headerFade;
-  late Animation<Offset> _headerSlide;
   late Animation<double> _formFade;
   late Animation<Offset> _formSlide;
 
@@ -40,20 +41,6 @@ class _ParentLoginScreenState extends ConsumerState<ParentLoginScreen>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
-
-    _headerFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _animController,
-        curve: const Interval(0.0, 0.55, curve: Curves.easeOut),
-      ),
-    );
-    _headerSlide = Tween<Offset>(
-      begin: const Offset(0, -0.15),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animController,
-      curve: const Interval(0.0, 0.55, curve: Curves.easeOut),
-    ));
 
     _formFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
@@ -137,37 +124,38 @@ class _ParentLoginScreenState extends ConsumerState<ParentLoginScreen>
     final l10n = AppLocalizations.of(context)!;
     final authState = ref.watch(authControllerProvider);
     final isLoading = _isLoading || authState.isLoading;
-    final size = MediaQuery.of(context).size;
     final auth = context.authTheme;
     final text = context.text;
 
     return Scaffold(
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Column(
-          children: [
-            // â”€â”€ Branded header â”€â”€
-            FadeTransition(
-              opacity: _headerFade,
-              child: SlideTransition(
-                position: _headerSlide,
-                child: _ParentLoginHeader(screenHeight: size.height),
-              ),
-            ),
-
-            // â”€â”€ Form area â”€â”€
-            Expanded(
-              child: FadeTransition(
-                opacity: _formFade,
-                child: SlideTransition(
-                  position: _formSlide,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+        child: SafeArea(
+          child: FadeTransition(
+            opacity: _formFade,
+            child: SlideTransition(
+              position: _formSlide,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xxl,
+                  AppSpacing.sm,
+                  AppSpacing.xxl,
+                  AppSpacing.xxxl,
+                ),
+                child: KwMaxWidth(
+                  maxWidth: AppBreakpoints.formMaxWidth,
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AuthTopBar(
+                          onBack: () =>
+                              context.appBack(fallback: Routes.selectUserType),
+                          icon: Icons.shield_rounded,
+                          label: l10n.parentPortal,
+                        ),
+                        const SizedBox(height: AppSpacing.xxl),
                           // Section title
                           Text(
                             l10n.signIn,
@@ -308,146 +296,7 @@ class _ParentLoginScreenState extends ConsumerState<ParentLoginScreen>
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// _ParentLoginHeader â€” branded gradient header
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-class _ParentLoginHeader extends StatelessWidget {
-  final double screenHeight;
-  const _ParentLoginHeader({required this.screenHeight});
-
-  @override
-  Widget build(BuildContext context) {
-    final headerHeight = screenHeight * 0.24;
-    final auth = context.authTheme;
-    final text = context.text;
-    return Container(
-      height: headerHeight,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            auth.brandDeep,
-            auth.brand,
-            auth.brandLight,
-          ],
-        ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-      ),
-      child: Stack(
-        children: [
-          // Decorative circles
-          Positioned(
-            top: -25,
-            right: -25,
-            child: Container(
-              width: 110,
-              height: 110,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValuesCompat(alpha: 0.07),
-              ),
-            ),
           ),
-          Positioned(
-            bottom: -15,
-            left: -15,
-            child: Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValuesCompat(alpha: 0.06),
-              ),
-            ),
-          ),
-          // Back button + content
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 8),
-                  // Back button
-                  GestureDetector(
-                    onTap: () => context.go('/select-user-type'),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValuesCompat(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: Colors.white.withValuesCompat(alpha: 0.25),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.arrow_back_rounded,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  // Icon + title row
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValuesCompat(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Colors.white.withValuesCompat(alpha: 0.30),
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.shield_rounded,
-                          color: Colors.white,
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppLocalizations.of(context)!.parentPortal,
-                            style: text.titleLarge?.copyWith(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          Text(
-                            AppLocalizations.of(context)!.appTitle,
-                            style: text.bodySmall?.copyWith(
-                              fontSize: 13,
-                              color: Colors.white.withValuesCompat(alpha: 0.75),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
