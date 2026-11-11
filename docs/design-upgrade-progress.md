@@ -1,0 +1,128 @@
+# Kinder World — design upgrade progress
+
+Last updated: 2026-11-11. Read this first when resuming. The full audit and
+plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
+
+## Where the work lives
+
+- Branch: `design-upgrade`, created from `origin/main` (local `main` was 14
+  commits behind).
+- Location: a separate git worktree at
+  `C:\Graduation Project\.claude\worktrees\design-upgrade`, so the backend
+  session working in `C:\Graduation Project` is not disturbed.
+- Flutter app only (`kinder_world_child_mode/`). `kinderbackend/` is untouched.
+- Nothing pushed, nothing deployed.
+- State at stop: `flutter analyze` clean, `flutter test` 629 passed.
+
+## Rules agreed with the owner
+
+- One screen at a time; `flutter analyze` + `flutter test` before each commit.
+- App name: "Kinder World" in English, "عالم كيندر" in Arabic, everywhere.
+- Mascot: the two kids in `assets/images/boy.png`. One pose only; motion is
+  done in code. Collect a list of places that need extra poses.
+- Layout: content is width-capped and centered on wide screens — forms 480,
+  pages 720, dashboards 1120 (`AppBreakpoints` in `core/theme/app_tokens.dart`).
+- Navigation: convert the 118 imperative `Navigator.push` spots to real
+  go_router routes **screen by screen, together with each screen's redesign**
+  (not all at once). Starts next session.
+- After every 2–3 screens, open them in the browser pane in Arabic + dark, at
+  desktop and phone width.
+- No push, no deploy.
+
+## Done (commits, oldest first)
+
+| Commit | What |
+|---|---|
+| `aded20a` | Tokens (motion, breakpoints, child palette) + shared components: `KwMaxWidth`, `KwPressable`, `StickerCard`, `StickerButton`, `ChildSkyBackground`, `KwMascot`, `showKwCelebration` |
+| `1188d90` | One Arabic app name in l10n and legal text |
+| `b597d32` | Splash: white box behind wordmark removed, stray book moved, name localized |
+| `ef96aa7` | Onboarding: sheet no longer covers the page title; sheet width capped |
+| `de45856` | User-type screen: mascot child door, calm parent door |
+| `3aafd0f` | Child login: sky background, mascot header, capped form width |
+| `95b61b6` | Splash wordmark measured with app font (superseded by `f549f3c`) |
+| `c28d994` | System back button works on every screen + 4 tests; parent-login back target fixed |
+| `f549f3c` | Splash rainbow bounded to the text (correct in Arabic) |
+| `2e054e4` | Onboarding: app illustrations instead of icon circles |
+| `75c08a2` | Welcome: mascot hero, readable feature list, single scroll, capped width |
+| `f350266` | Mascot: transparent margins cropped so the kids fill their space |
+| `b221064` | Child login: back arrow inside the width-capped form |
+
+Plan items closed: 53, 55, 56, 57, 63; partly 2, 3, 5, 54, 58, 60.
+
+## Verified by eye vs not
+
+- Seen in the browser (Arabic, dark, phone and 1280 wide): splash (Arabic,
+  light only — it has one look), onboarding, welcome, user type, child login.
+- **Not seen after the last two commits** (`f350266`, `b221064`): the mascot
+  crop and the moved back arrow passed analyze and tests but were not opened
+  in the browser. Check these first next session; the crop alignment
+  (`Alignment(-0.235, -0.163)`, factors 0.898 x 0.72 in `KwMascot`) is computed
+  from the measured visible box x 50..950, y 190..1276 of the 1024x1536 image.
+- Back button: verified by widget tests (same event Android sends) and by
+  browser back on routed screens. **Not run on an Android emulator** — none is
+  installed (`flutter emulators` → "No emulators available").
+
+## Next, in order
+
+1. Open user type, child login and welcome in the browser and confirm the
+   mascot crop and the back arrow.
+2. Language selection (plan item 1, 61) → parent login (59) → register →
+   forgot password. Convert any `Navigator.push` in them to routes.
+3. Child home (20, 37, 38), then lesson + quiz + celebration (24–28). Wire
+   `showKwCelebration` to lesson and quiz completion.
+4. Parent dashboard (11, 13) → child management and child profile (15–19) →
+   reports (17).
+5. Rest of child mode: learn (22, 23, 42), coloring (21), store (31–33),
+   achievements (34, 35), AI buddy (36), profile (40, 41), explore (43).
+6. Rest of parent mode: plans (7–10), controls (6), safety (14), language
+   (12), desktop layout with side navigation (2).
+7. Admin (45–52).
+8. System pages, page transitions, `Hero`, reduce-motion pass, sounds.
+
+Each step: redesign, convert that screen's pushes to routes, analyze, test,
+commit, then show in the browser.
+
+## Open decisions (need the owner)
+
+- **Fonts**: Baloo Bhaijaan 2 (child headings) and the missing Cairo weights
+  (Medium, SemiBold, ExtraBold) are not added. Adding them means downloading
+  font files; permission and source not confirmed yet.
+- **Sounds**: five short sounds are planned for child mode. Licensed files or
+  an approved free source are needed.
+- **Lesson "I finished" button** stays active after finishing and without
+  watching the video (item 25). Logic change, not approved.
+- **YouTube Shorts embed** in lessons (item 30). Content/safety decision.
+- **Learning map**: can be drawn as a new view of the same lessons; unlocking
+  lessons in sequence would be new logic.
+- **Android emulator**: creating one needs a multi-GB system image download.
+- **Extra mascot poses** would help in: child login (real wave), celebration
+  (jump or clap), error / no-internet pages (confused or sad), empty states
+  (pointing at a button).
+
+## Known issues
+
+- 118 `Navigator.push` / `MaterialPageRoute` uses in 23 files do not change
+  the browser URL, so refresh and browser back misbehave inside parent and
+  child mode. Largest: `learn_support_screens.dart` (24),
+  `parent_settings_screen.dart` (15), `child_profile_support_screens.dart`
+  (14), `child_profile_overview_screen.dart` (10).
+- Hardcoded colors remain in most child-mode files (221 `Color(0x…)`, 434
+  `Colors.x`/`AppColors`); only the screens listed under "Done" are cleaned.
+- The project already had `AppSpacing` / `AppRadius` in
+  `core/constants/app_constants.dart`; the new code reuses them. Do not add a
+  second scale.
+- Line endings are mixed in the repo (some files CRLF, some LF,
+  `core.autocrlf=false`). Keep each file's existing ending; do not run
+  `dart format` on whole folders (it rewrote 25 unrelated files once and had
+  to be reverted).
+- The Bash tool is blocked in this setup by a hook that rewrites commands;
+  PowerShell works.
+- Local preview: `.claude/launch.json` (git-ignored) runs
+  `flutter run -d web-server --web-port 8123`. It needs a restart to pick up
+  code changes and about 90 seconds to compile; a blank page with a
+  `main.dart.js` MIME error means it is still compiling. Dark mode locally:
+  `localStorage.setItem('flutter.theme_mode','2')`.
+- Backend (not this branch): registration fails with 503 because the Brevo API
+  key is disabled ("API Key is not enabled").
+- Test data left on the live site during the audit: child "شش" (id 12) has one
+  completed lesson and quiz.
