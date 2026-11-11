@@ -1295,6 +1295,23 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get backToLogin => 'العودة إلى تسجيل الدخول';
   @override
+  String get verifyEmailTitle => 'تأكيد البريد الإلكتروني';
+  @override
+  String get verifyEmailInstruction =>
+      'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك.';
+  @override
+  String get verifyEmailActivationNote => 'يُفعَّل حسابك بعد تأكيد الرمز.';
+  @override
+  String get verificationCodeLabel => 'رمز التحقق';
+  @override
+  String get verificationCodeSixDigits => 'أدخل الرمز المكوّن من 6 أرقام';
+  @override
+  String get emailVerifiedSuccess => 'تم تأكيد البريد الإلكتروني.';
+  @override
+  String get resendCode => 'إعادة إرسال الرمز';
+  @override
+  String resendCodeIn(int seconds) => 'إعادة الإرسال بعد $seconds ث';
+  @override
   String get childForgotPasswordTitle => 'نسيت كلمة المرور';
   @override
   String get childForgotPasswordSubtitle =>

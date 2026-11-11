@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/constants/app_constants.dart';
+import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/localization/auth_error_localizer.dart';
@@ -97,7 +101,7 @@ class _ParentVerifyEmailScreenState
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Email verified successfully.'),
+          content: Text(AppLocalizations.of(context)!.emailVerifiedSuccess),
           backgroundColor: context.successColor,
         ),
       );
@@ -156,99 +160,121 @@ class _ParentVerifyEmailScreenState
     );
   }
 
-  String _cooldownLabel() {
+  String _cooldownLabel(AppLocalizations l10n) {
     final seconds = _remainingCooldown.inSeconds;
-    if (seconds <= 0) {
-      return 'Resend code';
-    }
-    return 'Resend in ${seconds}s';
+    return seconds <= 0 ? l10n.resendCode : l10n.resendCodeIn(seconds);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
     final authState = ref.watch(authControllerProvider);
     final isLoading = authState.isLoading;
     final canResend = _remainingCooldown == Duration.zero && !isLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verify Email'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Enter the 6-digit code we sent to your email.',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Your account will be activated after successful verification.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 24),
-                AuthInputField(
-                  controller: _emailController,
-                  label: l10n.email,
-                  hint: l10n.emailHint,
-                  prefixIcon: Icons.email_outlined,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return l10n.emailRequired;
-                    }
-                    if (!isValidEmailFormat(value)) {
-                      return l10n.invalidEmail;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                AuthInputField(
-                  controller: _otpController,
-                  label: 'Verification code',
-                  hint: '123456',
-                  prefixIcon: Icons.verified_user_outlined,
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    final normalized = (value ?? '').trim();
-                    if (normalized.length != 6 ||
-                        int.tryParse(normalized) == null) {
-                      return 'Enter the 6-digit code';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 24),
-                GradientButton(
-                  label: 'Verify Email',
-                  isLoading: isLoading,
-                  onPressed: isLoading ? null : _verifyOtp,
-                  gradientColors: [
-                    context.authTheme.brandDeep,
-                    context.authTheme.brandLight,
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xxl,
+              AppSpacing.sm,
+              AppSpacing.xxl,
+              AppSpacing.xxxl,
+            ),
+            child: KwMaxWidth(
+              maxWidth: AppBreakpoints.formMaxWidth,
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AuthTopBar(
+                      onBack: () =>
+                          context.appBack(fallback: Routes.parentLogin),
+                      icon: Icons.mark_email_read_rounded,
+                      label: l10n.parentPortal,
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    Text(
+                      l10n.verifyEmailTitle,
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      l10n.verifyEmailInstruction,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      l10n.verifyEmailActivationNote,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    AuthInputField(
+                      controller: _emailController,
+                      label: l10n.email,
+                      hint: l10n.emailHint,
+                      prefixIcon: Icons.email_outlined,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return l10n.emailRequired;
+                        }
+                        if (!isValidEmailFormat(value)) {
+                          return l10n.invalidEmail;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AuthInputField(
+                      controller: _otpController,
+                      label: l10n.verificationCodeLabel,
+                      hint: '123456',
+                      prefixIcon: Icons.verified_user_outlined,
+                      keyboardType: TextInputType.number,
+                      validator: (value) {
+                        final normalized = (value ?? '').trim();
+                        if (normalized.length != 6 ||
+                            int.tryParse(normalized) == null) {
+                          return l10n.verificationCodeSixDigits;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    GradientButton(
+                      label: l10n.verifyEmailTitle,
+                      isLoading: isLoading,
+                      onPressed: isLoading ? null : _verifyOtp,
+                      gradientColors: [
+                        context.authTheme.brandDeep,
+                        context.authTheme.brandLight,
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: canResend ? _resendOtp : null,
+                        child: Text(_cooldownLabel(l10n)),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => context.go(Routes.parentLogin),
+                        child: Text(l10n.backToLogin),
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: canResend ? _resendOtp : null,
-                    child: Text(_cooldownLabel()),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => context.go(Routes.parentLogin),
-                  child: const Text('Back to login'),
-                ),
-              ],
+              ),
             ),
           ),
         ),

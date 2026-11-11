@@ -2714,6 +2714,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backToLogin => 'Back to Login';
 
   @override
+  String get verifyEmailTitle => 'Verify your email';
+
+  @override
+  String get verifyEmailInstruction =>
+      'Enter the 6-digit code we sent to your email.';
+
+  @override
+  String get verifyEmailActivationNote =>
+      'Your account is activated once the code is confirmed.';
+
+  @override
+  String get verificationCodeLabel => 'Verification code';
+
+  @override
+  String get verificationCodeSixDigits => 'Enter the 6-digit code';
+
+  @override
+  String get emailVerifiedSuccess => 'Email verified.';
+
+  @override
+  String get resendCode => 'Resend code';
+
+  @override
+  String resendCodeIn(int seconds) => 'Resend in $seconds s';
+
+  @override
   String get checkYourInbox => 'Check your inbox!';
 
   @override

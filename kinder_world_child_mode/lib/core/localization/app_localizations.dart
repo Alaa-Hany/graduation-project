@@ -935,6 +935,14 @@ abstract class AppLocalizations {
   String get sendResetLink;
   String get resetLinkSent;
   String get backToLogin;
+  String get verifyEmailTitle;
+  String get verifyEmailInstruction;
+  String get verifyEmailActivationNote;
+  String get verificationCodeLabel;
+  String get verificationCodeSixDigits;
+  String get emailVerifiedSuccess;
+  String get resendCode;
+  String resendCodeIn(int seconds);
   String get checkYourInbox;
   String resetLinkSentTo(String email);
   String get step1OpenEmail;
