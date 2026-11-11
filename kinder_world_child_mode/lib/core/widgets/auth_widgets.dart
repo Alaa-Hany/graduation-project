@@ -422,8 +422,9 @@ enum _PasswordStrength { none, weak, fair, strong, veryStrong }
 // AuthDivider â€” "OR" divider
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class AuthDivider extends StatelessWidget {
-  final String label;
-  const AuthDivider({super.key, this.label = 'OR'});
+  /// Defaults to the localized "or".
+  final String? label;
+  const AuthDivider({super.key, this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -439,12 +440,11 @@ class AuthDivider extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            label,
+            label ?? AppLocalizations.of(context)!.orLabel,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: colors.onSurfaceVariant,
-              letterSpacing: 1.2,
             ),
           ),
         ),
