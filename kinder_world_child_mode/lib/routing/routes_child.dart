@@ -28,6 +28,10 @@ List<RouteBase> buildChildRoutes() {
                   path: 'activity-of-day',
                   builder: (context, state) => const ActivityOfTheDayScreen(),
                 ),
+                GoRoute(
+                  path: 'levels',
+                  builder: (context, state) => const ChildLevelsRoute(),
+                ),
               ],
             ),
           ],

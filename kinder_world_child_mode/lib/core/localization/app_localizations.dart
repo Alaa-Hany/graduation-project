@@ -1288,6 +1288,9 @@ abstract class AppLocalizations {
   String get xpBonusLabel;
   String xpDisplay(int xp);
   String levelBubble(int level);
+  String get childGoodMorning;
+  String get childGoodAfternoon;
+  String get childGoodEvening;
 
   // ── Play Screen ──
   String get nothingFound;

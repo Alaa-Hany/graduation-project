@@ -3547,6 +3547,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String levelBubble(int level) => 'Lv.$level';
 
+  @override
+  String get childGoodMorning => 'Good morning,';
+
+  @override
+  String get childGoodAfternoon => 'Good afternoon,';
+
+  @override
+  String get childGoodEvening => 'Good evening,';
+
   // ── Play Screen ──
   @override
   String get nothingFound => 'Nothing found';

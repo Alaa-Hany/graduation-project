@@ -151,6 +151,9 @@ class AppNavigationController {
         normalized.startsWith('${Routes.childLearn}/lesson/')) {
       return Routes.childLearn;
     }
+    if (normalized.startsWith('${Routes.childHome}/')) {
+      return Routes.childHome;
+    }
     if (normalized == Routes.childAchievements ||
         normalized == Routes.childStore) {
       return Routes.childProfile;

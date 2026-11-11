@@ -13,13 +13,14 @@ import 'package:kinder_world/core/providers/child_session_controller.dart';
 import 'package:kinder_world/core/providers/content_controller.dart';
 import 'package:kinder_world/core/providers/progress_controller.dart';
 import 'package:kinder_world/core/providers/sound_provider.dart';
-import 'package:kinder_world/core/providers/theme_provider.dart';
 import 'package:kinder_world/core/services/sound_effects_service.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
+import 'package:kinder_world/routing/route_paths.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/core/widgets/app_connection_status.dart';
 import 'package:kinder_world/core/widgets/app_skeleton_widgets.dart';
-import 'package:kinder_world/core/widgets/child_header.dart';
 import 'package:kinder_world/core/widgets/child_design_system.dart';
 import 'package:kinder_world/features/child_mode/profile/child_profile_screen.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
@@ -392,82 +393,45 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
     }
 
     final l10n = AppLocalizations.of(context)!;
-    return CustomScrollView(
+    final brightness = Theme.of(context).brightness;
+    return ChildSkyBackground(
+      child: CustomScrollView(
       slivers: [
-        // ── Compact header bar ──────────────────────────────────────────
+        // ── Top bar ─────────────────────────────────────────────────────
+        // Only the sound switch lives here. The greeting and level are in
+        // the hero card below (they used to appear here as well), and the
+        // theme and settings shortcuts are reached from the Profile tab.
         SliverAppBar(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
+          scrolledUnderElevation: 0,
           floating: true,
-          title: const ChildHeader(compact: true, padding: EdgeInsets.zero),
+          automaticallyImplyLeading: false,
+          toolbarHeight: 52,
           actions: [
             Consumer(builder: (context, ref, _) {
               final soundOn = ref.watch(soundControllerProvider);
               return IconButton(
-                visualDensity: VisualDensity.compact,
-                iconSize: 20,
+                iconSize: 26,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 tooltip: soundOn ? l10n.sound : l10n.backgroundMusic,
                 icon: Icon(
                   soundOn ? Icons.music_note_rounded : Icons.music_off_rounded,
-                  color: Theme.of(context).colorScheme.onSurface,
+                  color: ChildPalette.text(brightness),
                 ),
                 onPressed: () =>
                     ref.read(soundControllerProvider.notifier).toggle(),
               );
             }),
-            Consumer(builder: (context, ref, _) {
-              final themeState = ref.watch(themeControllerProvider);
-              final isDark = themeState.mode.resolvesToDark(
-                Theme.of(context).brightness,
-              );
-              return IconButton(
-                visualDensity: VisualDensity.compact,
-                iconSize: 20,
-                icon: Icon(
-                  isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                onPressed: () {
-                  ref.read(themeControllerProvider.notifier).setMode(
-                        isDark ? ThemeMode.light : ThemeMode.dark,
-                      );
-                },
-              );
-            }),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              iconSize: 20,
-              icon: Icon(
-                Icons.palette_rounded,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ChildThemeScreen()),
-                );
-              },
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              iconSize: 20,
-              icon: Icon(
-                Icons.settings_rounded,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (_) => const ChildSettingsScreen()),
-                );
-              },
-            ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 8),
           ],
         ),
 
         // ── Main scrollable content ─────────────────────────────────────
         SliverToBoxAdapter(
-          child: Padding(
+          child: KwMaxWidth(
+            child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,9 +464,11 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
                 const SizedBox(height: 48),
               ],
             ),
+            ),
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -536,7 +502,12 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
     final textTheme = theme.textTheme;
     final childTheme = context.childTheme;
     final firstName = child.name.split(' ').first;
-    final greeting = childTimeGreeting();
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12
+        ? l10n.childGoodMorning
+        : hour < 17
+            ? l10n.childGoodAfternoon
+            : l10n.childGoodEvening;
     final liveXp = ref.watch(currentXPProvider);
     final liveLevel = ref.watch(currentLevelProvider);
     final liveStreak = ref.watch(currentStreakProvider);
@@ -596,7 +567,14 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
                   ],
                 ),
               ),
-              ChildStreakBadge(streak: liveStreak),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  ChildStreakBadge(streak: liveStreak),
+                  const SizedBox(height: 8),
+                  const KwMascot(height: 84),
+                ],
+              ),
             ],
           ),
 
@@ -658,10 +636,8 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
   Widget _buildStatsRow(ChildProfile child) {
     final l10n = AppLocalizations.of(context)!;
     final childTheme = context.childTheme;
-    final liveXp = ref.watch(currentXPProvider);
     final liveLevel = ref.watch(currentLevelProvider);
     final liveStreak = ref.watch(currentStreakProvider);
-    final currentXpInLevel = LevelThresholds.xpInCurrentLevel(liveXp);
     return KinderCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: Row(
@@ -672,14 +648,7 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
             label: l10n.level,
             icon: Icons.star_rounded,
             color: childTheme.xp,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChildLevelsScreen(
-                  currentLevel: liveLevel,
-                  coins: currentXpInLevel,
-                ),
-              ),
-            ),
+            onTap: () => context.go(Routes.childLevels),
           ),
           ChildStatBubble(
             value: '$liveStreak',
@@ -1259,6 +1228,22 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
   }
 
   // ── ACTIVITY OF THE DAY ────────────────────────────────────────────────────
+}
+
+/// Route wrapper for the levels page. It reads the live level and XP itself,
+/// so the page has its own URL and survives a browser refresh.
+class ChildLevelsRoute extends ConsumerWidget {
+  const ChildLevelsRoute({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final level = ref.watch(currentLevelProvider);
+    final xp = ref.watch(currentXPProvider);
+    return ChildLevelsScreen(
+      currentLevel: level,
+      coins: LevelThresholds.xpInCurrentLevel(xp),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

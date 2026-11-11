@@ -4244,7 +4244,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get childProfilePicturePasswordTitle => 'اعمل كلمة سر بالصور';
 
   @override
-  String completeActivitiesToday(int n) => 'أكمل $n أنشطة النهارده';
+  String completeActivitiesToday(int n) => 'أكمل $n أنشطة اليوم';
 
   @override
   String couldNotLoadColoringPage(String error) =>
@@ -4388,7 +4388,13 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String levelBadge(int level) => 'مستوى $level';
 
   @override
-  String levelBubble(int level) => 'مستوى$level';
+  String levelBubble(int level) => 'مستوى $level';
+  @override
+  String get childGoodMorning => 'صباح الخير،';
+  @override
+  String get childGoodAfternoon => 'مساء الخير،';
+  @override
+  String get childGoodEvening => 'مساء الخير،';
 
   @override
   String messageSentToParent(String email) =>
