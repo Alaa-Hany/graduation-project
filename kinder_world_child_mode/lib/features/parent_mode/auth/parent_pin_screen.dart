@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
@@ -247,7 +248,11 @@ class _ParentPinScreenState extends ConsumerState<ParentPinScreen>
         ),
       ),
       body: SafeArea(
-        child: LayoutBuilder(
+        // The keypad sizes itself from the available width; cap it so the
+        // keys stay finger-sized on tablets and desktops.
+        child: KwMaxWidth(
+          maxWidth: 420,
+          child: LayoutBuilder(
           builder: (context, constraints) {
             final itemWidth = (constraints.maxWidth - 32) / 3;
             final itemHeight = itemWidth / 1.18;
@@ -393,6 +398,7 @@ class _ParentPinScreenState extends ConsumerState<ParentPinScreen>
               ),
             );
           },
+          ),
         ),
       ),
     );
