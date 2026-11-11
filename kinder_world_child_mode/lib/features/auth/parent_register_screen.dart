@@ -522,7 +522,7 @@ class _TermsCheckbox extends StatelessWidget {
                         decoration: TextDecoration.underline,
                       ),
                     ),
-                    const TextSpan(text: ' & '),
+                    TextSpan(text: AppLocalizations.of(context)!.andLabel),
                     TextSpan(
                       text: AppLocalizations.of(context)!.privacyPolicy,
                       style: textTheme.bodySmall?.copyWith(
