@@ -47,7 +47,14 @@ plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 | `f350266` | Mascot: transparent margins cropped so the kids fill their space |
 | `b221064` | Child login: back arrow inside the width-capped form |
 
-Plan items closed: 53, 55, 56, 57, 63; partly 2, 3, 5, 54, 58, 60.
+| `a6967e4` | This progress file |
+| `3cc7610` | Language selection: letter badges instead of flag emoji, mascot header, capped width |
+| `c12eea9` | Parent login: quiet `AuthTopBar` instead of the tall gradient header, capped width |
+| `1e43dbc` | Parent register: same quiet layout, history-aware back |
+| `6b0e80e` | "or" divider localized |
+
+Plan items closed: 1, 53, 55, 56, 57, 59 (the "&" in the terms line is still
+there), 61, 63; partly 2, 3, 5, 54, 58, 60.
 
 ## Verified by eye vs not
 
@@ -64,10 +71,12 @@ Plan items closed: 53, 55, 56, 57, 63; partly 2, 3, 5, 54, 58, 60.
 
 ## Next, in order
 
-1. Open user type, child login and welcome in the browser and confirm the
-   mascot crop and the back arrow.
-2. Language selection (plan item 1, 61) → parent login (59) → register →
-   forgot password. Convert any `Navigator.push` in them to routes.
+1. Done 2026-11-12: mascot crop and back arrow confirmed in the browser
+   (Arabic, dark, phone width).
+2. Done: language selection, parent login, parent register. Still to do in
+   this group, with the same `AuthTopBar` layout: parent forgot password,
+   reset password, verify email, child forgot password, parent PIN, admin
+   login. None of these files use `Navigator.push`.
 3. Child home (20, 37, 38), then lesson + quiz + celebration (24–28). Wire
    `showKwCelebration` to lesson and quiz completion.
 4. Parent dashboard (11, 13) → child management and child profile (15–19) →
@@ -117,8 +126,12 @@ commit, then show in the browser.
   to be reverted).
 - The Bash tool is blocked in this setup by a hook that rewrites commands;
   PowerShell works.
-- Local preview: `.claude/launch.json` (git-ignored) runs
-  `flutter run -d web-server --web-port 8123`. It needs a restart to pick up
+- Local preview: the preview tool now reads the main checkout's
+  `.claude/launch.json` (another session's), so start the server by hand from
+  `kinder_world_child_mode`: `flutter run -d web-server --web-port 8123
+  --web-hostname localhost` in the background, then open
+  `http://localhost:8123`. Stop it with
+  `Stop-Process` on the owner of port 8123. It needs a restart to pick up
   code changes and about 90 seconds to compile; a blank page with a
   `main.dart.js` MIME error means it is still compiling. Dark mode locally:
   `localStorage.setItem('flutter.theme_mode','2')`.
