@@ -1,5 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/constants/app_constants.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
@@ -30,52 +32,61 @@ class ParentDashboardContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const PlanStatusBanner(),
-          const SizedBox(height: 16),
-          const AppConnectionStatusBanner.parent(),
-          const ParentDashboardSafetyCard(),
-          const SizedBox(height: 24),
-          ParentDashboardAlertsSection(
-            children: children,
-            recentActivitiesFuture: recentActivitiesFuture,
-          ),
-          const SizedBox(height: 24),
-          const ParentDashboardQuickActionsSection(),
-          const SizedBox(height: 24),
-          ParentDashboardChildrenOverviewSection(children: children),
-          const SizedBox(height: 24),
-          ParentDashboardQuickStatsSection(
-            children: children,
-            recentActivitiesFuture: recentActivitiesFuture,
-          ),
-          const SizedBox(height: 24),
-          PlanGuard(
-            requiredTier: PlanTier.premium,
-            featureLabel: l10n.aiInsights,
-            child: ParentDashboardAiInsightsSection(children: children),
-          ),
-          const SizedBox(height: 24),
-          ParentDashboardRecentActivitiesSection(
-            children: children,
-            recentActivitiesFuture: recentActivitiesFuture,
-          ),
-          const SizedBox(height: 24),
-          ParentDashboardWeeklyProgressChartSection(
-            children: children,
-            recentActivitiesFuture: recentActivitiesFuture,
-          ),
-          const SizedBox(height: 40),
-        ],
+    final hasChildren = children.isNotEmpty;
+
+    // Children first: with none yet, "add your first child" is the one thing
+    // a new parent needs, so it must not sit below four other cards. The
+    // activity sections only appear once there is a child to report on.
+    return KwMaxWidth(
+      maxWidth: AppBreakpoints.dashboardMaxWidth,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AppConnectionStatusBanner.parent(),
+            ParentDashboardChildrenOverviewSection(children: children),
+            const SizedBox(height: 24),
+            const ParentDashboardQuickActionsSection(),
+            const SizedBox(height: 24),
+            const ParentDashboardSafetyCard(),
+            const SizedBox(height: 24),
+            ParentDashboardAlertsSection(
+              children: children,
+              recentActivitiesFuture: recentActivitiesFuture,
+            ),
+            if (hasChildren) ...[
+              const SizedBox(height: 24),
+              ParentDashboardQuickStatsSection(
+                children: children,
+                recentActivitiesFuture: recentActivitiesFuture,
+              ),
+              const SizedBox(height: 24),
+              ParentDashboardRecentActivitiesSection(
+                children: children,
+                recentActivitiesFuture: recentActivitiesFuture,
+              ),
+              const SizedBox(height: 24),
+              ParentDashboardWeeklyProgressChartSection(
+                children: children,
+                recentActivitiesFuture: recentActivitiesFuture,
+              ),
+            ],
+            const SizedBox(height: 24),
+            const PlanStatusBanner(),
+            const SizedBox(height: 24),
+            PlanGuard(
+              requiredTier: PlanTier.premium,
+              featureLabel: l10n.aiInsights,
+              child: ParentDashboardAiInsightsSection(children: children),
+            ),
+            const SizedBox(height: 88),
+          ],
+        ),
       ),
     );
   }
 }
-
 class ParentDashboardSafetyCard extends StatelessWidget {
   const ParentDashboardSafetyCard({super.key});
 
