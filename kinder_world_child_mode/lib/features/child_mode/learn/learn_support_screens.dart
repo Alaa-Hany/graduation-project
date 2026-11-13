@@ -1,4 +1,4 @@
-﻿// ignore_for_file: prefer_const_constructors, unused_element, unused_element_parameter
+// ignore_for_file: prefer_const_constructors, unused_element, unused_element_parameter
 part of 'learn_screen.dart';
 
 /// Many of these screens hardcode a light pastel Scaffold background that does
@@ -32,8 +32,22 @@ Color _adaptiveTextPrimary(BuildContext context) =>
 Color _adaptiveTextSecondary(BuildContext context) =>
     Theme.of(context).colorScheme.onSurfaceVariant;
 
-class EntertainingScreen extends ConsumerWidget {
-  const EntertainingScreen({super.key});
+/// Fill behind a quiz option once the answer is revealed. The old fixed
+/// pastel (green/red 100) glared on dark cards.
+Color _quizFeedbackFill(BuildContext context, {required bool correct}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final base = correct ? Colors.green : Colors.red;
+  return base.withValuesCompat(alpha: dark ? 0.28 : 0.16);
+}
+
+/// Text on [_quizFeedbackFill]: dark tone on light cards, light tone on dark.
+Color _quizFeedbackText(BuildContext context, {required bool correct}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  if (correct) return dark ? Colors.green[100]! : Colors.green[900]!;
+  return dark ? Colors.red[100]! : Colors.red[900]!;
+}
+
+class EntertainingScreen extends ConsumerWidget {  const EntertainingScreen({super.key});
 
   List<Map<String, dynamic>> get _items => entertainingItems;
 
@@ -5498,6 +5512,18 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
     if (widget.quizzes.isNotEmpty) {
       _scrollToQuiz();
     } else {
+      // No quiz follows, so this is the end of the lesson: celebrate the
+      // first completion before leaving. With a quiz, the quiz celebrates.
+      if (!result.alreadyCompleted) {
+        final l10n = AppLocalizations.of(context)!;
+        await showKwCelebration(
+          context,
+          title: l10n.greatJob,
+          rewardLabel: l10n.xpDisplay(XPRewards.completeLesson),
+          buttonLabel: l10n.awesome,
+        );
+        if (!mounted) return;
+      }
       Navigator.of(context).pop();
     }
   }
@@ -6815,31 +6841,12 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
       });
     } else {
       final l10n = AppLocalizations.of(context)!;
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              const Icon(Icons.celebration, color: Colors.orange, size: 28),
-              const SizedBox(width: 10),
-              Text(l10n.greatJob),
-            ],
-          ),
-          content: Text(l10n.youCompletedQuiz),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(
-                l10n.awesome,
-                style: const TextStyle(
-                  color: Colors.orange,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
+      unawaited(
+        showKwCelebration(
+          context,
+          title: l10n.greatJob,
+          message: l10n.youCompletedQuiz,
+          buttonLabel: l10n.awesome,
         ),
       );
     }
@@ -6926,7 +6933,8 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: LinearProgressIndicator(
-                  value: (_currentQuestionIndex + 1) / _quizData.length,
+                  value: (_currentQuestionIndex + (_showResult ? 1 : 0)) /
+                      _quizData.length,
                   backgroundColor: Colors.orange[100],
                   valueColor: const AlwaysStoppedAnimation<Color>(
                       AppColors.educational),
@@ -6967,13 +6975,13 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
 
                     if (_showResult) {
                       if (isCorrect) {
-                        bgColor = Colors.green[100]!;
+                        bgColor = _quizFeedbackFill(context, correct: true);
                         borderColor = Colors.green;
-                        textColor = Colors.green[900]!;
+                        textColor = _quizFeedbackText(context, correct: true);
                       } else if (isSelected && !isCorrect) {
-                        bgColor = Colors.red[100]!;
+                        bgColor = _quizFeedbackFill(context, correct: false);
                         borderColor = Colors.red;
-                        textColor = Colors.red[900]!;
+                        textColor = _quizFeedbackText(context, correct: false);
                       }
                     } else if (isSelected) {
                       bgColor =
@@ -7323,60 +7331,17 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
     final earnedXp = await _awardQuizXp(total);
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    unawaited(showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.celebration, color: Colors.orange, size: 28),
-            const SizedBox(width: 10),
-            Expanded(child: Text(l10n.greatJob)),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.youCompletedQuiz, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            Text(
-              '⭐ $_correctCount / $total',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: widget.accentColor,
-              ),
-            ),
-            if (earnedXp > 0) ...[
-              const SizedBox(height: 8),
-              Text(
-                '+$earnedXp XP',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.green,
-                ),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pop();
-            },
-            child: Text(
-              l10n.awesome,
-              style: const TextStyle(
-                color: Colors.orange,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ));
+    // Same flow as before (dialog, then leave the quiz), with the shared
+    // celebration instead of a plain alert.
+    await showKwCelebration(
+      context,
+      title: l10n.greatJob,
+      message: '${l10n.youCompletedQuiz}  $_correctCount / $total',
+      rewardLabel: earnedXp > 0 ? l10n.xpDisplay(earnedXp) : null,
+      buttonLabel: l10n.awesome,
+    );
+    if (!mounted) return;
+    Navigator.of(context).pop();
   }
 
   /// Grants quiz XP a single time, scaled by the score, and records it to the
@@ -7523,7 +7488,8 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: LinearProgressIndicator(
-                  value: (_currentQuestionIndex + 1) / questions.length,
+                  value: (_currentQuestionIndex + (_showResult ? 1 : 0)) /
+                      questions.length,
                   backgroundColor: Colors.orange[100],
                   valueColor: AlwaysStoppedAnimation<Color>(accent),
                   minHeight: 8,
@@ -7561,13 +7527,13 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
 
                     if (_showResult) {
                       if (isCorrect) {
-                        bgColor = Colors.green[100]!;
+                        bgColor = _quizFeedbackFill(context, correct: true);
                         borderColor = Colors.green;
-                        textColor = Colors.green[900]!;
+                        textColor = _quizFeedbackText(context, correct: true);
                       } else if (isSelected && !isCorrect) {
-                        bgColor = Colors.red[100]!;
+                        bgColor = _quizFeedbackFill(context, correct: false);
                         borderColor = Colors.red;
-                        textColor = Colors.red[900]!;
+                        textColor = _quizFeedbackText(context, correct: false);
                       }
                     } else if (isSelected) {
                       bgColor = accent.withValuesCompat(alpha: 0.1);
