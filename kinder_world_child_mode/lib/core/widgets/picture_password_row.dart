@@ -301,8 +301,6 @@ class _PicturePasswordRevealState extends State<PicturePasswordReveal> {
             onPressed: () => setState(() => _revealed = !_revealed),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 36),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
               _revealed ? l10n.hidePicturePassword : l10n.showPicturePassword,

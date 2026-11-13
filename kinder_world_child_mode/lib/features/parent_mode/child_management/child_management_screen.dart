@@ -400,7 +400,11 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                           final children = repoChildren;
 
                           return KwMaxWidth(
-                              child: Column(
+                              // Fill the capped width even when there are no
+                              // cards, so the text keeps a fixed left edge.
+                              child: SizedBox(
+                                  width: double.infinity,
+                                  child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
@@ -467,7 +471,7 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                               _buildFeatureItem(
                                   Icons.delete, l10n.deactivateProfiles),
                             ],
-                          ));
+                          )));
                         },
                       );
                     },
@@ -895,6 +899,9 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
       details.add('${l10n.level} ${child.level}');
     }
     return Padding(
+      // Keyed by child so per-card state (the revealed picture password)
+      // follows the child instead of the list position after a delete.
+      key: ValueKey<String>(child.id),
       padding: const EdgeInsets.only(bottom: 14),
       child: ParentCard(
         onTap: () => unawaited(

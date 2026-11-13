@@ -279,10 +279,14 @@ class _ParentChildProfileScreenState
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    PicturePasswordReveal(
-                      picturePassword: child.picturePassword,
-                    ),
+                    if (child.picturePassword.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      PicturePasswordReveal(
+                        // A different child must start hidden again.
+                        key: ValueKey<String>(child.id),
+                        picturePassword: child.picturePassword,
+                      ),
+                    ],
                   ],
                 ),
               ),
