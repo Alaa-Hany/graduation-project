@@ -53,9 +53,17 @@ plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 | `1e43dbc` | Parent register: same quiet layout, history-aware back |
 | `6b0e80e` | "or" divider localized |
 
-Plan items closed: 1, 53, 55, 56, 57, 59 (the "&" in the terms line is still
-there), 61, 63; partly 2, 3, 5, 54, 58, 60.
+| `f6f6ac3` | Register: "&" in the terms sentence localized |
+| `7b4f7ea` | Verify email: fully translated (was hardcoded English), quiet auth layout |
+| `59e4f8b` | Forgot / reset password screens (parent and child): width capped at 560 |
+| `d52e44e` | Parent PIN: keypad width capped at 420 |
+| `493f23d` | Child home: sky background, localized greeting, mascot in hero, top bar reduced to the sound switch; levels page is now the route `/child/home/levels` |
+| `323232c` | Lesson and quiz: `showKwCelebration` on quiz completion and on a lesson with no quiz; quiz progress counts answered questions; answer colors adapt to dark mode |
+| `03e12ed` | Parent dashboard: children section first, activity sections only when a child exists, width capped at 1120 |
+| `b9407ff` | Plan card removed from controls, child management, notifications and reports (dashboard only) |
 
+Plan items closed: 1, 13, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63;
+partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
 ## Verified by eye vs not
 
 - Seen in the browser (Arabic, dark, phone and 1280 wide): splash (Arabic,
@@ -69,6 +77,17 @@ there), 61, 63; partly 2, 3, 5, 54, 58, 60.
   browser back on routed screens. **Not run on an Android emulator** — none is
   installed (`flutter emulators` → "No emulators available").
 
+## Not verified by eye (2026-11-13)
+
+- Child home, lesson/quiz celebration and the parent dashboard changed in
+  code and pass analyze + tests, but were **not seen running**: they need a
+  signed-in session, the local build has no backend (API_BASE_URL is empty
+  locally), and passwords must not be typed into the live site. Options: the
+  owner signs in on a build of this branch, or a screenshot test harness with
+  fake data is written.
+- Auth screens changed in this batch (verify email, forgot/reset, PIN) still
+  need a look in the browser.
+
 ## Next, in order
 
 1. Done 2026-11-12: mascot crop and back arrow confirmed in the browser
@@ -77,10 +96,9 @@ there), 61, 63; partly 2, 3, 5, 54, 58, 60.
    this group, with the same `AuthTopBar` layout: parent forgot password,
    reset password, verify email, child forgot password, parent PIN, admin
    login. None of these files use `Navigator.push`.
-3. Child home (20, 37, 38), then lesson + quiz + celebration (24–28). Wire
-   `showKwCelebration` to lesson and quiz completion.
-4. Parent dashboard (11, 13) → child management and child profile (15–19) →
-   reports (17).
+3. Done in code: child home, lesson + quiz celebration, parent dashboard
+   order. Remaining pushes in `child_home_screen.dart`: none.
+4. Child management and child profile (15–19) → reports (17).
 5. Rest of child mode: learn (22, 23, 42), coloring (21), store (31–33),
    achievements (34, 35), AI buddy (36), profile (40, 41), explore (43).
 6. Rest of parent mode: plans (7–10), controls (6), safety (14), language
