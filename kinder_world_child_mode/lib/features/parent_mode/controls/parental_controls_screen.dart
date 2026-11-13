@@ -4,7 +4,6 @@ import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/providers/plan_provider.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
-import 'package:kinder_world/core/widgets/plan_status_banner.dart';
 import 'package:kinder_world/core/widgets/premium_badge.dart';
 import 'package:kinder_world/core/widgets/premium_section_upsell.dart';
 import 'package:kinder_world/app.dart';
@@ -156,7 +155,6 @@ class _ParentalControlsScreenState
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const PlanStatusBanner(),
                     const SizedBox(height: 24),
 
                     _buildControlSection(

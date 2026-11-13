@@ -7,7 +7,6 @@ import 'package:kinder_world/core/providers/auth_controller.dart';
 import 'package:kinder_world/core/providers/plan_provider.dart';
 import 'package:kinder_world/core/subscription/plan_info.dart';
 import 'package:kinder_world/core/widgets/app_state_widgets.dart';
-import 'package:kinder_world/core/widgets/plan_status_banner.dart';
 import 'package:kinder_world/core/widgets/premium_section_upsell.dart';
 import 'package:kinder_world/features/parent_mode/notifications/parent_notification_entry.dart';
 import 'package:kinder_world/features/parent_mode/notifications/parent_notification_service.dart';
@@ -138,7 +137,6 @@ class _ParentNotificationsScreenState
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                   child: Column(
                     children: [
-                      const PlanStatusBanner(),
                       if (isSmartLocked)
                         Padding(
                           padding: const EdgeInsets.only(top: 12),

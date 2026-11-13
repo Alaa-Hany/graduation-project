@@ -22,7 +22,6 @@ import 'package:kinder_world/core/services/children_cache_service.dart';
 import 'package:kinder_world/core/utils/children_api_parsing.dart';
 import 'package:kinder_world/core/widgets/picture_password_row.dart';
 import 'package:kinder_world/core/widgets/avatar_view.dart';
-import 'package:kinder_world/core/widgets/plan_status_banner.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 
 class ChildManagementScreen extends ConsumerStatefulWidget {
@@ -423,7 +422,6 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                                 ),
                               ),
                               const SizedBox(height: 24),
-                              const PlanStatusBanner(),
                               Text(
                                 l10n.yourChildren,
                                 style: TextStyle(

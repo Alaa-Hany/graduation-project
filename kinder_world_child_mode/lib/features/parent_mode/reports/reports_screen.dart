@@ -18,7 +18,6 @@ import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/app_connection_status.dart';
 import 'package:kinder_world/core/widgets/avatar_view.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
-import 'package:kinder_world/core/widgets/plan_status_banner.dart';
 import 'package:kinder_world/core/widgets/premium_section_upsell.dart';
 import 'package:kinder_world/features/parent_mode/reports/development_report_card.dart';
 import 'package:kinder_world/features/parent_mode/reports/report_interpreter.dart';
@@ -362,7 +361,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 const AppConnectionStatusBanner.parent(),
-                                const PlanStatusBanner(),
                                 const SizedBox(height: 16),
                                 if (childrenResult != null &&
                                     _shouldShowChildrenCacheBanner(
