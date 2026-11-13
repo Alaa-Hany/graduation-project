@@ -61,6 +61,7 @@ plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 | `323232c` | Lesson and quiz: `showKwCelebration` on quiz completion and on a lesson with no quiz; quiz progress counts answered questions; answer colors adapt to dark mode |
 | `03e12ed` | Parent dashboard: children section first, activity sections only when a child exists, width capped at 1120 |
 | `b9407ff` | Plan card removed from controls, child management, notifications and reports (dashboard only) |
+| `19d9749` | Theme: component text styles (buttons, inputs, chips) now carry the Cairo family; Arabic labels on OutlinedButton/TextButton were rendering as empty boxes on the web |
 
 Plan items closed: 1, 13, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63;
 partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
@@ -85,8 +86,9 @@ partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
   locally), and passwords must not be typed into the live site. Options: the
   owner signs in on a build of this branch, or a screenshot test harness with
   fake data is written.
-- Auth screens changed in this batch (verify email, forgot/reset, PIN) still
-  need a look in the browser.
+- Seen in the browser on 2026-11-13 (Arabic, dark): register at 390px wide,
+  verify email, parent forgot password, child forgot password. Not seen:
+  reset password screens (need a token) and the parent PIN (needs a session).
 
 ## Next, in order
 
