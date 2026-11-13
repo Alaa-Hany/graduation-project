@@ -525,8 +525,25 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                     final isValidName = trimmedName.isNotEmpty &&
                         trimmedName.toLowerCase() != 'child' &&
                         trimmedName.length >= 2;
-                    final canSave =
-                        isValidName && picturePassword.length == 3 && !isSaving;
+                    final canSave = isValidName &&
+                        age != null &&
+                        picturePassword.length == 3 &&
+                        !isSaving;
+                    // Four tiles per row that always fill the form width, so
+                    // the avatar and picture grids line up with the fields.
+                    // 80 = dialog inset, 48 = content padding (both sides).
+                    // The lower bound only guards against a zero width; a
+                    // 320px phone really does leave 192px here.
+                    final formWidth =
+                        (MediaQuery.sizeOf(context).width - 80 - 48)
+                            .clamp(120.0, 320.0);
+                    const tileGap = 8.0;
+                    final tileSize =
+                        ((formWidth - tileGap * 3) / 4).floorToDouble();
+                    final sectionLabelStyle = Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600);
                     final showPasswordError =
                         passwordTouched && picturePassword.length != 3;
                     void togglePicture(String pictureId) {
@@ -540,11 +557,18 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                       });
                     }
 
-                    return AlertDialog(
+                    // While the request is running the dialog must stay open:
+                    // the code after the save pops this dialog by context.
+                    return PopScope(
+                        canPop: !isSaving,
+                        child: AlertDialog(
                       title: Text(l10n.addChild),
-                      content: SingleChildScrollView(
+                      content: SizedBox(
+                          width: formWidth,
+                          child: SingleChildScrollView(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             TextField(
                               decoration: InputDecoration(
@@ -569,36 +593,30 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                               }),
                             ),
                             const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Text('${l10n.childAge}:'),
-                                const SizedBox(width: 12),
-                                DropdownButton<int>(
-                                  value: age,
-                                  hint: Text(l10n.placeholderDash),
-                                  items: List.generate(8, (i) => i + 5)
-                                      .map((v) => DropdownMenuItem(
-                                            value: v,
-                                            child: Text('$v'),
-                                          ))
-                                      .toList(),
-                                  onChanged: (v) => setDialogState(() {
-                                    age = v;
-                                  }),
-                                ),
-                              ],
+                            // Same field style as the name above it.
+                            DropdownButtonFormField<int>(
+                              initialValue: age,
+                              decoration: InputDecoration(
+                                labelText: l10n.childAge,
+                              ),
+                              items: List.generate(8, (i) => i + 5)
+                                  .map((v) => DropdownMenuItem(
+                                        value: v,
+                                        child: Text('$v'),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) => setDialogState(() {
+                                age = v;
+                              }),
                             ),
-                            const SizedBox(height: 12),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(l10n.avatar),
-                            ),
+                            const SizedBox(height: 16),
+                            Text(l10n.avatar, style: sectionLabelStyle),
                             const SizedBox(height: 8),
                             SizedBox(
-                              width: 320,
+                              width: formWidth,
                               child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
+                                spacing: tileGap,
+                                runSpacing: tileGap,
                                 // New children start at level 1, so only the
                                 // avatars open at that level are offered; the
                                 // rest are unlocked by the child later, in
@@ -617,8 +635,8 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                                     },
                                     borderRadius: BorderRadius.circular(12),
                                     child: Container(
-                                      width: 64,
-                                      height: 64,
+                                      width: tileSize,
+                                      height: tileSize,
                                       decoration: BoxDecoration(
                                         color: isSelected
                                             ? context.parentTheme.primary
@@ -645,9 +663,9 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(l10n.selectPicturePassword),
+                            Text(
+                              l10n.selectPicturePassword,
+                              style: sectionLabelStyle,
                             ),
                             const SizedBox(height: 8),
                             PicturePasswordRow(
@@ -667,10 +685,10 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                             ],
                             const SizedBox(height: 10),
                             SizedBox(
-                              width: 320,
+                              width: formWidth,
                               child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
+                                spacing: tileGap,
+                                runSpacing: tileGap,
                                 children: picturePasswordOptions.map((option) {
                                   final isSelected =
                                       picturePassword.contains(option.id);
@@ -681,8 +699,8 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                                     onTap: () => togglePicture(option.id),
                                     borderRadius: BorderRadius.circular(12),
                                     child: Container(
-                                      width: 64,
-                                      height: 64,
+                                      width: tileSize,
+                                      height: tileSize,
                                       decoration: BoxDecoration(
                                         color: isSelected
                                             ? optionColor.withValuesCompat(
@@ -712,13 +730,24 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                             ),
                           ],
                         ),
-                      ),
+                      )),
+                      // One row, equal halves: cancel no longer drops onto a
+                      // line of its own on narrow screens.
                       actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Text(l10n.cancel),
-                        ),
-                        ElevatedButton(
+                        SizedBox(
+                          width: formWidth,
+                          child: Row(children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: isSaving
+                                    ? null
+                                    : () => Navigator.of(context).pop(),
+                                child: Text(l10n.cancel, maxLines: 1),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
                           onPressed: canSave
                               ? () async {
                                   setDialogState(() {
@@ -861,19 +890,22 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                                 }
                               : null,
                           child: isSaving
-                              ? SizedBox(
+                              // The button is disabled while saving, so the
+                              // spinner sits on a pale fill: use the primary
+                              // colour, not the surface one.
+                              ? const SizedBox(
                                   height: 16,
                                   width: 16,
                                   child: CircularProgressIndicator(
-                                    color:
-                                        Theme.of(context).colorScheme.surface,
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : Text(l10n.addChild),
+                              : Text(l10n.addChild, maxLines: 1),
+                        )),
+                          ]),
                         ),
                       ],
-                    );
+                    ));
                   },
                 );
               },
