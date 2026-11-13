@@ -364,6 +364,11 @@ abstract class AppLocalizations {
   String get createAccount;
   String get childLogin;
   String get childId;
+  String get copyChildId;
+  String get childIdCopied;
+  String get showPicturePassword;
+  String get hidePicturePassword;
+  String get moreActions;
   String get picturePassword;
   String get selectPicturePassword;
   String get confirmPicturePassword;

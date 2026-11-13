@@ -81,6 +81,16 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get childId => 'رقم الطفل';
   @override
+  String get copyChildId => 'نسخ رقم الطفل';
+  @override
+  String get childIdCopied => 'تم نسخ رقم الطفل';
+  @override
+  String get showPicturePassword => 'إظهار كلمة مرور الصور';
+  @override
+  String get hidePicturePassword => 'إخفاء';
+  @override
+  String get moreActions => 'المزيد';
+  @override
   String get picturePassword => 'كلمة مرور الصور';
   @override
   String get selectPicturePassword => 'اختر كلمة مرور الصور';

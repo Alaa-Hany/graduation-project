@@ -20,9 +20,12 @@ import 'package:kinder_world/core/providers/plan_provider.dart';
 import 'package:kinder_world/core/providers/deferred_operations_provider.dart';
 import 'package:kinder_world/core/services/children_cache_service.dart';
 import 'package:kinder_world/core/utils/children_api_parsing.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/core/widgets/picture_password_row.dart';
 import 'package:kinder_world/core/widgets/avatar_view.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
+
+enum _ChildCardAction { copyId, delete }
 
 class ChildManagementScreen extends ConsumerStatefulWidget {
   const ChildManagementScreen({super.key});
@@ -396,10 +399,10 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                           final repoChildren = childrenSnapshot.data ?? [];
                           final children = repoChildren;
 
-                          return Column(
+                          return KwMaxWidth(
+                              child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const SizedBox(height: 20),
                               Text(
                                 l10n.manageChildProfiles,
                                 style: TextStyle(
@@ -464,7 +467,7 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                               _buildFeatureItem(
                                   Icons.delete, l10n.deactivateProfiles),
                             ],
-                          );
+                          ));
                         },
                       );
                     },
@@ -592,22 +595,22 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                               child: Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
-                                children: childAvatarOptions.map((option) {
-                                  // New children start at level 1, so avatars
-                                  // are gated the same way the child sees them
-                                  // in the profile customization screen.
-                                  final isUnlocked =
-                                      option.isUnlockedForLevel(1);
+                                // New children start at level 1, so only the
+                                // avatars open at that level are offered; the
+                                // rest are unlocked by the child later, in
+                                // the profile customization screen.
+                                children: childAvatarOptions
+                                    .where((option) =>
+                                        option.isUnlockedForLevel(1))
+                                    .map((option) {
                                   final isSelected =
                                       selectedAvatar == option.id;
                                   return InkWell(
-                                    onTap: isUnlocked
-                                        ? () {
-                                            setDialogState(() {
-                                              selectedAvatar = option.id;
-                                            });
-                                          }
-                                        : null,
+                                    onTap: () {
+                                      setDialogState(() {
+                                        selectedAvatar = option.id;
+                                      });
+                                    },
                                     borderRadius: BorderRadius.circular(12),
                                     child: Container(
                                       width: 64,
@@ -630,39 +633,7 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                                         ),
                                       ),
                                       child: Center(
-                                        child: isUnlocked
-                                            ? _buildAvatarOption(option)
-                                            : Stack(
-                                                alignment: Alignment.center,
-                                                children: [
-                                                  Opacity(
-                                                    opacity: 0.35,
-                                                    child: _buildAvatarOption(
-                                                        option),
-                                                  ),
-                                                  Column(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      const Icon(
-                                                        Icons.lock_rounded,
-                                                        size: 18,
-                                                      ),
-                                                      if (option.unlockLevel !=
-                                                          null)
-                                                        Text(
-                                                          'LV${option.unlockLevel}',
-                                                          style:
-                                                              const TextStyle(
-                                                            fontSize: 9,
-                                                            fontWeight:
-                                                                FontWeight.w800,
-                                                          ),
-                                                        ),
-                                                    ],
-                                                  ),
-                                                ],
-                                              ),
+                                        child: _buildAvatarOption(option),
                                       ),
                                     ),
                                   );
@@ -913,6 +884,7 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
 
   Widget _buildChildCard(ChildProfile child) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
     final hasAge = child.age > 0;
     final hasLevel = child.level > 0;
     final details = <String>[];
@@ -931,151 +903,142 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
             extra: child,
           ),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
+            Row(
               children: [
                 _buildAvatarCircle(
                   avatarId: child.avatar,
                   avatarPath: child.avatarPath,
-                  size: 60,
+                  size: 56,
                 ),
-                const SizedBox(height: 6),
-                PicturePasswordRow(
-                  picturePassword: child.picturePassword,
-                  size: 14,
-                  showPlaceholders: true,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        child.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppConstants.fontSize,
+                          fontWeight: FontWeight.bold,
+                          color: colors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          ...details,
+                          '${l10n.childId}: ${child.id}',
+                        ].join(' • '),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Copy and delete live behind one menu so the destructive
+                // action is never a stray tap away from "reports".
+                PopupMenuButton<_ChildCardAction>(
+                  tooltip: l10n.moreActions,
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  onSelected: (action) async {
+                    switch (action) {
+                      case _ChildCardAction.copyId:
+                        final messenger = ScaffoldMessenger.of(context);
+                        await Clipboard.setData(
+                          ClipboardData(text: child.id),
+                        );
+                        if (!mounted) return;
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(l10n.childIdCopied)),
+                        );
+                      case _ChildCardAction.delete:
+                        await _confirmDeleteChild(child);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: _ChildCardAction.copyId,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.copy_rounded,
+                            size: 20,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(l10n.copyChildId),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: _ChildCardAction.delete,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                            color: context.parentTheme.danger,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            l10n.delete,
+                            style: TextStyle(
+                              color: context.parentTheme.danger,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    child.name,
-                    style: TextStyle(
-                      fontSize: AppConstants.fontSize,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${l10n.childId}: ${child.id}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: child.id),
-                          );
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.success),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.copy, size: 16),
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 28,
-                          height: 28,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                  if (details.isNotEmpty)
-                    Text(
-                      details.join(' - '),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _buildInfoChip(
-                        '${child.activitiesCompleted} ${l10n.activities}',
-                        context.parentTheme.success,
-                      ),
-                      _buildInfoChip(
-                        '${child.totalTimeSpent} ${l10n.timeSpent}',
-                        context.parentTheme.info,
-                      ),
-                      _buildInfoChip(
-                        '${child.streak} ${l10n.dailyStreak}',
-                        context.parentTheme.warning,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    MoodTypes.getEmoji(child.currentMood ?? MoodTypes.happy),
-                    style: const TextStyle(fontSize: 22),
+                _buildInfoChip(
+                  '${child.activitiesCompleted} ${l10n.activities}',
+                  context.parentTheme.success,
+                ),
+                _buildInfoChip(
+                  '${child.totalTimeSpent} ${l10n.timeSpent}',
+                  context.parentTheme.info,
+                ),
+                _buildInfoChip(
+                  '${child.streak} ${l10n.dailyStreak}',
+                  context.parentTheme.warning,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: PicturePasswordReveal(
+                      picturePassword: child.picturePassword,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Tooltip(
-                  message: l10n.activityReports,
-                  child: IconButton(
-                    onPressed: () => unawaited(
-                      context.push('/parent/reports', extra: child.id),
-                    ),
-                    icon: const Icon(Icons.pie_chart),
-                    color: context.parentTheme.primary,
-                    iconSize: 20,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 32,
-                      height: 32,
-                    ),
-                    visualDensity: VisualDensity.compact,
+                TextButton.icon(
+                  onPressed: () => unawaited(
+                    context.push('/parent/reports', extra: child.id),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Tooltip(
-                  message: l10n.delete,
-                  child: IconButton(
-                    onPressed: () => _confirmDeleteChild(child),
-                    icon: const Icon(Icons.delete_outline),
-                    color: context.parentTheme.danger,
-                    iconSize: 20,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 32,
-                      height: 32,
-                    ),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  icon: const Icon(Icons.bar_chart_rounded, size: 20),
+                  label: Text(l10n.reports),
                 ),
               ],
             ),

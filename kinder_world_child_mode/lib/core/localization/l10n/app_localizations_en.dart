@@ -558,6 +558,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get childId => 'Child ID';
 
   @override
+  String get copyChildId => 'Copy child ID';
+
+  @override
+  String get childIdCopied => 'Child ID copied';
+
+  @override
+  String get showPicturePassword => 'Show picture password';
+
+  @override
+  String get hidePicturePassword => 'Hide';
+
+  @override
+  String get moreActions => 'More';
+
+  @override
   String get picturePassword => 'Picture Password';
 
   @override

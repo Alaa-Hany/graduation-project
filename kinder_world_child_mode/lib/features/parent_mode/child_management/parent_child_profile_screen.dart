@@ -8,6 +8,7 @@ import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
 import 'package:kinder_world/core/providers/child_session_controller.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/avatar_view.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
 import 'package:kinder_world/core/widgets/picture_password_row.dart';
 import 'package:kinder_world/router.dart';
@@ -187,10 +188,14 @@ class _ParentChildProfileScreenState
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          child: Column(
+          child: KwMaxWidth(
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              ParentCard(
+              // Full width so the header lines up with the cards below it.
+              SizedBox(
+                width: double.infinity,
+                child: ParentCard(
                 child: Column(
                   children: [
                     Stack(
@@ -275,13 +280,12 @@ class _ParentChildProfileScreenState
                       ),
                     ),
                     const SizedBox(height: 12),
-                    PicturePasswordRow(
+                    PicturePasswordReveal(
                       picturePassword: child.picturePassword,
-                      size: 18,
-                      showPlaceholders: true,
                     ),
                   ],
                 ),
+              ),
               ),
               const SizedBox(height: 16),
               Row(
@@ -414,7 +418,7 @@ class _ParentChildProfileScreenState
               ),
               const SizedBox(height: 12),
             ],
-          ),
+          )),
         ),
       ),
     );

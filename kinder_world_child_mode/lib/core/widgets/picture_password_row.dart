@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 
@@ -247,5 +248,70 @@ class PicturePasswordRow extends StatelessWidget {
 
   Color? _resolveSemanticColor(BuildContext context, String? semanticColor) {
     return _resolvePicturePasswordSemanticColor(context, semanticColor);
+  }
+}
+
+/// A child's picture password, hidden until the parent asks to see it.
+///
+/// Parent screens can be open in front of other people, so the pictures are
+/// not drawn until the "show" button is pressed. Renders nothing when the
+/// password is not known on this device.
+class PicturePasswordReveal extends StatefulWidget {
+  const PicturePasswordReveal({
+    super.key,
+    required this.picturePassword,
+    this.size = 20,
+  });
+
+  final List<String> picturePassword;
+  final double size;
+
+  @override
+  State<PicturePasswordReveal> createState() => _PicturePasswordRevealState();
+}
+
+class _PicturePasswordRevealState extends State<PicturePasswordReveal> {
+  bool _revealed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.picturePassword.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_revealed)
+          PicturePasswordRow(
+            picturePassword: widget.picturePassword,
+            size: widget.size,
+            showPlaceholders: false,
+          )
+        else
+          Icon(
+            Icons.lock_outline_rounded,
+            size: widget.size,
+            color: colors.onSurfaceVariant,
+          ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: TextButton(
+            onPressed: () => setState(() => _revealed = !_revealed),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              _revealed ? l10n.hidePicturePassword : l10n.showPicturePassword,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

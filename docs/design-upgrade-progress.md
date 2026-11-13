@@ -62,9 +62,14 @@ plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 | `03e12ed` | Parent dashboard: children section first, activity sections only when a child exists, width capped at 1120 |
 | `b9407ff` | Plan card removed from controls, child management, notifications and reports (dashboard only) |
 | `19d9749` | Theme: component text styles (buttons, inputs, chips) now carry the Cairo family; Arabic labels on OutlinedButton/TextButton were rendering as empty boxes on the web |
+| (2026-11-13) | Child management + parent child profile: picture password hidden behind a "show" button (`PicturePasswordReveal`), copy-ID and delete moved into a ⋮ menu, reports is a labelled button, mood emoji removed, locked avatars removed from the add-child form, both pages width-capped at 720, profile header card full width |
 
-Plan items closed: 1, 13, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63;
-partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
+Plan items closed: 1, 13, 15, 16, 18, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63;
+partly 2, 3, 5, 19, 54, 58, 60, and the "plan card repeated" finding.
+
+"Before" screenshots of the signed-in screens (parent, child, admin; English,
+light) were taken from the live site on 2026-11-13 and are in
+`docs/design-upgrade-before/` — untracked on purpose, they show account emails.
 ## Verified by eye vs not
 
 - Seen in the browser (Arabic, dark, phone and 1280 wide): splash (Arabic,
@@ -80,6 +85,10 @@ partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
 
 ## Not verified by eye (2026-11-13)
 
+- Child management and the parent child profile (2026-11-13) pass analyze and
+  631 tests but were **not seen running**, for the same reason as below. Of
+  item 19 only the locked avatars are done; the rest of the add-child form
+  (grid alignment, age picker, lone cancel button) is untouched.
 - Child home, lesson/quiz celebration and the parent dashboard changed in
   code and pass analyze + tests, but were **not seen running**: they need a
   signed-in session, the local build has no backend (API_BASE_URL is empty
@@ -100,7 +109,8 @@ partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
    login. None of these files use `Navigator.push`.
 3. Done in code: child home, lesson + quiz celebration, parent dashboard
    order. Remaining pushes in `child_home_screen.dart`: none.
-4. Child management and child profile (15–19) → reports (17).
+4. Done in code: child management and child profile (15, 16, 18). Next:
+   the add-child form (rest of 19) → reports (17, 68).
 5. Rest of child mode: learn (22, 23, 42), coloring (21), store (31–33),
    achievements (34, 35), AI buddy (36), profile (40, 41), explore (43).
 6. Rest of parent mode: plans (7–10), controls (6), safety (14), language
