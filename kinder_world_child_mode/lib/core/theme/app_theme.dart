@@ -732,8 +732,19 @@ class AppTheme {
         letterSpacing: 0.45,
         height: 1.35,
       ),
+      // These styles are also handed straight to the button, input and chip
+      // themes. `ThemeData.fontFamily` only reaches text that inherits from
+      // the theme's own text theme, so without the family here those
+      // component styles fell back to the platform font, which has no Arabic
+      // glyphs: button labels showed as empty boxes.
+    ).apply(
+      fontFamily: _fontFamily,
+      fontFamilyFallback: _fontFamilyFallback,
     );
   }
+
+  static const String _fontFamily = 'Cairo';
+  static const List<String> _fontFamilyFallback = <String>['Poppins'];
 }
 
 dynamic _buildCardThemeCompat({
