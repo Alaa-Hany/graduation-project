@@ -1497,6 +1497,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String reportLastUpdated(String value) => 'Last updated $value';
 
   @override
+  String reportDurationMinutes(int minutes) => '$minutes min';
+
+  @override
+  String get reportMonthlyTrendLabel => 'Monthly Trend';
+
+  @override
+  String reportTrendBarTooltip(String date, int count) =>
+      'Activities on $date: $count';
+
+  @override
+  String aiBuddySessionsCount(int count) => 'Chats: $count';
+
+  @override
+  String aiBuddyMessagesCount(int count) => 'Messages: $count';
+
+  @override
+  String aiBuddySafetyCount(int count) => 'Safety interventions: $count';
+
+  @override
+  String aiBuddyRetentionDays(int days) => 'Messages kept for $days days';
+
+  @override
   String get reportInsightsTitle => 'What this report means';
 
   @override

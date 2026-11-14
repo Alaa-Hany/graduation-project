@@ -652,6 +652,21 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String reportLastUpdated(String value) => 'آخر تحديث $value';
   @override
+  String reportDurationMinutes(int minutes) => '$minutes د';
+  @override
+  String get reportMonthlyTrendLabel => 'الاتجاه الشهري';
+  @override
+  String reportTrendBarTooltip(String date, int count) =>
+      'الأنشطة في $date: $count';
+  @override
+  String aiBuddySessionsCount(int count) => 'المحادثات: $count';
+  @override
+  String aiBuddyMessagesCount(int count) => 'الرسائل: $count';
+  @override
+  String aiBuddySafetyCount(int count) => 'تدخلات الأمان: $count';
+  @override
+  String aiBuddyRetentionDays(int days) => 'تُحفظ الرسائل $days يومًا';
+  @override
   String get reportInsightsTitle => 'ماذا تعني هذه النتائج';
   @override
   String get reportInsightsSubtitle => 'رؤى قصيرة وخطوات عملية';

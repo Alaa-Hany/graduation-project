@@ -657,6 +657,13 @@ abstract class AppLocalizations {
   String get reportUsingCachedSnapshotSubtitle;
   String get reportUsingLimitedSummaryTitle;
   String reportLastUpdated(String value);
+  String reportDurationMinutes(int minutes);
+  String get reportMonthlyTrendLabel;
+  String reportTrendBarTooltip(String date, int count);
+  String aiBuddySessionsCount(int count);
+  String aiBuddyMessagesCount(int count);
+  String aiBuddySafetyCount(int count);
+  String aiBuddyRetentionDays(int days);
   String get reportInsightsTitle;
   String get reportInsightsSubtitle;
   String get reportNextStepsTitle;
