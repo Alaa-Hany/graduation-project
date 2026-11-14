@@ -18,7 +18,8 @@ class _LearnSearchField extends StatelessWidget {
         hintText: AppLocalizations.of(context)!.searchPages,
         prefixIcon: const Icon(Icons.search),
         filled: true,
-        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        // On the sky background the field is a card, like the rest.
+        fillColor: ChildPalette.card(Theme.of(context).brightness),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
@@ -72,52 +73,39 @@ class _LearnContentErrorCard extends StatelessWidget {
   }
 }
 
-class _LearnIntroBanner extends StatelessWidget {
-  const _LearnIntroBanner({
-    required this.activityCount,
-  });
-
-  final int activityCount;
+/// Page heading: what this tab is, and one inviting line under it.
+class _LearnTitle extends StatelessWidget {
+  const _LearnTitle();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValuesCompat(alpha: 0.1),
-          borderRadius: const BorderRadius.only(
-            topRight: Radius.circular(20),
-            bottomLeft: Radius.circular(20),
-            bottomRight: Radius.circular(20),
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.learn,
+          style: AppFonts.childHeading(
+            textTheme.headlineMedium?.copyWith(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              color: ChildPalette.text(brightness),
+              height: 1.2,
+            ),
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.wb_sunny_outlined,
-              color: AppColors.primary,
-              size: 24,
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Text(
-                activityCount > 0
-                    ? '${l10n.letsExploreAndLearn} - $activityCount'
-                    : l10n.letsExploreAndLearn,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ],
+        const SizedBox(height: 2),
+        Text(
+          l10n.letsExploreAndLearn,
+          style: textTheme.bodyLarge?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: ChildPalette.textSoft(brightness),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -153,11 +141,14 @@ class _LearnResultsGrid extends StatelessWidget {
     }
 
     return GridView.builder(
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      padding: const EdgeInsets.only(bottom: 24),
+      // Cards keep a phone-like size: two per row on a phone, more on a wide
+      // screen instead of two stretched ones.
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 180,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 1.05,
+        childAspectRatio: 1.0,
       ),
       itemCount: results.length,
       itemBuilder: (context, index) {
@@ -252,91 +243,112 @@ class _LearnCategoryCard extends StatelessWidget {
   final int availableCount;
   final VoidCallback onTap;
 
+  static const double _radius = 24;
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return KwPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
+      semanticLabel: title,
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(_radius),
           boxShadow: [
             BoxShadow(
-              color: color.withValuesCompat(alpha: 0.2),
-              blurRadius: 15,
+              color: color.withValuesCompat(alpha: 0.28),
+              blurRadius: 14,
               offset: const Offset(0, 8),
             ),
           ],
-          image: DecorationImage(
-            image: AssetImage(imagePath),
-            fit: BoxFit.cover,
-            onError: (error, stackTrace) {},
-          ),
         ),
-        child: Stack(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withValuesCompat(alpha: 0.6),
-                  ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(_radius),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // The card's own colour shows until the picture is decoded (and
+              // if it fails), instead of a black tile.
+              ColoredBox(color: Color.lerp(color, Colors.white, 0.55)!),
+              Image.asset(
+                imagePath,
+                fit: BoxFit.cover,
+                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                  if (wasSynchronouslyLoaded || reduceMotionOf(context)) {
+                    return child;
+                  }
+                  return AnimatedOpacity(
+                    opacity: frame == null ? 0 : 1,
+                    duration: const Duration(milliseconds: 250),
+                    child: child,
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) => Center(
+                  child: Icon(Icons.auto_stories, size: 48, color: color),
                 ),
               ),
-              child: Align(
+              // Only the bottom third darkens, enough for the white title.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.5, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValuesCompat(alpha: 0.62),
+                    ],
+                  ),
+                ),
+              ),
+              Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
                   child: Text(
                     title,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      shadows: [
-                        Shadow(
-                          blurRadius: 4,
-                          color: Colors.black.withValuesCompat(alpha: 0.3),
-                          offset: const Offset(0, 2),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.childHeading(
+                      const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (availableCount > 0)
+                PositionedDirectional(
+                  top: 10,
+                  end: 10,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValuesCompat(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.auto_stories, size: 14, color: color),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$availableCount',
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
-            ),
-            if (availableCount > 0)
-              Positioned(
-                top: 12,
-                right: 12,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValuesCompat(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.auto_stories, size: 14, color: color),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$availableCount',
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
