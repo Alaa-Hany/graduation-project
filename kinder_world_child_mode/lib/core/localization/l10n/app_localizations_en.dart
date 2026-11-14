@@ -3761,6 +3761,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String streakDaysStrong(int streak) => '⚡ $streak days strong, keep going!';
 
   @override
+  String streakDaysBadge(int streak) =>
+      streak == 1 ? '1 day' : '$streak days';
+
+  @override
   String activitiesCompletedAmazing(int count) =>
       '🎯 $count activities completed — amazing!';
 

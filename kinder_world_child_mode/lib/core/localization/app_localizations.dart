@@ -1370,6 +1370,7 @@ abstract class AppLocalizations {
   String get funTab;
   String streakOnFire(int streak);
   String streakDaysStrong(int streak);
+  String streakDaysBadge(int streak);
   String activitiesCompletedAmazing(int count);
   String get readyForAdventure;
   String get todayLabel;

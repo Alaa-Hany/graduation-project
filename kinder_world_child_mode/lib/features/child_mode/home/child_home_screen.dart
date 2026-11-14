@@ -645,7 +645,8 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           ChildStatBubble(
-            value: l10n.levelBubble(liveLevel),
+            // The label underneath already says "Level".
+            value: '$liveLevel',
             label: l10n.level,
             icon: Icons.star_rounded,
             color: childTheme.xp,

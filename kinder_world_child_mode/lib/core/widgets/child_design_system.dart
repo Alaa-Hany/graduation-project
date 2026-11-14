@@ -4,6 +4,7 @@
 // Used across Home, Learn, Play, AI Buddy, and Profile screens.
 
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
@@ -305,7 +306,7 @@ class ChildStreakBadge extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            '$streak day${streak == 1 ? '' : 's'}',
+            AppLocalizations.of(context)!.streakDaysBadge(streak),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,

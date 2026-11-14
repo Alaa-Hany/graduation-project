@@ -4459,6 +4459,16 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String streakDaysStrong(int streak) => '⚡ $streak يوم متتالي، يلا كمّل!';
 
+  // Arabic counts: 1 and 2 have their own forms, 3-10 take the plural,
+  // 11 and above go back to the singular.
+  @override
+  String streakDaysBadge(int streak) {
+    if (streak == 1) return 'يوم واحد';
+    if (streak == 2) return 'يومان';
+    if (streak <= 10) return '$streak أيام';
+    return '$streak يومًا';
+  }
+
   @override
   String streakOnFire(int streak) => '🏆 تتابع 7 أيام أو أكثر — أنت مشتعل!';
 
