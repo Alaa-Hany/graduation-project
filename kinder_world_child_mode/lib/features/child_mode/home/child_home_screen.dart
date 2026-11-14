@@ -545,12 +545,13 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
                     const SizedBox(height: 4),
                     Text(
                       firstName,
-                      style: textTheme.headlineMedium?.copyWith(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w900,
-                        color: colors.onPrimary,
-                        letterSpacing: -0.6,
-                        height: 1.0,
+                      style: AppFonts.childHeading(
+                        textTheme.headlineMedium?.copyWith(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          color: colors.onPrimary,
+                          height: 1.15,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),

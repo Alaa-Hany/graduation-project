@@ -24,6 +24,29 @@ class AppCurves {
   static const Curve bounce = Curves.easeOutBack;
 }
 
+/// Font families. Cairo is the app font (set in the theme); the display
+/// face is for child-mode headings only.
+class AppFonts {
+  AppFonts._();
+
+  /// Rounded, friendly, covers Arabic and Latin. Registered in pubspec with
+  /// weights 700 and 800; heavier requests resolve to 800.
+  static const String childDisplay = 'Baloo Bhaijaan 2';
+
+  /// Glyphs the display face lacks fall back to the app fonts.
+  static const List<String> childDisplayFallback = <String>['Cairo', 'Poppins'];
+
+  /// Turns a text style into a child-mode heading. Baloo sits lower and
+  /// looser than Cairo, so tight tracking and line height are reset.
+  static TextStyle childHeading(TextStyle? base) {
+    return (base ?? const TextStyle()).copyWith(
+      fontFamily: childDisplay,
+      fontFamilyFallback: childDisplayFallback,
+      letterSpacing: 0,
+    );
+  }
+}
+
 /// Content width limits so wide screens don't stretch forms and lists.
 class AppBreakpoints {
   AppBreakpoints._();

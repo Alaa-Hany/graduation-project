@@ -4,6 +4,7 @@
 // Used across Home, Learn, Play, AI Buddy, and Profile screens.
 
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 
@@ -63,12 +64,13 @@ class ChildSectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  color: colors.onSurface,
-                  letterSpacing: -0.3,
-                ),
+            style: AppFonts.childHeading(
+              Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 19,
+                    color: colors.onSurface,
+                  ),
+            ),
           ),
         ),
         if (actionLabel != null && onAction != null)

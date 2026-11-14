@@ -112,12 +112,17 @@ flutter:
           weight: 700
         - asset: fonts/Cairo-ExtraBold.ttf
           weight: 800
-    # Baloo Bhaijaan 2 (rounded display face for child-mode headings) is in
-    # fonts/ with its license but is not registered yet: the web build loads
-    # every registered font at startup, so it is listed here only once a
-    # screen uses it. Family name to use: "Baloo Bhaijaan 2", files
-    # fonts/BalooBhaijaan2-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf
-    # (weights 400-800). Both families are SIL OFL 1.1; see fonts/OFL-*.txt.
+    # Display face for child-mode headings (AppFonts.childDisplay). Only the
+    # two heading weights are registered: the web build loads every
+    # registered font at startup. Regular/Medium/SemiBold are in fonts/ if a
+    # lighter heading is ever needed. Both families are SIL OFL 1.1; see
+    # fonts/OFL-*.txt.
+    - family: Baloo Bhaijaan 2
+      fonts:
+        - asset: fonts/BalooBhaijaan2-Bold.ttf
+          weight: 700
+        - asset: fonts/BalooBhaijaan2-ExtraBold.ttf
+          weight: 800
 
 flutter_native_splash:
   color: "#4A86E8"
