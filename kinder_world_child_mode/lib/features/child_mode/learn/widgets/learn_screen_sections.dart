@@ -110,6 +110,111 @@ class _LearnTitle extends StatelessWidget {
   }
 }
 
+/// Shared frame of the four category pages (educational, behavioural,
+/// skillful, entertaining): sky background, a back button, the category name
+/// and one inviting line, then the page's own list or grid.
+class _LearnAxisScaffold extends StatelessWidget {
+  const _LearnAxisScaffold({
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
+    return Scaffold(
+      body: ChildSkyBackground(
+        child: SafeArea(
+          child: KwMaxWidth(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Material(
+                        color: ChildPalette.card(brightness),
+                        shape: const CircleBorder(),
+                        elevation: 1,
+                        child: IconButton(
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          color: ChildPalette.text(brightness),
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.childHeading(
+                            textTheme.headlineMedium?.copyWith(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: ChildPalette.text(brightness),
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration:
+                            BoxDecoration(color: color, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          subtitle,
+                          style: textTheme.bodyLarge?.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: ChildPalette.textSoft(brightness),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(child: child),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Picture cards of a category page: two per row on a phone, more on a wide
+/// screen, never stretched.
+const SliverGridDelegate _learnCardGridDelegate =
+    SliverGridDelegateWithMaxCrossAxisExtent(
+  maxCrossAxisExtent: 180,
+  crossAxisSpacing: 16,
+  mainAxisSpacing: 16,
+  childAspectRatio: 1.0,
+);
+
 class _LearnResultsGrid extends StatelessWidget {
   const _LearnResultsGrid({
     required this.results,
@@ -144,12 +249,7 @@ class _LearnResultsGrid extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       // Cards keep a phone-like size: two per row on a phone, more on a wide
       // screen instead of two stretched ones.
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 180,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: 1.0,
-      ),
+      gridDelegate: _learnCardGridDelegate,
       itemCount: results.length,
       itemBuilder: (context, index) {
         final result = results[index];
@@ -233,8 +333,9 @@ class _LearnCategoryCard extends StatelessWidget {
     required this.title,
     required this.imagePath,
     required this.color,
-    required this.availableCount,
     required this.onTap,
+    this.availableCount = 0,
+    this.compactTitle = false,
   });
 
   final String title;
@@ -242,6 +343,9 @@ class _LearnCategoryCard extends StatelessWidget {
   final Color color;
   final int availableCount;
   final VoidCallback onTap;
+
+  /// Longer names (inside a category) take two smaller lines instead of one.
+  final bool compactTitle;
 
   static const double _radius = 24;
 
@@ -292,7 +396,7 @@ class _LearnCategoryCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: const [0.5, 1.0],
+                    stops: [compactTitle ? 0.35 : 0.5, 1.0],
                     colors: [
                       Colors.transparent,
                       Colors.black.withValuesCompat(alpha: 0.62),
@@ -307,11 +411,11 @@ class _LearnCategoryCard extends StatelessWidget {
                   child: Text(
                     title,
                     textAlign: TextAlign.center,
-                    maxLines: 1,
+                    maxLines: compactTitle ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.childHeading(
-                      const TextStyle(
-                        fontSize: 20,
+                      TextStyle(
+                        fontSize: compactTitle ? 17 : 20,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         height: 1.2,

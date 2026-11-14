@@ -54,136 +54,32 @@ class EntertainingScreen extends ConsumerWidget {  const EntertainingScreen({sup
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFF3E5F5)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ChildHeader(compact: true),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: _adaptiveCardSurface(context).withValuesCompat(alpha: 0.8),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.sentiment_satisfied_alt,
-                      color: AppColors.entertaining, size: 28),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      l10n.foundSomethingFun,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.entertaining,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Expanded(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.9,
+    return _LearnAxisScaffold(
+      title: l10n.categoryEntertaining,
+      subtitle: l10n.foundSomethingFun,
+      color: AppColors.entertaining,
+      child: GridView.builder(
+        padding: const EdgeInsets.only(bottom: 24),
+        gridDelegate: _learnCardGridDelegate,
+        itemCount: _items.length,
+        itemBuilder: (context, index) {
+          final item = _items[index];
+          final title = item['title'] as String;
+          return _LearnCategoryCard(
+            title: _localizedEntertainmentTitle(title, l10n),
+            imagePath: item['image'] as String,
+            color: item['color'] as Color,
+            compactTitle: true,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      EntertainmentDetailScreen(categoryTitle: title),
                 ),
-                itemCount: _items.length,
-                itemBuilder: (context, index) {
-                  final item = _items[index];
-                  return _buildFunCard(
-                    context,
-                    item['title'],
-                    item['image'],
-                    item['color'],
-                    l10n,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFunCard(
-    BuildContext context,
-    String title,
-    String imagePath,
-    Color color,
-    AppLocalizations l10n,
-  ) {
-    return InkWell(
-      // MODIFIED: Navigate to Detail Screen
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) =>
-                EntertainmentDetailScreen(categoryTitle: title),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: _adaptiveCardSurface(context),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValuesCompat(alpha: 0.15),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          image: DecorationImage(
-            image: AssetImage(imagePath),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.transparent,
-                Colors.black.withValuesCompat(alpha: 0.6),
-              ],
-            ),
-          ),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20.0),
-              child: Text(
-                _localizedEntertainmentTitle(title, l10n),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -4306,115 +4202,39 @@ class BehavioralScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFE8F5E9)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ChildHeader(compact: true),
-            Text(
-              l10n.letsPracticeKindness,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.behavioral,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Expanded(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.9,
-                ),
-                itemCount: _values.length,
-                itemBuilder: (context, index) {
-                  final value = _values[index];
-                  return _buildValueCard(context, value);
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // CHANGED CARD TO IMAGE BACKGROUND STYLE FOR GRID
-  Widget _buildValueCard(BuildContext context, Map<String, dynamic> value) {
     final isArabic = Localizations.localeOf(context)
         .languageCode
         .toLowerCase()
         .startsWith('ar');
-    final navTitle = value['title'] as String;
-    final label =
-        (isArabic ? value['title_ar'] : value['title']) as String? ?? navTitle;
-    final imagePath = value['image'] as String;
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => MethodContentScreen(valueTitle: navTitle),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: _adaptiveCardSurface(context),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.behavioral.withValuesCompat(alpha: 0.15),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          image: DecorationImage(
-            image: AssetImage(imagePath),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.transparent,
-                Colors.black.withValuesCompat(alpha: 0.7),
-              ],
-            ),
-          ),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20.0),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+    return _LearnAxisScaffold(
+      title: l10n.categoryBehavioral,
+      subtitle: l10n.letsPracticeKindness,
+      color: AppColors.behavioral,
+      child: GridView.builder(
+        padding: const EdgeInsets.only(bottom: 24),
+        gridDelegate: _learnCardGridDelegate,
+        itemCount: _values.length,
+        itemBuilder: (context, index) {
+          final value = _values[index];
+          final navTitle = value['title'] as String;
+          final label =
+              (isArabic ? value['title_ar'] : value['title']) as String? ??
+                  navTitle;
+          return _LearnCategoryCard(
+            title: label,
+            imagePath: value['image'] as String,
+            color: AppColors.behavioral,
+            compactTitle: true,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      MethodContentScreen(valueTitle: navTitle),
                 ),
-              ),
-            ),
-          ),
-        ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -4815,51 +4635,30 @@ class SkillfulScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFFFF3E0)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ChildHeader(compact: true),
-            Text(
-              l10n.letsCreateSomethingFun,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.skillful,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Expanded(
-              child: ListView.separated(
-                itemCount: _skills.length,
-                separatorBuilder: (ctx, index) => const SizedBox(height: 16),
-                itemBuilder: (context, index) {
-                  final skill = _skills[index];
-                  return _buildSkillCard(context, skill);
-                },
-              ),
-            ),
-          ],
-        ),
+    return _LearnAxisScaffold(
+      title: l10n.categorySkillful,
+      subtitle: l10n.letsCreateSomethingFun,
+      color: AppColors.skillful,
+      child: ListView.separated(
+        padding: const EdgeInsets.only(bottom: 24),
+        itemCount: _skills.length,
+        separatorBuilder: (ctx, index) => const SizedBox(height: 14),
+        itemBuilder: (context, index) {
+          final skill = _skills[index];
+          return _buildSkillCard(context, skill);
+        },
       ),
     );
   }
 
   Widget _buildSkillCard(BuildContext context, Map<String, dynamic> skill) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
     final rawTitle = skill['title'] as String;
-    return InkWell(
+    final title = _localizedSkillTitle(rawTitle, l10n);
+    return KwPressable(
+      semanticLabel: title,
+      pressedScale: 0.98,
       onTap: () {
         if (rawTitle == 'Coloring') {
           Navigator.of(context).push(
@@ -4876,66 +4675,73 @@ class SkillfulScreen extends ConsumerWidget {
           ),
         );
       },
-      borderRadius: BorderRadius.circular(20),
       child: Container(
-        height: 120,
+        height: 112,
+        // The picture is clipped with the card, so its corners follow the
+        // card on both reading directions.
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: _adaptiveCardSurface(context),
-          borderRadius: BorderRadius.circular(20),
+          color: ChildPalette.card(brightness),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: AppColors.skillful.withValuesCompat(alpha: 0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+              color: AppColors.skillful.withValuesCompat(alpha: 0.16),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
-        child: Row(
+        // The row has a fixed height, so very large system text is capped
+        // here instead of overflowing the card.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.4,
+          child: Row(
           children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                bottomLeft: Radius.circular(20),
-              ),
-              child: Image.asset(
-                skill['image'],
-                width: 120,
-                height: 120,
-                fit: BoxFit.cover,
-                errorBuilder: (c, e, s) => Container(
-                  width: 120,
-                  height: 120,
-                  color: AppColors.skillful.withValuesCompat(alpha: 0.2),
-                  child: Icon(Icons.brush, color: AppColors.skillful),
-                ),
+            Image.asset(
+              skill['image'] as String,
+              width: 112,
+              height: 112,
+              // Decoded near display size, not at the source resolution.
+              cacheWidth: 336,
+              fit: BoxFit.cover,
+              errorBuilder: (c, e, s) => Container(
+                width: 112,
+                height: 112,
+                color: AppColors.skillful.withValuesCompat(alpha: 0.2),
+                child: Icon(Icons.brush, color: AppColors.skillful),
               ),
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      _localizedSkillTitle(rawTitle, l10n),
-                      style: TextStyle(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.childHeading(
+                      TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: _adaptiveTextPrimary(context),
+                        fontWeight: FontWeight.w800,
+                        color: ChildPalette.text(brightness),
+                        height: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _localizedSkillDescription(rawTitle, l10n),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _adaptiveTextSecondary(context),
-                      ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _localizedSkillDescription(rawTitle, l10n),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: ChildPalette.textSoft(brightness),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             Padding(
@@ -4944,6 +4750,7 @@ class SkillfulScreen extends ConsumerWidget {
                   color: AppColors.skillful, size: 18),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -5930,128 +5737,39 @@ class EducationalScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFE3F2FD)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ChildHeader(compact: true),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: _adaptiveCardSurface(context).withValuesCompat(alpha: 0.8),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.lightbulb,
-                      color: AppColors.educational, size: 32),
-                  const SizedBox(width: 16),
-                  Text(
-                    l10n.letsLearnSomethingNew,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.educational,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 32),
-            Expanded(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 20,
-                  mainAxisSpacing: 20,
-                  childAspectRatio: 1.0,
-                ),
-                itemCount: _subjects.length,
-                itemBuilder: (context, index) {
-                  final subject = _subjects[index];
-                  return _buildSubjectCard(context, subject);
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubjectCard(BuildContext context, Map<String, dynamic> subject) {
     final isArabic = Localizations.localeOf(context)
         .languageCode
         .toLowerCase()
         .startsWith('ar');
-    final navTitle = subject['title'] as String;
-    final label =
-        (isArabic ? subject['title_ar'] : subject['title']) as String? ??
-            navTitle;
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) =>
-                EducationalSubjectScreen(subjectTitle: navTitle),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: _adaptiveCardSurface(context),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValuesCompat(alpha: 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          image: DecorationImage(
-            image: AssetImage(subject['image']),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.transparent,
-                Colors.black.withValuesCompat(alpha: 0.7),
-              ],
-            ),
-          ),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20.0),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+    return _LearnAxisScaffold(
+      title: l10n.categoryEducational,
+      subtitle: l10n.letsLearnSomethingNew,
+      color: AppColors.educational,
+      child: GridView.builder(
+        padding: const EdgeInsets.only(bottom: 24),
+        gridDelegate: _learnCardGridDelegate,
+        itemCount: _subjects.length,
+        itemBuilder: (context, index) {
+          final subject = _subjects[index];
+          final navTitle = subject['title'] as String;
+          final label =
+              (isArabic ? subject['title_ar'] : subject['title']) as String? ??
+                  navTitle;
+          return _LearnCategoryCard(
+            title: label,
+            imagePath: subject['image'] as String,
+            color: AppColors.educational,
+            compactTitle: true,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      EducationalSubjectScreen(subjectTitle: navTitle),
                 ),
-              ),
-            ),
-          ),
-        ),
+              );
+            },
+          );
+        },
       ),
     );
   }
