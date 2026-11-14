@@ -139,7 +139,7 @@ class _FakeBuddy implements AiBuddyService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _host() {
+Widget _host({String language = 'en'}) {
   return ProviderScope(
     overrides: [
       secureStorageProvider.overrideWithValue(_FakeStorage()),
@@ -152,7 +152,7 @@ Widget _host() {
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme(palette: ThemePalettes.defaultPalette),
-      locale: const Locale('en'),
+      locale: Locale(language),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -212,5 +212,19 @@ void main() {
     expect(find.text('Nov\n2025'), findsOneWidget);
     expect(find.text('Nov'), findsOneWidget);
     expect(find.text('Jan\n2026'), findsOneWidget);
+  });
+
+  testWidgets('Arabic chart dates use the same digits as the bar numbers',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(language: 'ar'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('7 نوفمبر'),
+        findsOneWidget);
+    expect(find.textContaining(RegExp('[٠-٩]')), findsNothing);
   });
 }

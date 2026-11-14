@@ -1064,9 +1064,18 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final format = _period == ReportPeriod.year
         ? DateFormat.yMMM(locale)
         : DateFormat.MMMd(locale);
-    final first = format.format(points.first.date);
-    final last = format.format(points.last.date);
+    final first = _latinDigits(format.format(points.first.date));
+    final last = _latinDigits(format.format(points.last.date));
     return first == last ? first : '$first – $last';
+  }
+
+  /// Arabic date formatting produces Arabic-Indic digits, while every other
+  /// number on this screen (bar values, day numbers, stats) uses 0-9.
+  static String _latinDigits(String text) {
+    return text.replaceAllMapped(
+      RegExp('[٠-٩]'),
+      (match) => '${match[0]!.codeUnitAt(0) - 0x0660}',
+    );
   }
 
   List<_TrendBar> _dailyTrendBars(
@@ -1090,7 +1099,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   : ''),
           value: points[i].activitiesCompleted,
           tooltip: l10n.reportTrendBarTooltip(
-            fullDate.format(points[i].date),
+            _latinDigits(fullDate.format(points[i].date)),
             points[i].activitiesCompleted,
           ),
         ),
@@ -1123,7 +1132,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               : monthName.format(firstDayOf[entry.key]!),
           value: entry.value,
           tooltip: l10n.reportTrendBarTooltip(
-            monthAndYear.format(firstDayOf[entry.key]!),
+            _latinDigits(monthAndYear.format(firstDayOf[entry.key]!)),
             entry.value,
           ),
         ),
