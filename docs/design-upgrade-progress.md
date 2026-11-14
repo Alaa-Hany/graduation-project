@@ -63,9 +63,27 @@ plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 | `b9407ff` | Plan card removed from controls, child management, notifications and reports (dashboard only) |
 | `19d9749` | Theme: component text styles (buttons, inputs, chips) now carry the Cairo family; Arabic labels on OutlinedButton/TextButton were rendering as empty boxes on the web |
 | (2026-11-13) | Child management + parent child profile: picture password hidden behind a "show" button (`PicturePasswordReveal`), copy-ID and delete moved into a ⋮ menu, reports is a labelled button, mood emoji removed, locked avatars removed from the add-child form, both pages width-capped at 720, profile header card full width |
+| `4da9c73` | Add-child form: age is a labelled dropdown and is required, avatar and picture tiles fill the form four per row, Cancel and Add share one row, the dialog cannot be dismissed while saving |
+| `ad93a12` | Reports: trend chart on a baseline with weekday/month labels, date range and values (year view sums by month), width capped at 720, four stat cards in one row when there is room, unknown content types left out instead of "Not available", AI Buddy counters named, `general_help` style ids in the server summary shown as words |
+| (2026-11-14) | Fonts: Cairo Medium/SemiBold/ExtraBold and Baloo Bhaijaan 2 (400–800) added to `fonts/` with their OFL texts. The Cairo weights are registered in `pubspec.yaml`; Baloo is not registered yet (the web build loads every registered font at startup), register it in the commit that first uses it |
 
-Plan items closed: 1, 13, 15, 16, 18, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63;
-partly 2, 3, 5, 19, 54, 58, 60, and the "plan card repeated" finding.
+Plan items closed: 1, 13, 15, 16, 17, 18, 19, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63, 68;
+partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
+
+## Local preview with fake data
+
+`lib/main_preview.dart` is an untracked harness (listed in
+`.git/info/exclude`, never commit it). It overrides storage, the children
+cache, the plan, the child repository, the report service and the AI Buddy
+service with fakes, and routes child management, the child profile and
+reports. Run it from `kinder_world_child_mode/`:
+
+    flutter run -d web-server --web-port 8123 --web-hostname localhost -t lib/main_preview.dart --no-pub
+
+then open `http://localhost:8123/` (`#/parent/reports` for reports). Add
+`--dart-define=PREVIEW_LANG=ar` or `--dart-define=PREVIEW_DARK=true` for
+Arabic or dark. Code changes need a restart. "After" screenshots go to
+`docs/design-upgrade-after/` (ignored by git).
 
 "Before" screenshots of the signed-in screens (parent, child, admin; English,
 light) were taken from the live site on 2026-11-13 and are in
@@ -85,10 +103,9 @@ light) were taken from the live site on 2026-11-13 and are in
 
 ## Not verified by eye (2026-11-13)
 
-- Child management and the parent child profile (2026-11-13) pass analyze and
-  631 tests but were **not seen running**, for the same reason as below. Of
-  item 19 only the locked avatars are done; the rest of the add-child form
-  (grid alignment, age picker, lone cancel button) is untouched.
+- Child management, the parent child profile, the add-child form and reports
+  **were seen** in the local preview with fake data (English, light, 1280 and
+  390 wide). Not seen in Arabic or dark, and not against the real backend.
 - Child home, lesson/quiz celebration and the parent dashboard changed in
   code and pass analyze + tests, but were **not seen running**: they need a
   signed-in session, the local build has no backend (API_BASE_URL is empty
@@ -109,8 +126,10 @@ light) were taken from the live site on 2026-11-13 and are in
    login. None of these files use `Navigator.push`.
 3. Done in code: child home, lesson + quiz celebration, parent dashboard
    order. Remaining pushes in `child_home_screen.dart`: none.
-4. Done in code: child management and child profile (15, 16, 18). Next:
-   the add-child form (rest of 19) → reports (17, 68).
+4. Done: child management and child profile (15, 16, 18), the add-child
+   form (19), reports (17, 68), font files. Next: apply Baloo Bhaijaan 2 to
+   child-mode headings as each child screen is redesigned (step 5), so every
+   change gets its own "after" screenshot.
 5. Rest of child mode: learn (22, 23, 42), coloring (21), store (31–33),
    achievements (34, 35), AI buddy (36), profile (40, 41), explore (43).
 6. Rest of parent mode: plans (7–10), controls (6), safety (14), language
@@ -123,9 +142,6 @@ commit, then show in the browser.
 
 ## Open decisions (need the owner)
 
-- **Fonts**: Baloo Bhaijaan 2 (child headings) and the missing Cairo weights
-  (Medium, SemiBold, ExtraBold) are not added. Adding them means downloading
-  font files; permission and source not confirmed yet.
 - **Sounds**: five short sounds are planned for child mode. Licensed files or
   an approved free source are needed.
 - **Lesson "I finished" button** stays active after finishing and without
