@@ -199,10 +199,11 @@ commit, then show in the browser.
   code changes and about 90 seconds to compile; a blank page with a
   `main.dart.js` MIME error means it is still compiling. Dark mode locally:
   `localStorage.setItem('flutter.theme_mode','2')`.
-- Open from the 2026-11-15 review: `ChildPageHeader`'s back arrow only
-  pops, so on a routed page reached by URL or refresh (`/child/achievements`,
-  `/child/store`) it does nothing. `context.appBack()` has route fallbacks;
-  switching to it is a navigation change waiting for the owner. The shared
+- `ChildPageHeader`'s back arrow (approved by the owner 2026-11-15): pops
+  when a page is under it, otherwise uses `context.appBack()`, so
+  `/child/achievements` and `/child/store` opened by URL or refresh go to
+  `/child/profile` instead of doing nothing. Seen in the browser; covered by
+  `test/child_page_header_back_test.dart`. The shared
   `onColor` (`theme_extensions.dart`) still favours white on light fills on
   other screens; the store has its own contrast helper. Child home: the mood
   card is narrower than the cards around it and its labels are tiny. Keyboard

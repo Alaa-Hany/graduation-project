@@ -7,7 +7,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/constants/app_constants.dart';
+import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
 import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 
@@ -841,7 +843,7 @@ class ChildPageHeader extends StatelessWidget {
             icon: const Icon(Icons.arrow_back_rounded),
             color: ChildPalette.text(brightness),
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: () => _back(context),
           ),
         ),
         const SizedBox(width: 12),
@@ -864,6 +866,19 @@ class ChildPageHeader extends StatelessWidget {
         if (trailing != null) trailing!,
       ],
     );
+  }
+
+  /// Closes the page when one was opened on top of another. A routed page
+  /// reached by URL or refresh (`/child/achievements`, `/child/store`) has
+  /// nothing under it, so the app's back handler takes the child to the
+  /// page's parent route instead of the arrow doing nothing.
+  static void _back(BuildContext context) {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop() || GoRouter.maybeOf(context) == null) {
+      navigator.maybePop();
+      return;
+    }
+    context.appBack();
   }
 }
 
