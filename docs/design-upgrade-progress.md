@@ -205,8 +205,10 @@ commit, then show in the browser.
   switching to it is a navigation change waiting for the owner. The shared
   `onColor` (`theme_extensions.dart`) still favours white on light fills on
   other screens; the store has its own contrast helper. Child home: the mood
-  card is narrower than the cards around it and its labels are tiny. Learn
-  category cards do not open with the keyboard on the web (not fixed yet).
+  card is narrower than the cards around it and its labels are tiny. Keyboard
+  access fixed in `16bd597` (`KwPressable` / `StickerCard` take focus and
+  open on Enter/Space; seen in the browser: Tab then Enter opens a Learn
+  category).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
