@@ -1,6 +1,6 @@
 # Kinder World — design upgrade progress
 
-Last updated: 2026-11-11. Read this first when resuming. The full audit and
+Last updated: 2026-11-15. Read this first when resuming. The full audit and
 plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 
 ## Where the work lives
@@ -75,6 +75,8 @@ plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 | (2026-11-15) | Rest of Learn: lesson detail, lesson quiz, CMS quiz, skill video, CMS text page, game frame (`_GameScaffold`) and level grids (`_LevelGridShell`) use `_LearnPageHeader` on the sky background. Two overflowing titles ("ready for a fun quiz", "let's create") now wrap, the video placeholder is full width, the lesson quiz title is translated, the game banner no longer repeats the title or stays white in dark mode. Seen by eye (phone, Arabic, light): lesson detail, lesson quiz, skill video. Not seen: games, level grids, CMS quiz. Coloring gallery and its video page still have the old header (separate library, item 21) |
 | (2026-11-15) | Coloring gallery (item 21): the page header moved to a public `ChildPageHeader` in `kw_components.dart` (learn pages use it too); gallery and its video page use it on the sky background, so the fixed light gradient is gone; coloring cards are dark in dark mode and their corners and arrow follow the reading direction. Seen by eye: gallery, phone, Arabic, light and dark. Not seen: the videos tab, the coloring video page, the coloring canvas itself (not changed) |
 | (2026-11-15) | Reward store (items 31-33): sky background and the shared `ChildPageHeader`, so the store has a back button; coin balance is a dark number on a card with a drawn coin (was yellow on orange); the "All" filter has an icon instead of "?"; sticker and theme filters no longer share one emoji; cards follow light/dark, more columns on wide screens, no endless shimmer; a second tap during a purchase no longer spends coins twice. Seen by eye: phone, Arabic, light. Not seen: dark mode, desktop width, the state after buying (covered by tests only) |
+| `5d8fc07` | `ChildSkyPage` in `kw_components.dart` is the one frame (sky, safe area, 720 cap) for Learn, coloring and the store; `_LearnSkyPage` removed. Store buttons pick white or near-black text by contrast (light blue, pink, orange were faint); cards read the item kind to screen readers. Child home: XP beside the level bar is white on the blue hero; Arabic streak line "N أيام متتالية، واصل!" with the right plural. Seen by eye (Arabic): store phone dark, desktop light and dark, after buying; child home phone light and dark, desktop light |
+| (2026-11-15) | Achievements (items 34, 35): `ChildSkyPage` + `ChildPageHeader` (back button), level card with progress and XP to the next level, three labelled numbers (XP, achievements, badges) instead of "Lv 3" / "5d", streak card, badges wrap three or more per row with two-line names, achievements one column on a phone and two on wide screens, locked items readable (no opacity), unlock date "2 نوفمبر 2026" (Western digits, no weekday). An empty saved badge list shows the whole set locked. Seen by eye: phone and 1280, Arabic, light and dark. `test/achievements_design_test.dart` |
 
 Plan items closed: 1, 13, 15, 16, 17, 18, 19, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63, 68;
 partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.
@@ -97,6 +99,13 @@ Arabic or dark. Code changes need a restart. "After" screenshots go to
 "Before" screenshots of the signed-in screens (parent, child, admin; English,
 light) were taken from the live site on 2026-11-13 and are in
 `docs/design-upgrade-before/` — untracked on purpose, they show account emails.
+Screenshots without a visible app window: build the preview once
+(`flutter build web -t lib/main_preview.dart --dart-define=PREVIEW_LANG=ar`),
+serve the output folder with any static server, and capture with headless
+Chrome over DevTools after a ~10 s wait (`--screenshot` alone fires before
+Flutter draws). `?dark=1` before the `#` switches the preview to dark
+(`main_preview.dart` only, never committed).
+
 ## Verified by eye vs not
 
 - Seen in the browser (Arabic, dark, phone and 1280 wide): splash (Arabic,
@@ -190,6 +199,14 @@ commit, then show in the browser.
   code changes and about 90 seconds to compile; a blank page with a
   `main.dart.js` MIME error means it is still compiling. Dark mode locally:
   `localStorage.setItem('flutter.theme_mode','2')`.
+- Open from the 2026-11-15 review: `ChildPageHeader`'s back arrow only
+  pops, so on a routed page reached by URL or refresh (`/child/achievements`,
+  `/child/store`) it does nothing. `context.appBack()` has route fallbacks;
+  switching to it is a navigation change waiting for the owner. The shared
+  `onColor` (`theme_extensions.dart`) still favours white on light fills on
+  other screens; the store has its own contrast helper. Child home: the mood
+  card is narrower than the cards around it and its labels are tiny. Learn
+  category cards do not open with the keyboard on the web (not fixed yet).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
