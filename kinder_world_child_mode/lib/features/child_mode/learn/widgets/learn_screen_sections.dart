@@ -114,55 +114,6 @@ class _LearnTitle extends StatelessWidget {
   }
 }
 
-/// Top row of every page inside Learn: one back button and the page name, the
-/// same shape and colour everywhere.
-class _LearnPageHeader extends StatelessWidget {
-  const _LearnPageHeader({required this.title, this.trailing});
-
-  final String title;
-
-  /// Optional action at the end of the row (a game's sound toggle, for one).
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Row(
-      children: [
-        Material(
-          color: ChildPalette.card(brightness),
-          shape: const CircleBorder(),
-          elevation: 1,
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
-            color: ChildPalette.text(brightness),
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            title,
-            // Long names (CMS categories, methods) wrap instead of being cut.
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppFonts.childHeading(
-              Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: ChildPalette.text(brightness),
-                    height: 1.2,
-                  ),
-            ),
-          ),
-        ),
-        if (trailing != null) trailing!,
-      ],
-    );
-  }
-}
-
 /// Sky background and a capped width for a page inside Learn whose body keeps
 /// its own layout.
 class _LearnSkyPage extends StatelessWidget {
@@ -209,7 +160,7 @@ class _LearnAxisScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _LearnPageHeader(title: title),
+                  ChildPageHeader(title: title),
                   const SizedBox(height: 10),
                   Row(
                     children: [

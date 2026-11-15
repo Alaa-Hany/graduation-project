@@ -518,7 +518,7 @@ class _CmsCategoryContentScreenState
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           children: [
-            _LearnPageHeader(title: widget.title),
+            ChildPageHeader(title: widget.title),
             const SizedBox(height: 16),
             Expanded(
               child: FutureBuilder<List<PublicContentItem>>(
@@ -719,7 +719,7 @@ class _GenericCmsTextContentScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
-          _LearnPageHeader(title: title),
+          ChildPageHeader(title: title),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(18),
@@ -870,7 +870,7 @@ class _EntertainmentDetailScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _LearnPageHeader(title: _localizedCategoryTitle(l10n)),
+            ChildPageHeader(title: _localizedCategoryTitle(l10n)),
             const SizedBox(height: 16),
             if (isGamesCategory) ...[
               Container(
@@ -3725,7 +3725,7 @@ class _LevelGridShell<T> extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _LearnPageHeader(title: title),
+              ChildPageHeader(title: title),
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,
@@ -3969,7 +3969,7 @@ class _GameScaffold extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _LearnPageHeader(title: title, trailing: trailing),
+              ChildPageHeader(title: title, trailing: trailing),
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,
@@ -4252,7 +4252,7 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _LearnPageHeader(
+                ChildPageHeader(
                   title: widget.methodTitle ?? _localizedValueTitle(context),
                 ),
                 const SizedBox(height: 20),
@@ -4751,7 +4751,7 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: _LearnPageHeader(title: _localizedSkillTitle(widget.skillTitle, l10n)),
+              child: ChildPageHeader(title: _localizedSkillTitle(widget.skillTitle, l10n)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -5148,7 +5148,7 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: _LearnPageHeader(title: widget.videoTitle),
+              child: ChildPageHeader(title: widget.videoTitle),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -5703,7 +5703,7 @@ class _EducationalSubjectScreenState
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: _LearnPageHeader(title: _localizedSubjectTitle(widget.subjectTitle, l10n)),
+              child: ChildPageHeader(title: _localizedSubjectTitle(widget.subjectTitle, l10n)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -6073,7 +6073,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: _LearnPageHeader(title: widget.lessonTitle),
+              child: ChildPageHeader(title: widget.lessonTitle),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -6270,7 +6270,7 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
             children: [
-              _LearnPageHeader(title: '${l10n.quiz}: ${widget.lessonTitle}'),
+              ChildPageHeader(title: '${l10n.quiz}: ${widget.lessonTitle}'),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -6798,7 +6798,7 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
             children: [
-              _LearnPageHeader(title: _quizTitle(isArabic)),
+              ChildPageHeader(title: _quizTitle(isArabic)),
               Expanded(
                 child: Center(child: Text(l10n.playNoBodyContentYet)),
               ),
@@ -6816,7 +6816,7 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
             children: [
-              _LearnPageHeader(title: _quizTitle(isArabic)),
+              ChildPageHeader(title: _quizTitle(isArabic)),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
