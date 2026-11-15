@@ -100,6 +100,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Robot'), findsOneWidget);
+    // A screen reader hears the kind too, not only the emoji.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && w.semanticsLabel == 'Robot, Avatar',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Frame'));
     await tester.pumpAndSettle();
     expect(find.text('Robot'), findsNothing);

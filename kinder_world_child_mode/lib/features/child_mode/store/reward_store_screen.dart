@@ -628,86 +628,80 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
         .where((item) => storeState.equippedByType[item.type] == item.id)
         .toList();
 
-    return Scaffold(
-      body: ChildSkyBackground(
-        child: SafeArea(
-          child: KwMaxWidth(
-            child: Column(
+    return ChildSkyPage(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: ChildPageHeader(
+              title: l10n.rewardStoreTitle,
+              trailing: _CoinPill(
+                coins: storeState.coins,
+                label: l10n.rewardStoreCoinsLabel,
+              ),
+            ),
+          ),
+          if (equippedItems.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: _EquippedStrip(equippedItems: equippedItems),
+            ),
+          SizedBox(
+            height: 64,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 20, vertical: 10),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: ChildPageHeader(
-                    title: l10n.rewardStoreTitle,
-                    trailing: _CoinPill(
-                      coins: storeState.coins,
-                      label: l10n.rewardStoreCoinsLabel,
-                    ),
-                  ),
+                _FilterChip(
+                  label: l10n.rewardStoreFilterAll,
+                  icon: Icons.apps_rounded,
+                  selected: _filter == null,
+                  onTap: () => setState(() => _filter = null),
                 ),
-                if (equippedItems.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                    child: _EquippedStrip(equippedItems: equippedItems),
+                for (final type in RewardType.values)
+                  _FilterChip(
+                    label: type.label(l10n),
+                    emoji: type.typeEmoji,
+                    selected: _filter == type,
+                    onTap: () => setState(() => _filter = type),
                   ),
-                SizedBox(
-                  height: 64,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 10),
-                    children: [
-                      _FilterChip(
-                        label: l10n.rewardStoreFilterAll,
-                        icon: Icons.apps_rounded,
-                        selected: _filter == null,
-                        onTap: () => setState(() => _filter = null),
-                      ),
-                      for (final type in RewardType.values)
-                        _FilterChip(
-                          label: type.label(l10n),
-                          emoji: type.typeEmoji,
-                          selected: _filter == type,
-                          onTap: () => setState(() => _filter = type),
-                        ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                    // Two cards per row on a phone, more on a wide screen
-                    // instead of two stretched ones.
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      mainAxisExtent: 256,
-                    ),
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      final owned = storeState.ownedIds.contains(item.id);
-                      final equipped =
-                          storeState.equippedByType[item.type] == item.id;
-                      final pending = storeState.pendingRequests
-                          .any((row) => row.itemId == item.id);
-                      return _StoreItemCard(
-                        item: item,
-                        owned: owned,
-                        equipped: equipped,
-                        pendingApproval: pending,
-                        coins: storeState.coins,
-                        onAction: () =>
-                            _handleAction(item, owned, equipped, pending),
-                      );
-                    },
-                  ),
-                ),
               ],
             ),
           ),
-        ),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              // Two cards per row on a phone, more on a wide screen
+              // instead of two stretched ones.
+              gridDelegate:
+                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 220,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                mainAxisExtent: 256,
+              ),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final owned = storeState.ownedIds.contains(item.id);
+                final equipped =
+                    storeState.equippedByType[item.type] == item.id;
+                final pending = storeState.pendingRequests
+                    .any((row) => row.itemId == item.id);
+                return _StoreItemCard(
+                  item: item,
+                  owned: owned,
+                  equipped: equipped,
+                  pendingApproval: pending,
+                  coins: storeState.coins,
+                  onAction: () =>
+                      _handleAction(item, owned, equipped, pending),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -797,7 +791,7 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
           message,
           style: theme.textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
-            color: background.onColor,
+            color: _readableOn(background),
           ),
         ),
         backgroundColor: background,
@@ -1087,7 +1081,7 @@ class _StoreItemCard extends StatelessWidget {
                       equipped ? Icons.check_rounded : Icons.star_rounded,
                       size: 14,
                       color: equipped
-                          ? item.color.onColor
+                          ? _readableOn(item.color)
                           : ChildPalette.text(brightness),
                     ),
                   ),
@@ -1105,6 +1099,9 @@ class _StoreItemCard extends StatelessWidget {
             ),
             Text(
               l10n.rewardItemName(item.id),
+              // The kind is only shown as an emoji, so it is read out here.
+              semanticsLabel:
+                  '${l10n.rewardItemName(item.id)}, ${item.type.label(l10n)}',
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1150,7 +1147,7 @@ class _StoreItemCard extends StatelessWidget {
                   backgroundColor:
                       active ? item.color : colors.surfaceContainerHighest,
                   foregroundColor:
-                      active ? item.color.onColor : colors.onSurfaceVariant,
+                      active ? _readableOn(item.color) : colors.onSurfaceVariant,
                   padding:
                       const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                   shape: RoundedRectangleBorder(
@@ -1182,4 +1179,15 @@ class _StoreItemCard extends StatelessWidget {
     if (!canAfford) return l10n.rewardStoreNeedMoreCoinsAction;
     return l10n.rewardStoreRedeemAction;
   }
+}
+
+/// White or near-black text, whichever reads better on [background]. The
+/// shared `onColor` leans to white, which is too faint on the light blue,
+/// pink and orange item colours.
+Color _readableOn(Color background) {
+  const dark = Color(0xFF111827);
+  final l = background.computeLuminance();
+  final onWhite = 1.05 / (l + 0.05);
+  final onDark = (l + 0.05) / (dark.computeLuminance() + 0.05);
+  return onWhite >= onDark ? Colors.white : dark;
 }

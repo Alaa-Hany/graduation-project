@@ -114,23 +114,6 @@ class _LearnTitle extends StatelessWidget {
   }
 }
 
-/// Sky background and a capped width for a page inside Learn whose body keeps
-/// its own layout.
-class _LearnSkyPage extends StatelessWidget {
-  const _LearnSkyPage({required this.body});
-
-  final Widget body;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: ChildSkyBackground(
-        child: SafeArea(child: KwMaxWidth(child: body)),
-      ),
-    );
-  }
-}
-
 /// Shared frame of the four category pages (educational, behavioural,
 /// skillful, entertaining): sky background, a back button, the category name
 /// and one inviting line, then the page's own list or grid.
@@ -151,44 +134,38 @@ class _LearnAxisScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final textTheme = Theme.of(context).textTheme;
-    return Scaffold(
-      body: ChildSkyBackground(
-        child: SafeArea(
-          child: KwMaxWidth(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ChildPageHeader(title: title),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration:
-                            BoxDecoration(color: color, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          subtitle,
-                          style: textTheme.bodyLarge?.copyWith(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: ChildPalette.textSoft(brightness),
-                          ),
-                        ),
-                      ),
-                    ],
+    return ChildSkyPage(
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ChildPageHeader(title: title),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration:
+                      BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    subtitle,
+                    style: textTheme.bodyLarge?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: ChildPalette.textSoft(brightness),
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  Expanded(child: child),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
+            const SizedBox(height: 16),
+            Expanded(child: child),
+          ],
         ),
       ),
     );

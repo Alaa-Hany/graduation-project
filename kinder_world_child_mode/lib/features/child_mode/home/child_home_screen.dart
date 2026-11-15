@@ -613,7 +613,9 @@ class _ChildHomeContentState extends ConsumerState<ChildHomeContent> {
                 style: textTheme.labelLarge?.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: childTheme.xp,
+                  // Yellow on the blue hero was too faint to read; the star
+                  // in the text keeps the XP colour cue.
+                  color: colors.onPrimary,
                 ),
               ),
             ],

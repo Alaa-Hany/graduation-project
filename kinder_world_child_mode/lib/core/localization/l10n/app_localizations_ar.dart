@@ -4457,7 +4457,10 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String skillVideoMastering(String skill) => 'احترف $skill';
 
   @override
-  String streakDaysStrong(int streak) => '⚡ $streak يوم متتالي، يلا كمّل!';
+  // Only shown from 3 days up: 3-10 take the plural, 11+ the singular.
+  String streakDaysStrong(int streak) => streak <= 10
+      ? '⚡ $streak أيام متتالية، واصل!'
+      : '⚡ $streak يومًا متتاليًا، واصل!';
 
   // Arabic counts: 1 and 2 have their own forms, 3-10 take the plural,
   // 11 and above go back to the singular.

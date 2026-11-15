@@ -105,60 +105,54 @@ class _LearnScreenState extends ConsumerState<LearnScreen>
           child: child,
         );
       },
-      child: Scaffold(
-        body: ChildSkyBackground(
-          child: SafeArea(
-            child: KwMaxWidth(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The page says what it is. The greeting and level live
-                    // on the home screen only.
-                    const _LearnTitle(),
-                    const SizedBox(height: 16),
-                    _LearnSearchField(
-                      onChanged: (value) =>
-                          setState(() => _searchQuery = value),
-                      onSubmitted: (value) =>
-                          _handleSubmittedQuery(context, value, searchEntries),
-                    ),
-                    const SizedBox(height: 16),
-                    if (isLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 16),
-                        child: LinearProgressIndicator(),
-                      ),
-                    if (contentState.error != null &&
-                        contentState.activities.isEmpty) ...[
-                      _LearnContentErrorCard(
-                        errorText: contentState.error!,
-                        onRetry: () {
-                          ref
-                              .read(contentControllerProvider.notifier)
-                              .loadAllActivities();
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    Expanded(
-                      child: _LearnResultsGrid(
-                        results: results,
-                        activities: contentState.activities,
-                        publicCategories: publicCategories,
-                        localizedTitleBuilder: (title) =>
-                            _localizedSearchTitle(context, title),
-                        onOpenSearchResult: (result) =>
-                            _openSearchResult(context, result),
-                        onOpenCategory: (route) =>
-                            _openCategory(context, route),
-                      ),
-                    ),
-                  ],
+      child: ChildSkyPage(
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // The page says what it is. The greeting and level live
+              // on the home screen only.
+              const _LearnTitle(),
+              const SizedBox(height: 16),
+              _LearnSearchField(
+                onChanged: (value) =>
+                    setState(() => _searchQuery = value),
+                onSubmitted: (value) =>
+                    _handleSubmittedQuery(context, value, searchEntries),
+              ),
+              const SizedBox(height: 16),
+              if (isLoading)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: LinearProgressIndicator(),
+                ),
+              if (contentState.error != null &&
+                  contentState.activities.isEmpty) ...[
+                _LearnContentErrorCard(
+                  errorText: contentState.error!,
+                  onRetry: () {
+                    ref
+                        .read(contentControllerProvider.notifier)
+                        .loadAllActivities();
+                  },
+                ),
+                const SizedBox(height: 16),
+              ],
+              Expanded(
+                child: _LearnResultsGrid(
+                  results: results,
+                  activities: contentState.activities,
+                  publicCategories: publicCategories,
+                  localizedTitleBuilder: (title) =>
+                      _localizedSearchTitle(context, title),
+                  onOpenSearchResult: (result) =>
+                      _openSearchResult(context, result),
+                  onOpenCategory: (route) =>
+                      _openCategory(context, route),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),

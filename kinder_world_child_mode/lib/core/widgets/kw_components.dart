@@ -791,3 +791,20 @@ class ChildPageHeader extends StatelessWidget {
     );
   }
 }
+
+/// A child-mode page: the sky background, the safe area and a capped content
+/// width. Every child screen uses it so they all share one frame.
+class ChildSkyPage extends StatelessWidget {
+  const ChildSkyPage({super.key, required this.body});
+
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: ChildSkyBackground(
+        child: SafeArea(child: KwMaxWidth(child: body)),
+      ),
+    );
+  }
+}

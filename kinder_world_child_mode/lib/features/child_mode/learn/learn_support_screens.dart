@@ -513,7 +513,7 @@ class _CmsCategoryContentScreenState
 
   @override
   Widget build(BuildContext context) {
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
@@ -715,7 +715,7 @@ class _GenericCmsTextContentScreen extends StatelessWidget {
     final body = (locale.startsWith('ar') ? item.bodyAr : item.bodyEn) ??
         (locale.startsWith('ar') ? item.bodyEn : item.bodyAr) ??
         _localizedCmsItemDescription(context, item);
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
@@ -864,7 +864,7 @@ class _EntertainmentDetailScreenState
     final items = _getItems();
     final isGamesCategory = widget.categoryTitle == 'Games';
 
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
@@ -3718,7 +3718,7 @@ class _LevelGridShell<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -3962,7 +3962,7 @@ class _GameScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -4244,7 +4244,7 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
@@ -4745,7 +4745,7 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: Column(
           children: [
@@ -5142,7 +5142,7 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: Column(
           children: [
@@ -5697,7 +5697,7 @@ class _EducationalSubjectScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: Column(
           children: [
@@ -6067,7 +6067,7 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: Column(
           children: [
@@ -6264,7 +6264,7 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
     final l10n = AppLocalizations.of(context)!;
     final currentQ = _quizData[_currentQuestionIndex];
 
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -6793,7 +6793,7 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
     final accent = widget.accentColor;
 
     if (questions.isEmpty) {
-      return _LearnSkyPage(
+      return ChildSkyPage(
         body: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
@@ -6810,7 +6810,7 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
 
     final currentQ = questions[_currentQuestionIndex];
 
-    return _LearnSkyPage(
+    return ChildSkyPage(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
