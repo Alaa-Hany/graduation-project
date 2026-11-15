@@ -92,6 +92,16 @@ void main() {
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
       expect(find.text(entry.key), findsWidgets);
 
+      // Pages with a search box keep exactly one, and typing in it works.
+      final search = find.byType(TextField);
+      if (search.evaluate().isNotEmpty) {
+        expect(search, findsOneWidget);
+        await tester.enterText(search, 'zzz');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('zzz'), findsOneWidget);
+      }
+
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
       expect(find.text('open'), findsOneWidget);

@@ -3,11 +3,15 @@ part of '../learn_screen.dart';
 class _LearnSearchField extends StatelessWidget {
   const _LearnSearchField({
     required this.onChanged,
-    required this.onSubmitted,
+    this.onSubmitted,
+    this.hintText,
   });
 
   final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
+  final ValueChanged<String>? onSubmitted;
+
+  /// Defaults to the learn page's "search pages" hint.
+  final String? hintText;
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +19,7 @@ class _LearnSearchField extends StatelessWidget {
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       decoration: InputDecoration(
-        hintText: AppLocalizations.of(context)!.searchPages,
+        hintText: hintText ?? AppLocalizations.of(context)!.searchPages,
         prefixIcon: const Icon(Icons.search),
         filled: true,
         // On the sky background the field is a card, like the rest.
@@ -421,13 +425,14 @@ class _LearnCategoryCard extends StatelessWidget {
                   child: Icon(Icons.auto_stories, size: 48, color: color),
                 ),
               ),
-              // Only the bottom third darkens, enough for the white title.
+              // Only the bottom part darkens, enough for the white title; the
+              // rest of the picture keeps its own colours.
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: [compactTitle ? 0.35 : 0.5, 1.0],
+                    stops: const [0.55, 1.0],
                     colors: [
                       Colors.transparent,
                       Colors.black.withValuesCompat(alpha: 0.62),
@@ -450,6 +455,11 @@ class _LearnCategoryCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         height: 1.2,
+                        // Keeps a wrapped first line readable where the
+                        // overlay is still light.
+                        shadows: const [
+                          Shadow(color: Color(0x99000000), blurRadius: 6),
+                        ],
                       ),
                     ),
                   ),

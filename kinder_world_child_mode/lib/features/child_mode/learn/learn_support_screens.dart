@@ -954,13 +954,8 @@ class _EntertainmentDetailScreenState
                     );
                   }
                   return GridView.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 0.9,
-                    ),
+                    padding: const EdgeInsets.only(bottom: 24),
+                    gridDelegate: _learnCardGridDelegate,
                     itemCount: cmsItems.length + items.length,
                     itemBuilder: (context, index) {
                       if (index < cmsItems.length) {
@@ -1109,55 +1104,12 @@ class _EntertainmentDetailScreenState
     required String title,
     required String imagePath,
   }) {
-    return InkWell(
+    return _LearnCategoryCard(
+      title: title,
+      imagePath: imagePath,
+      color: AppColors.entertaining,
+      compactTitle: true,
       onTap: () => _openEntertainmentItem(context, rawTitle),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: _adaptiveCardSurface(context),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValuesCompat(alpha: 0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          image: DecorationImage(
-            image: AssetImage(imagePath),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.transparent,
-                Colors.black.withValuesCompat(alpha: 0.6),
-              ],
-            ),
-          ),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(vertical: 20.0, horizontal: 8),
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -4853,31 +4805,9 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _adaptiveCardSurface(context),
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.grey.withValuesCompat(alpha: 0.1),
-                        blurRadius: 5)
-                  ],
-                ),
-                child: TextField(
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                    });
-                  },
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    hintText: l10n.searchActivities,
-                    hintStyle: TextStyle(color: _adaptiveTextSecondary(context)),
-                    prefixIcon: Icon(Icons.search, color: _adaptiveTextSecondary(context)),
-                  ),
-                ),
+              child: _LearnSearchField(
+                hintText: l10n.searchActivities,
+                onChanged: (value) => setState(() => _searchQuery = value),
               ),
             ),
             const SizedBox(height: 16),
@@ -5854,31 +5784,9 @@ class _EducationalSubjectScreenState
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _adaptiveCardSurface(context),
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.grey.withValuesCompat(alpha: 0.1),
-                        blurRadius: 5)
-                  ],
-                ),
-                child: TextField(
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                    });
-                  },
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    hintText: l10n.searchLessons,
-                    hintStyle: TextStyle(color: _adaptiveTextSecondary(context)),
-                    prefixIcon: Icon(Icons.search, color: _adaptiveTextSecondary(context)),
-                  ),
-                ),
+              child: _LearnSearchField(
+                hintText: l10n.searchLessons,
+                onChanged: (value) => setState(() => _searchQuery = value),
               ),
             ),
             const SizedBox(height: 16),
