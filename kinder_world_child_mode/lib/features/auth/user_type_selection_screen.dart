@@ -395,6 +395,7 @@ class _ParentDoor extends StatelessWidget {
       child: KwPressable(
         onTap: onTap,
         semanticLabel: title,
+        focusRadius: AppRadius.lg,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: scheme.surface,

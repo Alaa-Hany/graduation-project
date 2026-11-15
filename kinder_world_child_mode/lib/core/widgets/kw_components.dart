@@ -46,6 +46,7 @@ class KwPressable extends StatefulWidget {
     this.pressedScale = 0.96,
     this.semanticLabel,
     this.haptic = false,
+    this.focusRadius = AppRadius.xxl,
   });
 
   final Widget child;
@@ -53,6 +54,9 @@ class KwPressable extends StatefulWidget {
   final double pressedScale;
   final String? semanticLabel;
   final bool haptic;
+
+  /// Corner radius of the keyboard focus ring; match the child's shape.
+  final double focusRadius;
 
   @override
   State<KwPressable> createState() => _KwPressableState();
@@ -75,23 +79,90 @@ class _KwPressableState extends State<KwPressable> {
       button: true,
       enabled: enabled,
       label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: enabled ? (_) => _setPressed(true) : null,
-        onTapUp: enabled ? (_) => _setPressed(false) : null,
-        onTapCancel: enabled ? () => _setPressed(false) : null,
-        onTap: enabled
-            ? () {
-                if (widget.haptic) HapticFeedback.selectionClick();
-                widget.onTap!();
-              }
-            : null,
-        child: AnimatedScale(
-          scale: scale,
-          duration: AppDurations.press,
-          curve: AppCurves.standard,
-          child: widget.child,
+      child: _KeyboardActivatable(
+        onActivate: widget.onTap,
+        radius: widget.focusRadius,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: enabled ? (_) => _setPressed(true) : null,
+          onTapUp: enabled ? (_) => _setPressed(false) : null,
+          onTapCancel: enabled ? () => _setPressed(false) : null,
+          onTap: enabled
+              ? () {
+                  if (widget.haptic) HapticFeedback.selectionClick();
+                  widget.onTap!();
+                }
+              : null,
+          child: AnimatedScale(
+            scale: scale,
+            duration: AppDurations.press,
+            curve: AppCurves.standard,
+            child: widget.child,
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Lets a tappable card take keyboard focus (Tab) and fire on Enter or
+/// Space, with a ring while focused, so it works without a mouse on the web
+/// and with switch access. Does nothing when [onActivate] is null.
+class _KeyboardActivatable extends StatefulWidget {
+  const _KeyboardActivatable({
+    required this.onActivate,
+    required this.radius,
+    required this.child,
+  });
+
+  final VoidCallback? onActivate;
+  final double radius;
+  final Widget child;
+
+  @override
+  State<_KeyboardActivatable> createState() => _KeyboardActivatableState();
+}
+
+class _KeyboardActivatableState extends State<_KeyboardActivatable> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final onActivate = widget.onActivate;
+    if (onActivate == null) return widget.child;
+    return FocusableActionDetector(
+      mouseCursor: SystemMouseCursors.click,
+      onShowFocusHighlight: (value) {
+        if (mounted && value != _focused) setState(() => _focused = value);
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            onActivate();
+            return null;
+          },
+        ),
+        // On the web, Enter sends ButtonActivateIntent rather than
+        // ActivateIntent.
+        ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+          onInvoke: (_) {
+            onActivate();
+            return null;
+          },
+        ),
+      },
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: _focused
+              ? Border.all(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 3,
+                )
+              : null,
+        ),
+        child: widget.child,
       ),
     );
   }
@@ -167,16 +238,20 @@ class _StickerCardState extends State<StickerCard> {
     return Semantics(
       button: true,
       label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _setPressed(true),
-        onTapUp: (_) => _setPressed(false),
-        onTapCancel: () => _setPressed(false),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          widget.onTap!();
-        },
-        child: card,
+      child: _KeyboardActivatable(
+        onActivate: widget.onTap,
+        radius: widget.radius,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            widget.onTap!();
+          },
+          child: card,
+        ),
       ),
     );
   }
