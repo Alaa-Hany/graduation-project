@@ -117,9 +117,12 @@ class _LearnTitle extends StatelessWidget {
 /// Top row of every page inside Learn: one back button and the page name, the
 /// same shape and colour everywhere.
 class _LearnPageHeader extends StatelessWidget {
-  const _LearnPageHeader({required this.title});
+  const _LearnPageHeader({required this.title, this.trailing});
 
   final String title;
+
+  /// Optional action at the end of the row (a game's sound toggle, for one).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -154,6 +157,7 @@ class _LearnPageHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (trailing != null) trailing!,
       ],
     );
   }

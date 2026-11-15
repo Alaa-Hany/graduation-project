@@ -66,6 +66,9 @@ void main() {
     'Science': const EducationalSubjectScreen(subjectTitle: 'Science'),
     'Drawing': const SkillDetailScreen(skillTitle: 'Drawing'),
     'Honesty': const MethodContentScreen(valueTitle: 'Honesty'),
+    'The Sun': const LessonDetailScreen(lessonTitle: 'The Sun'),
+    'Quiz: Planets': const LessonQuizScreen(lessonTitle: 'Planets'),
+    'Draw a cat': const SkillVideoScreen(videoTitle: 'Draw a cat'),
     'Games': const EntertainmentDetailScreen(categoryTitle: 'Games'),
     'Numbers': const CmsCategoryContentScreen(
       categorySlug: 'numbers',

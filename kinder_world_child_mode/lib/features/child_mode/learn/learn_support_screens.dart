@@ -710,33 +710,17 @@ class _GenericCmsTextContentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _axisColor(axisKey);
     final title = _localizedCmsItemTitle(context, item);
     final locale = Localizations.localeOf(context).languageCode.toLowerCase();
     final body = (locale.startsWith('ar') ? item.bodyAr : item.bodyEn) ??
         (locale.startsWith('ar') ? item.bodyEn : item.bodyAr) ??
         _localizedCmsItemDescription(context, item);
-    return Scaffold(
-      backgroundColor: color.withValuesCompat(alpha: 0.08),
-      appBar: AppBar(
-        title: Text(
-          title,
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+    return _LearnSkyPage(
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
-          const ChildHeader(
-            compact: true,
-            padding: EdgeInsets.only(bottom: 16),
-          ),
+          _LearnPageHeader(title: title),
+          const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -3734,26 +3718,15 @@ class _LevelGridShell<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFFFF8FB)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(color: accent, fontWeight: FontWeight.bold),
-        ),
-      ),
+    return _LearnSkyPage(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _LearnPageHeader(title: title),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
@@ -3989,29 +3962,15 @@ class _GameScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFFFF8FB)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(color: accent, fontWeight: FontWeight.bold),
-        ),
-        actions: [if (trailing != null) trailing!],
-      ),
+    return _LearnSkyPage(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const ChildHeader(compact: true),
-              const SizedBox(height: 12),
+              _LearnPageHeader(title: title, trailing: trailing),
+              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
@@ -4019,7 +3978,7 @@ class _GameScaffold extends StatelessWidget {
                   gradient: LinearGradient(
                     colors: [
                       accent.withValuesCompat(alpha: 0.18),
-                      Colors.white
+                      _adaptiveCardSurface(context),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -4029,15 +3988,6 @@ class _GameScaffold extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     Text(
                       subtitle,
                       style: TextStyle(
@@ -5192,42 +5142,13 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFFFF8E1)),
+    return _LearnSkyPage(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_ios,
-                        color: AppColors.skillful),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.videoTitle,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.skillful,
-                      ),
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 40),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.0),
-              child: ChildHeader(
-                compact: true,
-                padding: EdgeInsets.only(bottom: 12),
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: _LearnPageHeader(title: widget.videoTitle),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -5287,6 +5208,8 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
                         )
                       else
                         Container(
+                          // Full width even when there is no thumbnail to stretch it.
+                          width: double.infinity,
                           height: 250,
                           decoration: BoxDecoration(
                             color: _adaptiveCardSurface(context),
@@ -5361,14 +5284,14 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
                                       color: Colors.orange[700]),
                                 ),
                                 const SizedBox(width: 10),
-                                Text(
+                                Expanded(child: Text(
                                   l10n.letsCreate,
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
                                     color: _adaptiveTextPrimary(context),
                                   ),
-                                ),
+                                )),
                               ],
                             ),
                             const SizedBox(height: 15),
@@ -6144,42 +6067,13 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFE1F5FE)),
+    return _LearnSkyPage(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_ios,
-                        color: AppColors.educational),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.lessonTitle,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.educational,
-                      ),
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 40),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.0),
-              child: ChildHeader(
-                compact: true,
-                padding: EdgeInsets.only(bottom: 12),
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: _LearnPageHeader(title: widget.lessonTitle),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -6258,14 +6152,14 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                                       color: AppColors.educational),
                                 ),
                                 const SizedBox(width: 10),
-                                Text(
+                                Expanded(child: Text(
                                   l10n.readyForFunQuiz,
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: _adaptiveTextPrimary(context),
                                   ),
-                                ),
+                                )),
                               ],
                             ),
                             const SizedBox(height: 14),
@@ -6370,28 +6264,14 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
     final l10n = AppLocalizations.of(context)!;
     final currentQ = _quizData[_currentQuestionIndex];
 
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFFFF3E0)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          '${widget.lessonTitle} Quiz',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.educational,
-          ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: AppColors.educational),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+    return _LearnSkyPage(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
             children: [
+              _LearnPageHeader(title: '${l10n.quiz}: ${widget.lessonTitle}'),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -6913,42 +6793,31 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
     final accent = widget.accentColor;
 
     if (questions.isEmpty) {
-      return Scaffold(
-        backgroundColor: _adaptivePastelBackground(context, const Color(0xFFFFF3E0)),
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios, color: accent),
-            onPressed: () => Navigator.of(context).pop(),
+      return _LearnSkyPage(
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            children: [
+              _LearnPageHeader(title: _quizTitle(isArabic)),
+              Expanded(
+                child: Center(child: Text(l10n.playNoBodyContentYet)),
+              ),
+            ],
           ),
         ),
-        body: Center(child: Text(l10n.playNoBodyContentYet)),
       );
     }
 
     final currentQ = questions[_currentQuestionIndex];
 
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFFFF3E0)),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          _quizTitle(isArabic),
-          style: TextStyle(fontWeight: FontWeight.bold, color: accent),
-          overflow: TextOverflow.ellipsis,
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios, color: accent),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+    return _LearnSkyPage(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           child: Column(
             children: [
+              _LearnPageHeader(title: _quizTitle(isArabic)),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
