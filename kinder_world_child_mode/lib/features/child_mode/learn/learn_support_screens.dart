@@ -513,29 +513,13 @@ class _CmsCategoryContentScreenState
 
   @override
   Widget build(BuildContext context) {
-    final color = _axisColor(widget.axisKey);
-    return Scaffold(
-      backgroundColor: color.withValuesCompat(alpha: 0.08),
-      appBar: AppBar(
-        title: Text(
-          widget.title,
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+    return _LearnSkyPage(
       body: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           children: [
-            const ChildHeader(
-              compact: true,
-              padding: EdgeInsets.only(bottom: 16),
-            ),
+            _LearnPageHeader(title: widget.title),
+            const SizedBox(height: 16),
             Expanded(
               child: FutureBuilder<List<PublicContentItem>>(
                 future: _itemsFuture,
@@ -896,35 +880,21 @@ class _EntertainmentDetailScreenState
     final items = _getItems();
     final isGamesCategory = widget.categoryTitle == 'Games';
 
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFF3E5F5)),
-      appBar: AppBar(
-        title: Text(
-          _localizedCategoryTitle(l10n),
-          style: const TextStyle(
-            color: AppColors.entertaining,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).colorScheme.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+    return _LearnSkyPage(
       body: Padding(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ChildHeader(compact: true),
+            _LearnPageHeader(title: _localizedCategoryTitle(l10n)),
+            const SizedBox(height: 16),
             if (isGamesCategory) ...[
               Container(
                 margin: const EdgeInsets.only(top: 8, bottom: 20),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValuesCompat(alpha: 0.86),
+                  color: _adaptiveCardSurface(context)
+                      .withValuesCompat(alpha: 0.86),
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
@@ -4372,8 +4342,7 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFE8F5E9)),
+    return _LearnSkyPage(
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
@@ -4381,30 +4350,8 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    InkWell(
-                      onTap: () => Navigator.of(context).pop(),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color:
-                              AppColors.behavioral.withValuesCompat(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child:
-                            Icon(Icons.arrow_back, color: AppColors.behavioral),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    const Expanded(
-                      child: ChildHeader(
-                        compact: true,
-                        padding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ],
+                _LearnPageHeader(
+                  title: widget.methodTitle ?? _localizedValueTitle(context),
                 ),
                 const SizedBox(height: 20),
                 Container(
@@ -4429,15 +4376,6 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 30),
-                Text(
-                  widget.methodTitle ?? _localizedValueTitle(context),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -4905,39 +4843,13 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(
-          context, const Color(0xFFFFF3E0).withValuesCompat(alpha: 0.5)),
+    return _LearnSkyPage(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new,
-                        color: AppColors.skillful),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    _localizedSkillTitle(widget.skillTitle, l10n),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.skillful,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.0),
-              child: ChildHeader(
-                compact: true,
-                padding: EdgeInsets.only(bottom: 12),
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: _LearnPageHeader(title: _localizedSkillTitle(widget.skillTitle, l10n)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -4979,7 +4891,7 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
                   final level = _levels[index];
                   final isSelected = _selectedLevel == level;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsetsDirectional.only(end: 10),
                     child: InkWell(
                       onTap: () {
                         setState(() {
@@ -5932,38 +5844,13 @@ class _EducationalSubjectScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      backgroundColor: _adaptivePastelBackground(context, const Color(0xFFE3F2FD)),
+    return _LearnSkyPage(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new,
-                        color: AppColors.educational),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    _localizedSubjectTitle(widget.subjectTitle, l10n),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.educational,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.0),
-              child: ChildHeader(
-                compact: true,
-                padding: EdgeInsets.only(bottom: 12),
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: _LearnPageHeader(title: _localizedSubjectTitle(widget.subjectTitle, l10n)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -6005,7 +5892,7 @@ class _EducationalSubjectScreenState
                   final level = _levels[index];
                   final isSelected = _selectedLevel == level;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsetsDirectional.only(end: 10),
                     child: InkWell(
                       onTap: () {
                         setState(() {

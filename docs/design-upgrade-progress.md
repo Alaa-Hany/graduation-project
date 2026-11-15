@@ -70,6 +70,7 @@ plan (63 numbered items) is in `docs/design-upgrade-plan.md`.
 | `ad20f6a` | Child home: streak badge translated with Arabic plural forms, level stat shows the number only |
 | `0b43f76` | Learn main page: own title instead of the repeated greeting, sky background, category cards tinted until the picture loads and card-sized on wide screens, lighter entry motion that respects reduce-motion |
 | `9c62058` | Learn category pages (educational, behavioral, skillful, entertaining): shared `_LearnAxisScaffold` (back button, category name, one line), greeting header removed, picture cards reuse `_LearnCategoryCard`, skill rows follow the reading direction and cap very large text. Not seen by eye yet (the preview would not draw while the app window was minimized); covered by `test/learn_axis_screens_design_test.dart` |
+| (2026-11-15) | Learn list pages (subject, skill detail, behavioural method, entertainment detail, CMS category): one shared `_LearnPageHeader` (same back button and title everywhere, items 23 and 42) on the sky background via `_LearnSkyPage`; greeting header and per-screen AppBars removed; level chips follow the reading direction; games banner no longer white in dark mode. Not seen by eye; covered by `test/learn_list_screens_header_test.dart`. Still with the old header: level grids, skill video, lesson detail, lesson quiz, CMS quiz, coloring gallery |
 
 Plan items closed: 1, 13, 15, 16, 17, 18, 19, 20, 24, 26, 27, 28, 37, 38, 53, 55, 56, 57, 59, 61, 63, 68;
 partly 2, 3, 5, 54, 58, 60, and the "plan card repeated" finding.

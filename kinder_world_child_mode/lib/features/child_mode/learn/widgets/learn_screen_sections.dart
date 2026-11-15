@@ -110,6 +110,68 @@ class _LearnTitle extends StatelessWidget {
   }
 }
 
+/// Top row of every page inside Learn: one back button and the page name, the
+/// same shape and colour everywhere.
+class _LearnPageHeader extends StatelessWidget {
+  const _LearnPageHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Row(
+      children: [
+        Material(
+          color: ChildPalette.card(brightness),
+          shape: const CircleBorder(),
+          elevation: 1,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            color: ChildPalette.text(brightness),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            title,
+            // Long names (CMS categories, methods) wrap instead of being cut.
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.childHeading(
+              Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: ChildPalette.text(brightness),
+                    height: 1.2,
+                  ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Sky background and a capped width for a page inside Learn whose body keeps
+/// its own layout.
+class _LearnSkyPage extends StatelessWidget {
+  const _LearnSkyPage({required this.body});
+
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: ChildSkyBackground(
+        child: SafeArea(child: KwMaxWidth(child: body)),
+      ),
+    );
+  }
+}
+
 /// Shared frame of the four category pages (educational, behavioural,
 /// skillful, entertaining): sky background, a back button, the category name
 /// and one inviting line, then the page's own list or grid.
@@ -139,38 +201,7 @@ class _LearnAxisScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Material(
-                        color: ChildPalette.card(brightness),
-                        shape: const CircleBorder(),
-                        elevation: 1,
-                        child: IconButton(
-                          icon: const Icon(Icons.arrow_back_rounded),
-                          color: ChildPalette.text(brightness),
-                          tooltip: MaterialLocalizations.of(context)
-                              .backButtonTooltip,
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppFonts.childHeading(
-                            textTheme.headlineMedium?.copyWith(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              color: ChildPalette.text(brightness),
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  _LearnPageHeader(title: title),
                   const SizedBox(height: 10),
                   Row(
                     children: [
