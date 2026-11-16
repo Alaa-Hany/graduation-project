@@ -263,20 +263,28 @@ List<Map<String, String>> buildLegacyEducationalLessons(
   return const [];
 }
 
+/// Sample quiz shown after a built-in lesson. `_ar` keys are the Arabic
+/// text; options keep the same order so `correct` holds for both.
 const lessonQuizQuestions = <Map<String, dynamic>>[
   {
     'question': 'What color is the sky?',
+    'question_ar': 'ما لون السماء؟',
     'options': ['Blue', 'Green', 'Red', 'Yellow'],
+    'options_ar': ['أزرق', 'أخضر', 'أحمر', 'أصفر'],
     'correct': 0,
   },
   {
     'question': 'How many legs does a dog have?',
+    'question_ar': 'كم رِجلًا للكلب؟',
     'options': ['Two', 'Four', 'Six', 'Eight'],
+    'options_ar': ['اثنتان', 'أربع', 'ست', 'ثماني'],
     'correct': 1,
   },
   {
     'question': 'Which one is a fruit?',
+    'question_ar': 'أيّها فاكهة؟',
     'options': ['Carrot', 'Apple', 'Potato', 'Onion'],
+    'options_ar': ['جزر', 'تفاح', 'بطاطس', 'بصل'],
     'correct': 1,
   },
 ];

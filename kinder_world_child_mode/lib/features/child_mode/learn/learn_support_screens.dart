@@ -6,19 +6,63 @@ part of 'learn_screen.dart';
 /// scaffold background so these inner screens match the rest of the (dark) app;
 /// in light mode we keep the original pastel color.
 Color _adaptivePastelBackground(BuildContext context, Color light) {
-  final theme = Theme.of(context);
-  return theme.brightness == Brightness.dark
-      ? theme.scaffoldBackgroundColor
-      : light;
+  final brightness = Theme.of(context).brightness;
+  return brightness == Brightness.dark ? ChildPalette.cardDark : light;
 }
 
 /// White cards/search bars become bright "islands" on the dark background.
-/// Use a dark surface in dark mode, white in light mode.
-Color _adaptiveCardSurface(BuildContext context) {
-  final theme = Theme.of(context);
-  return theme.brightness == Brightness.dark
-      ? theme.colorScheme.surfaceContainerHigh
-      : Colors.white;
+/// Cards use the child palette (night-sky card in dark mode) so they match
+/// the sky background instead of the parent theme's teal surface.
+Color _adaptiveCardSurface(BuildContext context) =>
+    ChildPalette.card(Theme.of(context).brightness);
+
+/// Soft tint behind a lesson/video thumbnail. A fixed pastel (indigo 50)
+/// turned into a bright block on the night-sky card in dark mode.
+Color _thumbTint(BuildContext context, Color accent) => accent.withValuesCompat(
+      alpha: Theme.of(context).brightness == Brightness.dark ? 0.22 : 0.12,
+    );
+
+/// Accent text or icon drawn on a card. Deep accents (indigo, violet) are
+/// too dark to read on the dark card, so they are lightened there.
+Color _accentOnCard(BuildContext context, Color accent) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? Color.lerp(accent, Colors.white, 0.55)!
+        : accent;
+
+/// Shown when a Learn list has nothing to show (no lessons yet, or a search
+/// with no match): the mascot and one friendly line instead of plain grey
+/// text in the middle of the page.
+class _LearnEmptyState extends StatelessWidget {
+  const _LearnEmptyState({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const KwMascot(height: 120, motion: KwMascotMotion.bounce),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: AppFonts.childHeading(
+                Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: ChildPalette.text(brightness),
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Primary text/icon color that was hardcoded dark (e.g. Colors.black87 on a
@@ -47,7 +91,8 @@ Color _quizFeedbackText(BuildContext context, {required bool correct}) {
   return dark ? Colors.red[100]! : Colors.red[900]!;
 }
 
-class EntertainingScreen extends ConsumerWidget {  const EntertainingScreen({super.key});
+class EntertainingScreen extends ConsumerWidget {
+  const EntertainingScreen({super.key});
 
   List<Map<String, dynamic>> get _items => entertainingItems;
 
@@ -532,7 +577,8 @@ class _CmsCategoryContentScreenState
                     return Center(
                       child: Text(
                         AppLocalizations.of(context)!.noPagesFound,
-                        style: TextStyle(color: _adaptiveTextSecondary(context)),
+                        style:
+                            TextStyle(color: _adaptiveTextSecondary(context)),
                       ),
                     );
                   }
@@ -672,7 +718,7 @@ class _CmsContentItemCard extends ConsumerWidget {
                     item.hasVideo
                         ? Icons.play_circle_fill_rounded
                         : Icons.article_rounded,
-                    color: color,
+                    color: _accentOnCard(context, color),
                   ),
                 ],
               ),
@@ -693,8 +739,9 @@ class _CmsContentFallbackIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = _axisColor(axisKey);
     return Container(
-      color: color.withValuesCompat(alpha: 0.12),
-      child: Icon(_axisIcon(axisKey), color: color, size: 38),
+      color: _thumbTint(context, color),
+      child: Icon(_axisIcon(axisKey),
+          color: _accentOnCard(context, color), size: 38),
     );
   }
 }
@@ -795,7 +842,8 @@ class _EntertainmentDetailScreenState
         category.titleAr,
       ].map(_normalizeCmsPlacementToken).where((term) => term.isNotEmpty);
       final matchesCategory = selectedTerms.any(
-        (term) => categoryTerms.any((categoryTerm) => categoryTerm.contains(term)),
+        (term) =>
+            categoryTerms.any((categoryTerm) => categoryTerm.contains(term)),
       );
       if (matchesCategory) {
         return category.slug;
@@ -930,12 +978,7 @@ class _EntertainmentDetailScreenState
                     return const Center(child: CircularProgressIndicator());
                   }
                   if (items.isEmpty && cmsItems.isEmpty) {
-                    return Center(
-                      child: Text(
-                        l10n.noLessonsFound,
-                        style: TextStyle(color: _adaptiveTextSecondary(context)),
-                      ),
-                    );
+                    return _LearnEmptyState(message: l10n.noLessonsFound);
                   }
                   return GridView.builder(
                     padding: const EdgeInsets.only(bottom: 24),
@@ -1483,7 +1526,8 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
         unawaited(_audio.playEffect('sounds/games/puzzle_lose.mp3',
             fallback: SystemSoundType.click));
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _showLostDialog();
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false))
+            _showLostDialog();
         });
         return;
       }
@@ -1509,7 +1553,8 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
       unawaited(_audio.playEffect('sounds/games/puzzle_win.mp3',
           fallback: SystemSoundType.alert));
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _showSolvedDialog();
+        if (mounted && (ModalRoute.of(context)?.isCurrent ?? false))
+          _showSolvedDialog();
       });
     }
   }
@@ -1562,13 +1607,13 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
       );
       // Award coins once per level
       await ref.read(gamificationStateProvider.notifier).recordActivity(
-        childId: childProfile.id,
-        type: ActivityType.play,
-        category: 'entertaining',
-        score: score,
-        awardXp: false,
-        activityId: 'game_${_selectedLevel.id}',
-      );
+            childId: childProfile.id,
+            type: ActivityType.play,
+            category: 'entertaining',
+            score: score,
+            awardXp: false,
+            activityId: 'game_${_selectedLevel.id}',
+          );
     } finally {
       _isRecordingCompletion = false;
     }
@@ -1947,10 +1992,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
               Icon(Icons.workspace_premium_rounded,
                   color: _selectedLevel.accent),
               const SizedBox(width: 10),
-              Text(
-                  _isArabic
-                      ? 'لوحة الإنجازات'
-                      : 'Achievements Board',
+              Text(_isArabic ? 'لوحة الإنجازات' : 'Achievements Board',
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: _selectedLevel.accent)),
@@ -1958,10 +2000,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
           ),
           const SizedBox(height: 12),
           if (_isLoadingProgress)
-            Text(
-                _isArabic
-                    ? 'جارٍ تحميل النتائج...'
-                    : 'Loading results...',
+            Text(_isArabic ? 'جارٍ تحميل النتائج...' : 'Loading results...',
                 style: const TextStyle(fontWeight: FontWeight.w600))
           else
             ..._levels.map((level) {
@@ -2106,9 +2145,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isArabic
-                ? 'قطع البازل المتبقية'
-                : 'Remaining Puzzle Pieces',
+            _isArabic ? 'قطع البازل المتبقية' : 'Remaining Puzzle Pieces',
             style: TextStyle(
                 fontWeight: FontWeight.w800, color: _selectedLevel.accent),
           ),
@@ -2201,7 +2238,9 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
                   ? 'اسحبي كل قطعة من الأسفل نحو مكانها داخل اللوحة. عندما تقترب من المكان الصحيح وتفلتينها فوقه ستثبت فورًا وتلتصق مع باقي الصورة.'
                   : 'Drag each piece from the tray onto the board. When you drop it onto the correct spot, it snaps in and joins the picture.',
               style: TextStyle(
-                  fontSize: 14.5, height: 1.45, color: _adaptiveTextPrimary(context)),
+                  fontSize: 14.5,
+                  height: 1.45,
+                  color: _adaptiveTextPrimary(context)),
             ),
           ),
         ],
@@ -2552,9 +2591,8 @@ class _RacingCarsGameScreenState extends State<RacingCarsGameScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(_isArabic
-                        ? 'النقرات: $_tapCount'
-                        : 'Taps: $_tapCount'),
+                    Text(
+                        _isArabic ? 'النقرات: $_tapCount' : 'Taps: $_tapCount'),
                     Text(_isArabic
                         ? 'التقدم: ${(_progress * 100).round()}%'
                         : 'Progress: ${(_progress * 100).round()}%'),
@@ -3878,7 +3916,9 @@ class _LevelGridCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.3,
-                    color: locked ? Colors.grey.shade600 : _adaptiveTextPrimary(context),
+                    color: locked
+                        ? Colors.grey.shade600
+                        : _adaptiveTextPrimary(context),
                   ),
                 ),
               ],
@@ -4201,7 +4241,8 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
     final matchesValue =
         itemValue == selectedValue || categoryTerms.contains(selectedValue);
     // When no method is selected, the value shows all of its content.
-    final matchesMethod = selectedMethod.isEmpty || itemMethod == selectedMethod;
+    final matchesMethod =
+        selectedMethod.isEmpty || itemMethod == selectedMethod;
     return matchesValue && matchesMethod;
   }
 
@@ -4259,7 +4300,8 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: _adaptiveCardSurface(context).withValuesCompat(alpha: 0.8),
+                    color: _adaptiveCardSurface(context)
+                        .withValuesCompat(alpha: 0.8),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
@@ -4294,14 +4336,8 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
                     }
                     final items = snapshot.data ?? const <PublicContentItem>[];
                     if (items.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 48),
-                          child: Text(
-                            l10n.noActivitiesFound,
-                            style: TextStyle(color: _adaptiveTextSecondary(context)),
-                          ),
-                        ),
+                      return _LearnEmptyState(
+                        message: l10n.noActivitiesFound,
                       );
                     }
                     return Column(
@@ -4412,9 +4448,9 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
                   ),
                 ),
                 if (isCompleted)
-                  const Positioned(
+                  const PositionedDirectional(
                     top: 6,
-                    right: 6,
+                    end: 6,
                     child: _CompletedBadge(),
                   ),
               ],
@@ -4536,60 +4572,60 @@ class SkillfulScreen extends ConsumerWidget {
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.4,
           child: Row(
-          children: [
-            Image.asset(
-              skill['image'] as String,
-              width: 112,
-              height: 112,
-              // Decoded near display size, not at the source resolution.
-              cacheWidth: 336,
-              fit: BoxFit.cover,
-              errorBuilder: (c, e, s) => Container(
+            children: [
+              Image.asset(
+                skill['image'] as String,
                 width: 112,
                 height: 112,
-                color: AppColors.skillful.withValuesCompat(alpha: 0.2),
-                child: Icon(Icons.brush, color: AppColors.skillful),
+                // Decoded near display size, not at the source resolution.
+                cacheWidth: 336,
+                fit: BoxFit.cover,
+                errorBuilder: (c, e, s) => Container(
+                  width: 112,
+                  height: 112,
+                  color: AppColors.skillful.withValuesCompat(alpha: 0.2),
+                  child: Icon(Icons.brush, color: AppColors.skillful),
+                ),
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppFonts.childHeading(
-                      TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: ChildPalette.text(brightness),
-                        height: 1.2,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.childHeading(
+                        TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: ChildPalette.text(brightness),
+                          height: 1.2,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _localizedSkillDescription(rawTitle, l10n),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: ChildPalette.textSoft(brightness),
+                    const SizedBox(height: 4),
+                    Text(
+                      _localizedSkillDescription(rawTitle, l10n),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: ChildPalette.textSoft(brightness),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Icon(Icons.arrow_forward_ios,
-                  color: AppColors.skillful, size: 18),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Icon(Icons.arrow_forward_ios,
+                    color: AppColors.skillful, size: 18),
+              ),
+            ],
           ),
         ),
       ),
@@ -4751,7 +4787,8 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: ChildPageHeader(title: _localizedSkillTitle(widget.skillTitle, l10n)),
+              child: ChildPageHeader(
+                  title: _localizedSkillTitle(widget.skillTitle, l10n)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -4798,7 +4835,9 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
                           style: TextStyle(
                             color: isSelected
                                 ? Colors.white
-                                : Theme.of(context).colorScheme.onSurfaceVariant,
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -4816,12 +4855,7 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
                   final cmsItems =
                       _filteredCmsVideos(snapshot.data ?? const []);
                   if (cmsItems.isEmpty) {
-                    return Center(
-                      child: Text(
-                        l10n.noActivitiesFound,
-                        style: TextStyle(color: _adaptiveTextSecondary(context)),
-                      ),
-                    );
+                    return _LearnEmptyState(message: l10n.noActivitiesFound);
                   }
 
                   return ListView.builder(
@@ -4886,16 +4920,14 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: Colors.teal[50],
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      bottomLeft: Radius.circular(20),
+                    color: _thumbTint(context, AppColors.skillful),
+                    borderRadius: const BorderRadiusDirectional.horizontal(
+                      start: Radius.circular(20),
                     ),
                   ),
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      bottomLeft: Radius.circular(20),
+                    borderRadius: const BorderRadiusDirectional.horizontal(
+                      start: Radius.circular(20),
                     ),
                     child: hasRemoteImage
                         ? CachedNetworkImage(
@@ -4908,9 +4940,9 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
                   ),
                 ),
                 if (isCompleted)
-                  const Positioned(
+                  const PositionedDirectional(
                     top: 6,
-                    right: 6,
+                    end: 6,
                     child: _CompletedBadge(),
                   ),
               ],
@@ -4941,8 +4973,8 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
                       ),
                       child: Text(
                         l10n.watchNow,
-                        style: const TextStyle(
-                          color: AppColors.skillful,
+                        style: TextStyle(
+                          color: _accentOnCard(context, AppColors.skillful),
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -4959,7 +4991,8 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
                   color: AppColors.skillful.withValuesCompat(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.play_arrow, color: AppColors.skillful),
+                child: Icon(Icons.play_arrow,
+                    color: _accentOnCard(context, AppColors.skillful)),
               ),
             ),
           ],
@@ -5284,7 +5317,8 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
                                       color: Colors.orange[700]),
                                 ),
                                 const SizedBox(width: 10),
-                                Expanded(child: Text(
+                                Expanded(
+                                    child: Text(
                                   l10n.letsCreate,
                                   style: TextStyle(
                                     fontSize: 20,
@@ -5307,8 +5341,7 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
-                                onPressed:
-                                    _completing ? null : _completeVideo,
+                                onPressed: _completing ? null : _completeVideo,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.skillful,
                                   foregroundColor: Colors.white,
@@ -5703,7 +5736,8 @@ class _EducationalSubjectScreenState
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: ChildPageHeader(title: _localizedSubjectTitle(widget.subjectTitle, l10n)),
+              child: ChildPageHeader(
+                  title: _localizedSubjectTitle(widget.subjectTitle, l10n)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
@@ -5750,7 +5784,9 @@ class _EducationalSubjectScreenState
                           style: TextStyle(
                             color: isSelected
                                 ? Colors.white
-                                : Theme.of(context).colorScheme.onSurfaceVariant,
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -5772,12 +5808,7 @@ class _EducationalSubjectScreenState
                   final cmsLessons =
                       _filteredCmsLessons(snapshot.data ?? const []);
                   if (_filteredLessons.isEmpty && cmsLessons.isEmpty) {
-                    return Center(
-                      child: Text(
-                        l10n.noLessonsFound,
-                        style: TextStyle(color: _adaptiveTextSecondary(context)),
-                      ),
-                    );
+                    return _LearnEmptyState(message: l10n.noLessonsFound);
                   }
                   return ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -5827,10 +5858,9 @@ class _EducationalSubjectScreenState
               width: 100,
               height: 100,
               decoration: BoxDecoration(
-                color: Colors.indigo[50],
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  bottomLeft: Radius.circular(20),
+                color: _thumbTint(context, AppColors.educational),
+                borderRadius: const BorderRadiusDirectional.horizontal(
+                  start: Radius.circular(20),
                 ),
               ),
               child: Center(
@@ -5867,8 +5897,8 @@ class _EducationalSubjectScreenState
                       ),
                       child: Text(
                         lesson['level'],
-                        style: const TextStyle(
-                          color: AppColors.educational,
+                        style: TextStyle(
+                          color: _accentOnCard(context, AppColors.educational),
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -5881,7 +5911,8 @@ class _EducationalSubjectScreenState
             Padding(
               padding: const EdgeInsets.all(12.0),
               child: Icon(Icons.play_circle_outline,
-                  color: AppColors.educational, size: 32),
+                  color: _accentOnCard(context, AppColors.educational),
+                  size: 32),
             ),
           ],
         ),
@@ -5935,16 +5966,14 @@ class _EducationalSubjectScreenState
                   width: 100,
                   height: 100,
                   decoration: BoxDecoration(
-                    color: Colors.indigo[50],
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      bottomLeft: Radius.circular(20),
+                    color: _thumbTint(context, AppColors.educational),
+                    borderRadius: const BorderRadiusDirectional.horizontal(
+                      start: Radius.circular(20),
                     ),
                   ),
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      bottomLeft: Radius.circular(20),
+                    borderRadius: const BorderRadiusDirectional.horizontal(
+                      start: Radius.circular(20),
                     ),
                     child: hasRemoteImage
                         ? CachedNetworkImage(
@@ -5957,9 +5986,9 @@ class _EducationalSubjectScreenState
                   ),
                 ),
                 if (isCompleted)
-                  const Positioned(
+                  const PositionedDirectional(
                     top: 6,
-                    right: 6,
+                    end: 6,
                     child: _CompletedBadge(),
                   ),
               ],
@@ -5993,8 +6022,8 @@ class _EducationalSubjectScreenState
                       child: Text(
                         _levelLabel(
                             _cmsLevel(item), AppLocalizations.of(context)!),
-                        style: const TextStyle(
-                          color: AppColors.educational,
+                        style: TextStyle(
+                          color: _accentOnCard(context, AppColors.educational),
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -6008,7 +6037,7 @@ class _EducationalSubjectScreenState
               padding: const EdgeInsets.all(12.0),
               child: Icon(
                 Icons.play_circle_outline,
-                color: AppColors.educational,
+                color: _accentOnCard(context, AppColors.educational),
                 size: 32,
               ),
             ),
@@ -6097,26 +6126,29 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
+                            // A soft tint of the subject colour on the card:
+                            // pale on light, deep on dark, one play button.
                             ClipRRect(
                               borderRadius: BorderRadius.circular(25),
                               child: Container(
-                                color: Colors.indigo[50],
+                                color: AppColors.educational.withValuesCompat(
+                                  alpha: 0.14,
+                                ),
                                 width: double.infinity,
                                 height: double.infinity,
-                                child: const Icon(Icons.play_circle_outline,
-                                    size: 60, color: Colors.grey),
                               ),
                             ),
                             Container(
                               width: 70,
                               height: 70,
-                              decoration: BoxDecoration(
-                                color:
-                                    Colors.white.withValuesCompat(alpha: 0.9),
+                              decoration: const BoxDecoration(
+                                color: AppColors.educational,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.play_arrow,
-                                  color: AppColors.educational, size: 40),
+                              child: Icon(Icons.play_arrow_rounded,
+                                  semanticLabel: l10n.play,
+                                  color: Colors.white,
+                                  size: 44),
                             ),
                           ],
                         ),
@@ -6148,11 +6180,13 @@ class _LessonDetailScreenState extends State<LessonDetailScreen> {
                                         .withValuesCompat(alpha: 0.15),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.quiz,
-                                      color: AppColors.educational),
+                                  child: Icon(Icons.quiz,
+                                      color: _accentOnCard(
+                                          context, AppColors.educational)),
                                 ),
                                 const SizedBox(width: 10),
-                                Expanded(child: Text(
+                                Expanded(
+                                    child: Text(
                                   l10n.readyForFunQuiz,
                                   style: TextStyle(
                                     fontSize: 18,
@@ -6263,6 +6297,12 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final currentQ = _quizData[_currentQuestionIndex];
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final question =
+        (isArabic ? currentQ['question_ar'] : null) ?? currentQ['question'];
+    final List options =
+        (isArabic ? currentQ['options_ar'] : null) ?? currentQ['options'];
+    final brightness = Theme.of(context).brightness;
 
     return ChildSkyPage(
       body: SafeArea(
@@ -6295,8 +6335,8 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
                             AppColors.educational.withValuesCompat(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child:
-                          const Icon(Icons.star, color: AppColors.educational),
+                      child: Icon(Icons.star,
+                          color: _accentOnCard(context, AppColors.educational)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -6314,7 +6354,8 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
                           Text(
                             l10n.questionOf(
                                 _currentQuestionIndex + 1, _quizData.length),
-                            style: TextStyle(color: _adaptiveTextSecondary(context)),
+                            style: TextStyle(
+                                color: _adaptiveTextSecondary(context)),
                           ),
                         ],
                       ),
@@ -6328,7 +6369,9 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
                 child: LinearProgressIndicator(
                   value: (_currentQuestionIndex + (_showResult ? 1 : 0)) /
                       _quizData.length,
-                  backgroundColor: Colors.orange[100],
+                  backgroundColor: brightness == Brightness.dark
+                      ? Colors.white.withValuesCompat(alpha: 0.16)
+                      : ChildPalette.cardEdge(brightness),
                   valueColor: const AlwaysStoppedAnimation<Color>(
                       AppColors.educational),
                   minHeight: 8,
@@ -6342,28 +6385,35 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Text(
-                  currentQ['question'],
+                  question,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: ChildPalette.text(brightness),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
               Expanded(
-                child: GridView.count(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  childAspectRatio: 1.25,
-                  children: List.generate(currentQ['options'].length, (index) {
-                    final option = currentQ['options'][index];
+                // Fixed-height answer cards: on a wide screen they no longer
+                // stretch to fill the page.
+                child: GridView.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    // Grows with the system text size so big text still fits.
+                    mainAxisExtent: MediaQuery.textScalerOf(context).scale(104),
+                  ),
+                  itemCount: options.length,
+                  itemBuilder: (context, index) {
+                    final option = options[index];
                     final isCorrect = index == currentQ['correct'];
                     final isSelected = _selectedAnswerIndex == index;
 
                     Color bgColor = _adaptiveCardSurface(context);
-                    Color borderColor = Colors.orange[200]!;
+                    Color borderColor = ChildPalette.cardEdge(brightness);
                     Color textColor = _adaptiveTextPrimary(context);
 
                     if (_showResult) {
@@ -6396,15 +6446,15 @@ class _LessonQuizScreenState extends State<LessonQuizScreen> {
                             option,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
                               color: textColor,
                             ),
                           ),
                         ),
                       ),
                     );
-                  }),
+                  },
                 ),
               ),
               const SizedBox(height: 8),
@@ -6586,7 +6636,8 @@ class CmsQuizCard extends ConsumerWidget {
                       color: accentColor.withValuesCompat(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.quiz, color: accentColor),
+                    child: Icon(Icons.quiz,
+                        color: _accentOnCard(context, accentColor)),
                   ),
                   if (isCompleted)
                     const Positioned(
@@ -6745,8 +6796,7 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
     final child = ref.read(currentChildProvider);
     if (child == null) return 0;
 
-    final scorePct =
-        total == 0 ? 0 : ((_correctCount / total) * 100).round();
+    final scorePct = total == 0 ? 0 : ((_correctCount / total) * 100).round();
     final isPerfect = total > 0 && _correctCount >= total;
     final activityId = 'quiz_${widget.quiz.id}';
     // Read the locale before any await so we don't touch context across a gap.
@@ -6840,7 +6890,8 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
                         color: accent.withValuesCompat(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.star, color: accent),
+                      child: Icon(Icons.star,
+                          color: _accentOnCard(context, accent)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -6858,7 +6909,8 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
                           Text(
                             l10n.questionOf(
                                 _currentQuestionIndex + 1, questions.length),
-                            style: TextStyle(color: _adaptiveTextSecondary(context)),
+                            style: TextStyle(
+                                color: _adaptiveTextSecondary(context)),
                           ),
                         ],
                       ),

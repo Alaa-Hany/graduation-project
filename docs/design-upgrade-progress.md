@@ -210,6 +210,16 @@ commit, then show in the browser.
   access fixed in `16bd597` (`KwPressable` / `StickerCard` take focus and
   open on Enter/Space; seen in the browser: Tab then Enter opens a Learn
   category).
+- Learn sub-screens (subject, skill, lesson, quiz), 2026-11-16: dark cards
+  use the child palette instead of the parent theme's teal; lesson and video
+  thumbnails round on the start side, so the corners are right in Arabic.
+  Deep accents (indigo, violet) are lightened on dark cards
+  (`_accentOnCard`). Empty lists show the mascot (`_LearnEmptyState`). The
+  built-in lesson quiz has Arabic text (`question_ar` / `options_ar`), and its
+  answers are 104px tall (scaled with the system text size) instead of
+  stretching on desktop. Covered by `test/learn_sub_screens_design_test.dart`.
+  Left for later: `_accentOnCard` should move into `ChildPalette` once the
+  games and profile need it.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
