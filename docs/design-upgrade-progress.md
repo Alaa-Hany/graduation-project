@@ -324,6 +324,29 @@ commit, then show in the browser.
     replaced with English comments; no code change there.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark, plus the phone
     after colouring a few shapes. `test/coloring_page_design_test.dart`.
+- Arcade games (`_FunArcadeGameScreen` in `arcade_fun_games.dart`: stars,
+  animal, balloons, turtle, paint, fish), 2026-11-16: the hero card that
+  repeated the game name and the how-to line is gone (the shared header and
+  the card under it already show both). Levels are five sticker tiles in
+  one row ("1" … "5", lock on the locked ones, the current one in the
+  game's colour) instead of "L1" chips; screen readers hear "المستوى 2،
+  مقفول". Reset is a round button next to the title; Jump is a sticker
+  button; the play area sits on a sticker card. The win / lose dialog uses
+  the mascot, theme colours and a sticker button.
+  - Fixed while doing it: the lose text said "أعيدي المحاولة" (feminine);
+    now "أعد المحاولة".
+  - Found while doing it (for the owner): nothing in the app opens these
+    games. The games page lists only the puzzle and memory games, and
+    `_openEntertainmentItem` has cases for five arcade titles that no
+    list contains (fish feeding has none). Tests and the preview reach them
+    through `arcadeGameScreenForTesting`. Showing them on the games page is
+    a content decision, left as is.
+  - Also seen (logic, left as is): in Turtle Run a mistake is counted on
+    every tick while the obstacle passes, so a round can be lost in a few
+    seconds; the runner is a bug icon, not a turtle.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark (stars and
+    turtle; the lose dialog shows in the turtle shots).
+    `test/arcade_games_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
