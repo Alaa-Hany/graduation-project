@@ -306,6 +306,24 @@ commit, then show in the browser.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark, all five
     steps. `test/lesson_flow_design_test.dart`; the smoke test now taps
     the new bottom buttons.
+- Coloring page (`ColoringPageScreen`, opened from the coloring gallery),
+  2026-11-16: sky page and the shared header instead of the AppBar and the
+  old yellow gradient; the drawing sits on a white sticker card (white in
+  dark mode too, it is the paper). All 17 colours show at once (three rows
+  on a phone, two on a wide screen) instead of a sideways-scrolling strip.
+  The chosen colour has a ring and a tick (the old white ring was invisible
+  on the white strip). Undo / redo / reset / eraser are four sticker
+  buttons; the eraser turns yellow when picked. The "تلوين رائع!" dialog
+  uses the mascot and readable text in dark mode (it was dark blue on a
+  dark dialog).
+  - Fixed while doing it: the gallery card said "صفحة تلوين 2" but the page
+    header said "Coloring Page 2" in English. The gallery now passes the
+    Arabic name as `displayTitle`; the English `title` saved with the
+    progress record is unchanged.
+  - Garbled Arabic comments (mojibake) in the SVG outline code were
+    replaced with English comments; no code change there.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark, plus the phone
+    after colouring a few shapes. `test/coloring_page_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

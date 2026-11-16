@@ -308,6 +308,7 @@ class _ColoringGalleryScreenState extends ConsumerState<ColoringGalleryScreen>
                             builder: (_) => ColoringPageScreen(
                               svgAssetPath: item['svg']!,
                               title: item['title']!,
+                              displayTitle: l10n.coloringPageN(index + 1),
                             ),
                           ),
                         );
