@@ -335,12 +335,13 @@ commit, then show in the browser.
   the mascot, theme colours and a sticker button.
   - Fixed while doing it: the lose text said "أعيدي المحاولة" (feminine);
     now "أعد المحاولة".
-  - Found while doing it (for the owner): nothing in the app opens these
-    games. The games page lists only the puzzle and memory games, and
-    `_openEntertainmentItem` has cases for five arcade titles that no
-    list contains (fish feeding has none). Tests and the preview reach them
-    through `arcadeGameScreenForTesting`. Showing them on the games page is
-    a content decision, left as is.
+  - Found while doing it: nothing in the app opened these games (the games
+    page listed only puzzle and memory). The owner asked (2026-11-16) for
+    them to show: the games page now lists all six arcade games after
+    puzzle and memory, each with a drawn cover (its play-area colours and
+    icon), and fish feeding got its missing case. The page intro mentions
+    them. Game names on that page now follow the app language instead of
+    the phone's.
   - Also seen (logic, left as is): in Turtle Run a mistake is counted on
     every tick while the obstacle passes, so a round can be lost in a few
     seconds; the runner is a bug icon, not a turtle.

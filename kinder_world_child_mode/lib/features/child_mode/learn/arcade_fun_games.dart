@@ -49,8 +49,8 @@ const List<_ArcadeGameConfig> _arcadeGames = [
 ];
 
 /// Opens one arcade game (0 = stars, 1 = animal, 2 = balloons, 3 = turtle,
-/// 4 = paint, 5 = fish). Nothing in the app links to these games yet, so
-/// tests and the design preview reach them through this.
+/// 4 = paint, 5 = fish), for tests and the design preview. In the app they
+/// open from the games page.
 @visibleForTesting
 Widget arcadeGameScreenForTesting(int index) =>
     _FunArcadeGameScreen(config: _arcadeGames[index]);
@@ -622,6 +622,50 @@ class _ArcadeLevelStrip extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Drawn cover for an arcade game on the games page, or null when [rawTitle]
+/// is not an arcade game.
+Widget? _arcadeCoverFor(String rawTitle) {
+  for (final game in _arcadeGames) {
+    if (game.title == rawTitle) return _ArcadeCoverArt(config: game);
+  }
+  return null;
+}
+
+/// The game's play-area colours with its icon on a round white sticker,
+/// so each arcade game has its own cover instead of an unrelated photo.
+class _ArcadeCoverArt extends StatelessWidget {
+  const _ArcadeCoverArt({required this.config});
+
+  final _ArcadeGameConfig config;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _arcadeAccent(config.kind);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: _arenaColors(config.kind),
+        ),
+      ),
+      child: Align(
+        alignment: const Alignment(0, -0.25),
+        child: Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: accent.fill, width: 4),
+          ),
+          child: Icon(config.icon, size: 40, color: accent.edge),
         ),
       ),
     );

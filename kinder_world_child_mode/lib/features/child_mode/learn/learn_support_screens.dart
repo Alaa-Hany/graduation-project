@@ -897,9 +897,12 @@ class _EntertainmentDetailScreenState
   List<Map<String, String>> _getItems() {
     switch (widget.categoryTitle) {
       case 'Games':
-        return const [
+        return [
           {'title': 'Puzzle Game', 'image': 'assets/images/ent_games.png'},
           {'title': 'Memory Match', 'image': 'assets/images/ent_games.png'},
+          // The arcade games (each has a drawn cover, see _arcadeCoverFor).
+          for (final game in _arcadeGames)
+            {'title': game.title, 'image': game.image},
         ];
       default:
         return const [];
@@ -1129,7 +1132,7 @@ class _EntertainmentDetailScreenState
       art: switch (rawTitle) {
         'Puzzle Game' => const _GameCoverArt(kind: _GameCoverKind.puzzle),
         'Memory Match' => const _GameCoverArt(kind: _GameCoverKind.memory),
-        _ => null,
+        _ => _arcadeCoverFor(rawTitle),
       },
       onTap: () => _openEntertainmentItem(context, rawTitle),
     );
@@ -1159,6 +1162,9 @@ class _EntertainmentDetailScreenState
       case 'Funny Paint':
         screen = _FunArcadeGameScreen(config: _arcadeGames[4]);
         break;
+      case 'Fish Feeding':
+        screen = _FunArcadeGameScreen(config: _arcadeGames[5]);
+        break;
     }
 
     if (screen == null) {
@@ -1187,8 +1193,9 @@ class _EntertainmentDetailScreenState
   }
 
   String _localizedContentTitle(String raw, AppLocalizations l10n) {
-    final isArabic =
-        WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ar';
+    // The app's language, not the phone's: an Arabic app on an English
+    // phone showed the English game names.
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return switch (raw) {
       'Puzzle Game' => l10n.contentPuzzleGame,
       'Memory Match' => l10n.historyMemoryGame,
@@ -1197,6 +1204,7 @@ class _EntertainmentDetailScreenState
       'Pop the Balloons' => isArabic ? 'فرقعة البالونات' : raw,
       'Turtle Run' => isArabic ? 'جري السلحفاة' : raw,
       'Funny Paint' => isArabic ? 'الرسم المرح' : raw,
+      'Fish Feeding' => isArabic ? 'إطعام السمك' : raw,
       'Friendly Puppets' => isArabic ? 'الدمى المرحة' : raw,
       'Animal Parade' => isArabic ? 'موكب الحيوانات' : raw,
       'Rainbow Stage' => isArabic ? 'مسرح قوس المطر' : raw,
@@ -1228,8 +1236,8 @@ class _EntertainmentDetailScreenState
   String _gameBannerMessage(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return isArabic
-        ? 'العب البازل ولعبة الذاكرة، ومستوياتهما تكبر معك خطوة بخطوة.'
-        : 'Play puzzles and memory match, with levels that grow with you.';
+        ? 'العب البازل والذاكرة وألعاب الحركة السريعة، ومستوياتها تكبر معك خطوة بخطوة.'
+        : 'Play puzzles, memory match and quick action games, with levels that grow with you.';
   }
 
   String _comingSoonMessage(BuildContext context) {

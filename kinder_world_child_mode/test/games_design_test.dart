@@ -100,6 +100,32 @@ void main() {
     );
   });
 
+  testWidgets('games page lists the arcade games and opens them',
+      (tester) async {
+    _size(tester, const Size(390, 3200));
+    await tester.pumpWidget(
+      _host(const EntertainmentDetailScreen(categoryTitle: 'Games')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    for (final name in const [
+      'التقاط النجوم',
+      'اضرب الحيوان',
+      'فرقعة البالونات',
+      'جري السلحفاة',
+      'الرسم المرح',
+      'إطعام السمك',
+    ]) {
+      expect(find.text(name), findsOneWidget, reason: name);
+    }
+    // No game falls through to "coming soon".
+    await tester.tap(find.text('إطعام السمك'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    expect(find.text('هذا المحتوى سيتوفر قريباً.'), findsNothing);
+    expect(find.text('أطعم السمكة في الوقت المناسب.'), findsOneWidget);
+    await _dispose(tester);
+  });
   for (final brightness in Brightness.values) {
     testWidgets('memory game sits on the sky page (${brightness.name})',
         (tester) async {
