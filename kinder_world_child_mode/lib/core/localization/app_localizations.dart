@@ -371,6 +371,12 @@ abstract class AppLocalizations {
   String get moreActions;
   String get picturePassword;
   String get selectPicturePassword;
+
+  /// Screen-reader name of a picture-password tile, by its place in the grid.
+  String picturePasswordTile(int number);
+
+  /// Same, for a picked tile: which place it has in the 3-picture password.
+  String picturePasswordTilePicked(int number, int order);
   String get confirmPicturePassword;
   String get picturePasswordError;
   String get loginError;

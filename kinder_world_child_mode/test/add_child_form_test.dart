@@ -53,7 +53,7 @@ class _FakeCache implements ChildrenCacheService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _host() {
+Widget _host({Locale locale = const Locale('en'), bool dark = false}) {
   return ProviderScope(
     overrides: [
       secureStorageProvider.overrideWithValue(_FakeStorage()),
@@ -64,8 +64,10 @@ Widget _host() {
       childRepositoryProvider.overrideWithValue(_FakeRepo()),
     ],
     child: MaterialApp(
-      theme: AppTheme.lightTheme(palette: ThemePalettes.defaultPalette),
-      locale: const Locale('en'),
+      theme: dark
+          ? AppTheme.darkTheme(palette: ThemePalettes.defaultPalette)
+          : AppTheme.lightTheme(palette: ThemePalettes.defaultPalette),
+      locale: locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -97,7 +99,8 @@ void main() {
       of: dialog,
       matching: find.widgetWithText(FilledButton, 'Add Child'),
     );
-    bool addEnabled() => tester.widget<FilledButton>(addButton).onPressed != null;
+    bool addEnabled() =>
+        tester.widget<FilledButton>(addButton).onPressed != null;
 
     await tester.enterText(
       find.descendant(of: dialog, matching: find.byType(TextField)),
@@ -120,4 +123,62 @@ void main() {
 
     expect(addEnabled(), isTrue);
   });
+
+  testWidgets('picked pictures show their place in the password',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(locale: const Locale('ar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    // Pick the 3rd picture first, then the 1st.
+    for (final index in [2, 0]) {
+      await tester.tap(find.descendant(
+        of: dialog,
+        matching: find.byIcon(picturePasswordOptions[index].icon),
+      ));
+      await tester.pump();
+    }
+
+    expect(find.bySemanticsLabel('صورة 3، رقم 1 من 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('صورة 1، رقم 2 من 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('صورة 2'), findsOneWidget);
+    expect(
+        find.descendant(of: dialog, matching: find.text('1')), findsOneWidget);
+    expect(
+        find.descendant(of: dialog, matching: find.text('2')), findsOneWidget);
+    // The default avatar is marked as picked.
+    expect(
+        find.descendant(of: dialog, matching: find.byIcon(Icons.check_rounded)),
+        findsOneWidget);
+  });
+
+  for (final dark in [false, true]) {
+    for (final lang in ['en', 'ar']) {
+      testWidgets(
+          'add-child form fits a phone (${dark ? 'dark' : 'light'}, $lang)',
+          (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(_host(locale: Locale(lang), dark: dark));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        for (final option in picturePasswordOptions.take(3)) {
+          await tester.tap(find.byIcon(option.icon));
+        }
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(AlertDialog), findsOneWidget);
+      });
+    }
+  }
 }

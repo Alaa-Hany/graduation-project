@@ -348,6 +348,17 @@ commit, then show in the browser.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark (stars and
     turtle; the lose dialog shows in the turtle shots).
     `test/arcade_games_design_test.dart`.
+- Add-child form, rest (2026-11-16): picked pictures show their place
+  (1, 2, 3) in a small badge, since the picture password is the pictures
+  in order; the picked avatar shows a tick. Tiles are buttons for screen
+  readers with a name and picked state ("صورة 3، رقم 1 من 3", new keys
+  `picturePasswordTile` / `picturePasswordTilePicked`). The child
+  management page's feature list wraps long lines instead of running off
+  a phone screen. Saving, validation and the request are unchanged.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark, with three
+    pictures picked on the phone. `test/add_child_form_test.dart`.
+  - Seen, for the parent-screens step: the child management page's back
+    arrow points left in Arabic.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

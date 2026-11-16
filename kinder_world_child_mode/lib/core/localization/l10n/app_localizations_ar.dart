@@ -95,6 +95,11 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get selectPicturePassword => 'اختر كلمة مرور الصور';
   @override
+  String picturePasswordTile(int number) => 'صورة $number';
+  @override
+  String picturePasswordTilePicked(int number, int order) =>
+      'صورة $number، رقم $order من 3';
+  @override
   String get confirmPicturePassword => 'تأكيد كلمة مرور الصور';
   @override
   String get picturePasswordError => 'الصور غير متطابقة. حاول مرة أخرى.';

@@ -405,73 +405,79 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                               child: SizedBox(
                                   width: double.infinity,
                                   child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.manageChildProfiles,
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w800,
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                  letterSpacing: -0.4,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                l10n.addEditManageChildren,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              Text(
-                                l10n.yourChildren,
-                                style: TextStyle(
-                                  fontSize: AppConstants.fontSize,
-                                  fontWeight: FontWeight.w600,
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              if (children.isEmpty)
-                                ParentEmptyState(
-                                  icon: Icons.child_care_rounded,
-                                  title: l10n.noChildProfilesYet,
-                                  subtitle: l10n.tapToAddChild,
-                                )
-                              else
-                                Column(
-                                  children:
-                                      children.map(_buildChildCard).toList(),
-                                ),
-                              const SizedBox(height: 24),
-                              Text(
-                                l10n.childProfiles,
-                                style: TextStyle(
-                                  fontSize: AppConstants.fontSize,
-                                  fontWeight: FontWeight.bold,
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              _buildFeatureItem(
-                                  Icons.person_add, l10n.addChildProfiles),
-                              _buildFeatureItem(Icons.edit, l10n.editProfiles),
-                              _buildFeatureItem(
-                                  Icons.lock, l10n.picturePasswords),
-                              _buildFeatureItem(
-                                  Icons.settings, l10n.configurePreferences),
-                              _buildFeatureItem(
-                                  Icons.delete, l10n.deactivateProfiles),
-                            ],
-                          )));
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.manageChildProfiles,
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w800,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                          letterSpacing: -0.4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        l10n.addEditManageChildren,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 24),
+                                      Text(
+                                        l10n.yourChildren,
+                                        style: TextStyle(
+                                          fontSize: AppConstants.fontSize,
+                                          fontWeight: FontWeight.w600,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      if (children.isEmpty)
+                                        ParentEmptyState(
+                                          icon: Icons.child_care_rounded,
+                                          title: l10n.noChildProfilesYet,
+                                          subtitle: l10n.tapToAddChild,
+                                        )
+                                      else
+                                        Column(
+                                          children: children
+                                              .map(_buildChildCard)
+                                              .toList(),
+                                        ),
+                                      const SizedBox(height: 24),
+                                      Text(
+                                        l10n.childProfiles,
+                                        style: TextStyle(
+                                          fontSize: AppConstants.fontSize,
+                                          fontWeight: FontWeight.bold,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _buildFeatureItem(Icons.person_add,
+                                          l10n.addChildProfiles),
+                                      _buildFeatureItem(
+                                          Icons.edit, l10n.editProfiles),
+                                      _buildFeatureItem(
+                                          Icons.lock, l10n.picturePasswords),
+                                      _buildFeatureItem(Icons.settings,
+                                          l10n.configurePreferences),
+                                      _buildFeatureItem(Icons.delete,
+                                          l10n.deactivateProfiles),
+                                    ],
+                                  )));
                         },
                       );
                     },
@@ -562,350 +568,449 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                     return PopScope(
                         canPop: !isSaving,
                         child: AlertDialog(
-                      title: Text(l10n.addChild),
-                      content: SizedBox(
-                          width: formWidth,
-                          child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              decoration: InputDecoration(
-                                labelText: l10n.childName,
-                                errorText: name.trim().isEmpty
-                                    ? null
-                                    : (name.trim().toLowerCase() == 'child'
-                                        ? l10n.pleaseEnterRealName
-                                        : (name.trim().length < 2
-                                            ? l10n.nameTooShort
-                                            : null)),
-                              ),
-                              textCapitalization: TextCapitalization.words,
-                              keyboardType: TextInputType.name,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r"[a-zA-Z\u0600-\u06FF\s'-]"),
-                                ),
-                              ],
-                              onChanged: (v) => setDialogState(() {
-                                name = v;
-                              }),
-                            ),
-                            const SizedBox(height: 12),
-                            // Same field style as the name above it.
-                            DropdownButtonFormField<int>(
-                              initialValue: age,
-                              decoration: InputDecoration(
-                                labelText: l10n.childAge,
-                              ),
-                              items: List.generate(8, (i) => i + 5)
-                                  .map((v) => DropdownMenuItem(
-                                        value: v,
-                                        child: Text('$v'),
-                                      ))
-                                  .toList(),
-                              onChanged: (v) => setDialogState(() {
-                                age = v;
-                              }),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(l10n.avatar, style: sectionLabelStyle),
-                            const SizedBox(height: 8),
-                            SizedBox(
+                          title: Text(l10n.addChild),
+                          content: SizedBox(
                               width: formWidth,
-                              child: Wrap(
-                                spacing: tileGap,
-                                runSpacing: tileGap,
-                                // New children start at level 1, so only the
-                                // avatars open at that level are offered; the
-                                // rest are unlocked by the child later, in
-                                // the profile customization screen.
-                                children: childAvatarOptions
-                                    .where((option) =>
-                                        option.isUnlockedForLevel(1))
-                                    .map((option) {
-                                  final isSelected =
-                                      selectedAvatar == option.id;
-                                  return InkWell(
-                                    onTap: () {
-                                      setDialogState(() {
-                                        selectedAvatar = option.id;
-                                      });
-                                    },
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      width: tileSize,
-                                      height: tileSize,
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? context.parentTheme.primary
-                                                .withValuesCompat(alpha: 0.2)
-                                            : Theme.of(context)
-                                                .colorScheme
-                                                .surface,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? context.parentTheme.primary
-                                              : Theme.of(context)
-                                                  .colorScheme
-                                                  .surfaceContainerHighest,
-                                          width: 2,
-                                        ),
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    TextField(
+                                      decoration: InputDecoration(
+                                        labelText: l10n.childName,
+                                        errorText: name.trim().isEmpty
+                                            ? null
+                                            : (name.trim().toLowerCase() ==
+                                                    'child'
+                                                ? l10n.pleaseEnterRealName
+                                                : (name.trim().length < 2
+                                                    ? l10n.nameTooShort
+                                                    : null)),
                                       ),
-                                      child: Center(
-                                        child: _buildAvatarOption(option),
+                                      textCapitalization:
+                                          TextCapitalization.words,
+                                      keyboardType: TextInputType.name,
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.allow(
+                                          RegExp(r"[a-zA-Z\u0600-\u06FF\s'-]"),
+                                        ),
+                                      ],
+                                      onChanged: (v) => setDialogState(() {
+                                        name = v;
+                                      }),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    // Same field style as the name above it.
+                                    DropdownButtonFormField<int>(
+                                      initialValue: age,
+                                      decoration: InputDecoration(
+                                        labelText: l10n.childAge,
+                                      ),
+                                      items: List.generate(8, (i) => i + 5)
+                                          .map((v) => DropdownMenuItem(
+                                                value: v,
+                                                child: Text('$v'),
+                                              ))
+                                          .toList(),
+                                      onChanged: (v) => setDialogState(() {
+                                        age = v;
+                                      }),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(l10n.avatar, style: sectionLabelStyle),
+                                    const SizedBox(height: 8),
+                                    SizedBox(
+                                      width: formWidth,
+                                      child: Wrap(
+                                        spacing: tileGap,
+                                        runSpacing: tileGap,
+                                        // New children start at level 1, so only the
+                                        // avatars open at that level are offered; the
+                                        // rest are unlocked by the child later, in
+                                        // the profile customization screen.
+                                        children: childAvatarOptions
+                                            .where((option) =>
+                                                option.isUnlockedForLevel(1))
+                                            .map((option) {
+                                          final isSelected =
+                                              selectedAvatar == option.id;
+                                          final avatarTile = InkWell(
+                                            onTap: () {
+                                              setDialogState(() {
+                                                selectedAvatar = option.id;
+                                              });
+                                            },
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            child: Container(
+                                              width: tileSize,
+                                              height: tileSize,
+                                              decoration: BoxDecoration(
+                                                color: isSelected
+                                                    ? context
+                                                        .parentTheme.primary
+                                                        .withValuesCompat(
+                                                            alpha: 0.2)
+                                                    : Theme.of(context)
+                                                        .colorScheme
+                                                        .surface,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: isSelected
+                                                      ? context
+                                                          .parentTheme.primary
+                                                      : Theme.of(context)
+                                                          .colorScheme
+                                                          .surfaceContainerHighest,
+                                                  width: 2,
+                                                ),
+                                              ),
+                                              child: Center(
+                                                child:
+                                                    _buildAvatarOption(option),
+                                              ),
+                                            ),
+                                          );
+                                          final avatarNumber =
+                                              childAvatarOptions
+                                                      .where((o) =>
+                                                          o.isUnlockedForLevel(
+                                                              1))
+                                                      .toList()
+                                                      .indexOf(option) +
+                                                  1;
+                                          return Semantics(
+                                            button: true,
+                                            selected: isSelected,
+                                            label:
+                                                '${l10n.avatar} $avatarNumber',
+                                            onTap: () => setDialogState(() {
+                                              selectedAvatar = option.id;
+                                            }),
+                                            child: ExcludeSemantics(
+                                              child: Stack(
+                                                clipBehavior: Clip.none,
+                                                children: [
+                                                  avatarTile,
+                                                  if (isSelected)
+                                                    const PositionedDirectional(
+                                                      top: 4,
+                                                      end: 4,
+                                                      child: _TileBadge(),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
                                       ),
                                     ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              l10n.selectPicturePassword,
-                              style: sectionLabelStyle,
-                            ),
-                            const SizedBox(height: 8),
-                            PicturePasswordRow(
-                              picturePassword: picturePassword,
-                              size: 20,
-                              showPlaceholders: true,
-                            ),
-                            if (showPasswordError) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                l10n.picturePasswordError,
-                                style: TextStyle(
-                                  color: context.parentTheme.danger,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 10),
-                            SizedBox(
-                              width: formWidth,
-                              child: Wrap(
-                                spacing: tileGap,
-                                runSpacing: tileGap,
-                                children: picturePasswordOptions.map((option) {
-                                  final isSelected =
-                                      picturePassword.contains(option.id);
-                                  final optionColor =
-                                      resolvePicturePasswordColor(
-                                          context, option);
-                                  return InkWell(
-                                    onTap: () => togglePicture(option.id),
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      width: tileSize,
-                                      height: tileSize,
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? optionColor.withValuesCompat(
-                                                alpha: 0.2)
-                                            : Theme.of(context)
-                                                .colorScheme
-                                                .surface,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? optionColor
-                                              : Theme.of(context)
-                                                  .colorScheme
-                                                  .surfaceContainerHighest,
-                                          width: 2,
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      l10n.selectPicturePassword,
+                                      style: sectionLabelStyle,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    PicturePasswordRow(
+                                      picturePassword: picturePassword,
+                                      size: 20,
+                                      showPlaceholders: true,
+                                    ),
+                                    if (showPasswordError) ...[
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        l10n.picturePasswordError,
+                                        style: TextStyle(
+                                          color: context.parentTheme.danger,
+                                          fontSize: 12,
                                         ),
                                       ),
-                                      child: Icon(
-                                        option.icon,
-                                        size: 24,
-                                        color: optionColor,
+                                    ],
+                                    const SizedBox(height: 10),
+                                    SizedBox(
+                                      width: formWidth,
+                                      child: Wrap(
+                                        spacing: tileGap,
+                                        runSpacing: tileGap,
+                                        children: picturePasswordOptions
+                                            .map((option) {
+                                          final isSelected = picturePassword
+                                              .contains(option.id);
+                                          final optionColor =
+                                              resolvePicturePasswordColor(
+                                                  context, option);
+                                          // The password is the pictures in order,
+                                          // so each picked tile shows its place.
+                                          final order = picturePassword
+                                                  .indexOf(option.id) +
+                                              1;
+                                          final pictureNumber =
+                                              picturePasswordOptions
+                                                      .indexOf(option) +
+                                                  1;
+                                          final pictureTile = InkWell(
+                                            onTap: () =>
+                                                togglePicture(option.id),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            child: Container(
+                                              width: tileSize,
+                                              height: tileSize,
+                                              decoration: BoxDecoration(
+                                                color: isSelected
+                                                    ? optionColor
+                                                        .withValuesCompat(
+                                                            alpha: 0.2)
+                                                    : Theme.of(context)
+                                                        .colorScheme
+                                                        .surface,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: isSelected
+                                                      ? optionColor
+                                                      : Theme.of(context)
+                                                          .colorScheme
+                                                          .surfaceContainerHighest,
+                                                  width: 2,
+                                                ),
+                                              ),
+                                              child: Icon(
+                                                option.icon,
+                                                size: 24,
+                                                color: optionColor,
+                                              ),
+                                            ),
+                                          );
+                                          return Semantics(
+                                            button: true,
+                                            selected: isSelected,
+                                            label: isSelected
+                                                ? l10n
+                                                    .picturePasswordTilePicked(
+                                                        pictureNumber, order)
+                                                : l10n.picturePasswordTile(
+                                                    pictureNumber),
+                                            onTap: () =>
+                                                togglePicture(option.id),
+                                            child: ExcludeSemantics(
+                                              child: Stack(
+                                                clipBehavior: Clip.none,
+                                                children: [
+                                                  pictureTile,
+                                                  if (isSelected)
+                                                    PositionedDirectional(
+                                                      top: 4,
+                                                      end: 4,
+                                                      child: _TileBadge(
+                                                          order: order),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
                                       ),
                                     ),
-                                  );
-                                }).toList(),
-                              ),
+                                  ],
+                                ),
+                              )),
+                          // One row, equal halves: cancel no longer drops onto a
+                          // line of its own on narrow screens.
+                          actions: [
+                            SizedBox(
+                              width: formWidth,
+                              child: Row(children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: isSaving
+                                        ? null
+                                        : () => Navigator.of(context).pop(),
+                                    child: Text(l10n.cancel, maxLines: 1),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: FilledButton(
+                                  onPressed: canSave
+                                      ? () async {
+                                          setDialogState(() {
+                                            isSaving = true;
+                                            passwordTouched = true;
+                                          });
+
+                                          final trimmedName = name.trim();
+                                          if (trimmedName.isEmpty ||
+                                              trimmedName.toLowerCase() ==
+                                                  'child' ||
+                                              trimmedName.length < 2 ||
+                                              age == null ||
+                                              age! < 5 ||
+                                              age! > 12 ||
+                                              picturePassword.length != 3) {
+                                            setDialogState(() {
+                                              isSaving = false;
+                                            });
+                                            _showTopMessage(
+                                                l10n.childLoginMissingData);
+                                            return;
+                                          }
+
+                                          Map<String, dynamic>? responseData;
+                                          try {
+                                            final response = await ref
+                                                .read(networkServiceProvider)
+                                                .post<Map<String, dynamic>>(
+                                              '/children',
+                                              data: {
+                                                'name': trimmedName,
+                                                'picture_password':
+                                                    List<String>.from(
+                                                        picturePassword),
+                                                'age': age,
+                                                'avatar': selectedAvatar,
+                                              },
+                                            );
+                                            responseData = response.data;
+                                          } catch (_) {
+                                            setDialogState(() {
+                                              isSaving = false;
+                                            });
+                                            _showTopMessage(
+                                                l10n.childProfileAddFailed);
+                                            return;
+                                          }
+
+                                          final childId =
+                                              _extractChildIdFromResponse(
+                                                  responseData);
+                                          if (childId == null ||
+                                              childId.isEmpty) {
+                                            setDialogState(() {
+                                              isSaving = false;
+                                            });
+                                            _showTopMessage(
+                                                l10n.childProfileAddFailed);
+                                            return;
+                                          }
+
+                                          final parentId = await ref
+                                              .read(secureStorageProvider)
+                                              .getParentId();
+                                          final parentEmail = await ref
+                                              .read(secureStorageProvider)
+                                              .getParentEmail();
+                                          final now = DateTime.now();
+                                          final repo =
+                                              ref.read(childRepositoryProvider);
+                                          final existing = await repo
+                                              .getChildProfile(childId);
+                                          final resolvedParentId =
+                                              parentId ?? existing?.parentId;
+                                          if (resolvedParentId == null ||
+                                              resolvedParentId.isEmpty) {
+                                            setDialogState(() {
+                                              isSaving = false;
+                                            });
+                                            _showTopMessage(
+                                              l10n.parentSessionMissing,
+                                            );
+                                            return;
+                                          }
+                                          final newProfile = ChildProfile(
+                                            id: childId,
+                                            name: trimmedName,
+                                            age: age ?? 0,
+                                            avatar: selectedAvatar,
+                                            avatarPath: selectedAvatar,
+                                            interests:
+                                                existing?.interests ?? const [],
+                                            level: existing?.level ?? 1,
+                                            xp: existing?.xp ?? 0,
+                                            streak: existing?.streak ?? 0,
+                                            favorites:
+                                                existing?.favorites ?? const [],
+                                            parentId: resolvedParentId,
+                                            parentEmail:
+                                                existing?.parentEmail ??
+                                                    parentEmail,
+                                            picturePassword: List<String>.from(
+                                                picturePassword),
+                                            createdAt:
+                                                existing?.createdAt ?? now,
+                                            updatedAt: now,
+                                            totalTimeSpent:
+                                                existing?.totalTimeSpent ?? 0,
+                                            activitiesCompleted:
+                                                existing?.activitiesCompleted ??
+                                                    0,
+                                            currentMood: existing?.currentMood,
+                                            learningStyle:
+                                                existing?.learningStyle,
+                                            specialNeeds:
+                                                existing?.specialNeeds,
+                                            accessibilityNeeds:
+                                                existing?.accessibilityNeeds,
+                                          );
+
+                                          final saved = existing == null
+                                              ? await repo.createChildProfile(
+                                                  newProfile)
+                                              : await repo.updateChildProfile(
+                                                  newProfile);
+
+                                          if (!mounted) return;
+
+                                          if (saved != null) {
+                                            await ref
+                                                .read(
+                                                    childrenCacheServiceProvider)
+                                                .markChildrenMutated(
+                                                    resolvedParentId);
+                                            messenger.showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                    l10n.childProfileAdded),
+                                              ),
+                                            );
+                                          } else {
+                                            _showTopMessage(
+                                                l10n.childProfileAddFailed);
+                                          }
+
+                                          if (!mounted) return;
+                                          if (mounted) {
+                                            // ignore: use_build_context_synchronously
+                                            Navigator.of(dialogContext).pop();
+                                          }
+                                          if (_cachedParentId != null) {
+                                            setState(() {
+                                              _childrenFuture =
+                                                  _loadChildrenForParent(
+                                                      _cachedParentId!);
+                                            });
+                                          }
+                                        }
+                                      : null,
+                                  child: isSaving
+                                      // The button is disabled while saving, so the
+                                      // spinner sits on a pale fill: use the primary
+                                      // colour, not the surface one.
+                                      ? const SizedBox(
+                                          height: 16,
+                                          width: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Text(l10n.addChild, maxLines: 1),
+                                )),
+                              ]),
                             ),
                           ],
-                        ),
-                      )),
-                      // One row, equal halves: cancel no longer drops onto a
-                      // line of its own on narrow screens.
-                      actions: [
-                        SizedBox(
-                          width: formWidth,
-                          child: Row(children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: isSaving
-                                    ? null
-                                    : () => Navigator.of(context).pop(),
-                                child: Text(l10n.cancel, maxLines: 1),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                          onPressed: canSave
-                              ? () async {
-                                  setDialogState(() {
-                                    isSaving = true;
-                                    passwordTouched = true;
-                                  });
-
-                                  final trimmedName = name.trim();
-                                  if (trimmedName.isEmpty ||
-                                      trimmedName.toLowerCase() == 'child' ||
-                                      trimmedName.length < 2 ||
-                                      age == null ||
-                                      age! < 5 ||
-                                      age! > 12 ||
-                                      picturePassword.length != 3) {
-                                    setDialogState(() {
-                                      isSaving = false;
-                                    });
-                                    _showTopMessage(l10n.childLoginMissingData);
-                                    return;
-                                  }
-
-                                  Map<String, dynamic>? responseData;
-                                  try {
-                                    final response = await ref
-                                        .read(networkServiceProvider)
-                                        .post<Map<String, dynamic>>(
-                                      '/children',
-                                      data: {
-                                        'name': trimmedName,
-                                        'picture_password':
-                                            List<String>.from(picturePassword),
-                                        'age': age,
-                                        'avatar': selectedAvatar,
-                                      },
-                                    );
-                                    responseData = response.data;
-                                  } catch (_) {
-                                    setDialogState(() {
-                                      isSaving = false;
-                                    });
-                                    _showTopMessage(l10n.childProfileAddFailed);
-                                    return;
-                                  }
-
-                                  final childId =
-                                      _extractChildIdFromResponse(responseData);
-                                  if (childId == null || childId.isEmpty) {
-                                    setDialogState(() {
-                                      isSaving = false;
-                                    });
-                                    _showTopMessage(l10n.childProfileAddFailed);
-                                    return;
-                                  }
-
-                                  final parentId = await ref
-                                      .read(secureStorageProvider)
-                                      .getParentId();
-                                  final parentEmail = await ref
-                                      .read(secureStorageProvider)
-                                      .getParentEmail();
-                                  final now = DateTime.now();
-                                  final repo =
-                                      ref.read(childRepositoryProvider);
-                                  final existing =
-                                      await repo.getChildProfile(childId);
-                                  final resolvedParentId =
-                                      parentId ?? existing?.parentId;
-                                  if (resolvedParentId == null ||
-                                      resolvedParentId.isEmpty) {
-                                    setDialogState(() {
-                                      isSaving = false;
-                                    });
-                                    _showTopMessage(
-                                      l10n.parentSessionMissing,
-                                    );
-                                    return;
-                                  }
-                                  final newProfile = ChildProfile(
-                                    id: childId,
-                                    name: trimmedName,
-                                    age: age ?? 0,
-                                    avatar: selectedAvatar,
-                                    avatarPath: selectedAvatar,
-                                    interests: existing?.interests ?? const [],
-                                    level: existing?.level ?? 1,
-                                    xp: existing?.xp ?? 0,
-                                    streak: existing?.streak ?? 0,
-                                    favorites: existing?.favorites ?? const [],
-                                    parentId: resolvedParentId,
-                                    parentEmail:
-                                        existing?.parentEmail ?? parentEmail,
-                                    picturePassword:
-                                        List<String>.from(picturePassword),
-                                    createdAt: existing?.createdAt ?? now,
-                                    updatedAt: now,
-                                    totalTimeSpent:
-                                        existing?.totalTimeSpent ?? 0,
-                                    activitiesCompleted:
-                                        existing?.activitiesCompleted ?? 0,
-                                    currentMood: existing?.currentMood,
-                                    learningStyle: existing?.learningStyle,
-                                    specialNeeds: existing?.specialNeeds,
-                                    accessibilityNeeds:
-                                        existing?.accessibilityNeeds,
-                                  );
-
-                                  final saved = existing == null
-                                      ? await repo
-                                          .createChildProfile(newProfile)
-                                      : await repo
-                                          .updateChildProfile(newProfile);
-
-                                  if (!mounted) return;
-
-                                  if (saved != null) {
-                                    await ref
-                                        .read(childrenCacheServiceProvider)
-                                        .markChildrenMutated(resolvedParentId);
-                                    messenger.showSnackBar(
-                                      SnackBar(
-                                        content: Text(l10n.childProfileAdded),
-                                      ),
-                                    );
-                                  } else {
-                                    _showTopMessage(l10n.childProfileAddFailed);
-                                  }
-
-                                  if (!mounted) return;
-                                  if (mounted) {
-                                    // ignore: use_build_context_synchronously
-                                    Navigator.of(dialogContext).pop();
-                                  }
-                                  if (_cachedParentId != null) {
-                                    setState(() {
-                                      _childrenFuture = _loadChildrenForParent(
-                                          _cachedParentId!);
-                                    });
-                                  }
-                                }
-                              : null,
-                          child: isSaving
-                              // The button is disabled while saving, so the
-                              // spinner sits on a pale fill: use the primary
-                              // colour, not the surface one.
-                              ? const SizedBox(
-                                  height: 16,
-                                  width: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(l10n.addChild, maxLines: 1),
-                        )),
-                          ]),
-                        ),
-                      ],
-                    ));
+                        ));
                   },
                 );
               },
@@ -1112,11 +1217,14 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
         children: [
           Icon(icon, color: context.parentTheme.primary, size: 20),
           const SizedBox(width: 12),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          // Long lines wrap instead of running off a phone screen.
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -1153,6 +1261,47 @@ class _ChildManagementScreenState extends ConsumerState<ChildManagementScreen> {
                 ),
               ),
       ),
+    );
+  }
+}
+
+/// Small round mark on a picked tile in the add-child form: a tick for the
+/// avatar, or the picture's place (1, 2, 3) in the picture password.
+class _TileBadge extends StatelessWidget {
+  const _TileBadge({this.order});
+
+  final int? order;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.parentTheme;
+    return Container(
+      width: 20,
+      height: 20,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: theme.primary,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Theme.of(context).colorScheme.surface,
+          width: 2,
+        ),
+      ),
+      child: order == null
+          ? Icon(
+              Icons.check_rounded,
+              size: 12,
+              color: Theme.of(context).colorScheme.onPrimary,
+            )
+          : Text(
+              '$order',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1,
+                fontWeight: FontWeight.w800,
+                color: Theme.of(context).colorScheme.onPrimary,
+              ),
+            ),
     );
   }
 }

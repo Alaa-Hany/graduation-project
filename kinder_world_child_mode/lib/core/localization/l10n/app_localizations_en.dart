@@ -577,6 +577,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectPicturePassword => 'Select Your Picture Password';
+  @override
+  String picturePasswordTile(int number) => 'Picture $number';
+  @override
+  String picturePasswordTilePicked(int number, int order) =>
+      'Picture $number, number $order of 3';
 
   @override
   String get confirmPicturePassword => 'Confirm Your Picture Password';
