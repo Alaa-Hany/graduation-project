@@ -236,6 +236,27 @@ commit, then show in the browser.
   - Decided by the owner (2026-11-16): child-facing Arabic uses the
     masculine form. The puzzle and arcade game texts were switched from the
     feminine; new child screens follow the same rule.
+- Child profile (`/child/profile`, `ChildProfileOverviewScreen`), 2026-11-16:
+  - `ChildSkyPage` + `ChildPageHeader` instead of the plain AppBar page; all
+    cards are sticker cards and follow light/dark.
+  - Avatar in a violet ring with the level pill under it (centred, so it is
+    right in Arabic); "customize" is a `StickerButton`.
+  - Level card like the achievements page: XP inside the level, bar, and
+    "N XP to level M" in Arabic (the old bar said "XP to next level" in
+    English). The XP tile shows total XP, the same number as achievements
+    (it showed XP inside the level before).
+  - Three numbers in one row on a phone (they wrapped 2 + 1). Goal counts
+    are laid out left to right so "6 / 10" is not flipped in Arabic.
+  - The interests card is left out when there are none (it said "no recent
+    activities"). Achievements, store, levels and settings are four big
+    coloured tiles, two per row on a phone and four on wide screens; the
+    way each one opens is unchanged (`context.push` / `Navigator.push`).
+  - No child: mascot and a login `StickerButton` on the sky page.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/child_profile_design_test.dart`.
+  - `ChildProfileScreen` (`child_profile_screen.dart`) is not routed
+    anywhere; only its `part` files (levels, settings, avatar picker) are
+    used. Left as is.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
