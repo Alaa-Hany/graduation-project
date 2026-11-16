@@ -1377,6 +1377,7 @@ abstract class AppLocalizations {
   String get yesterdayLabel;
   String daysAgoCount(int count);
   String minutesShort(int minutes);
+  String lessonNeedsFirst(String lesson);
   String get historySharingStars;
   String get historyKindWords;
   String get historyHelpingHands;

@@ -275,6 +275,21 @@ commit, then show in the browser.
   next key (focus is already on the first card). The owner checked with a
   real keyboard (2026-11-16): the ring shows on السلوكي straight away, so
   this is the pane's synthetic keys, not the app.
+- Subject path page (`/child/learn/subject/:subject`, `SubjectScreen`),
+  2026-11-16: `ChildSkyPage` + `ChildPageHeader` instead of the AppBar;
+  subject banner is a coloured sticker card with the path progress
+  ("1 / 3" kept left to right); lesson cards are sticker cards with the
+  keyboard ring; "min" and "XP" come from l10n (`minutesShort`,
+  `gamificationXpReward`); the locked-lesson line says "أكمل درس … أولًا"
+  (new key `lessonNeedsFirst`) instead of "ماذا يحدث بعد ذلك؟: …". Empty
+  list shows the mascot and "لا توجد دروس".
+  - Found while doing it: nothing in the app links to this page (URL
+    only), and `lessonsForSubject()` in `lesson_catalog.dart` always
+    returns an empty list, so the page always shows "no lessons". Lesson
+    cards are styled but cannot be seen until that changes (a logic
+    decision for the owner). The catalog titles are English only.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/subject_screen_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
