@@ -290,6 +290,22 @@ commit, then show in the browser.
     decision for the owner). The catalog titles are English only.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/subject_screen_design_test.dart`.
+- Lesson steps (`/child/learn/lesson/:lessonId`, `LessonFlowScreen`),
+  2026-11-16: sky page; the top bar is a close button, a green progress
+  bar and "1 / 5" (left to right). Each step ends with one big sticker
+  button at the bottom (ابدأ التعلّم! / التالي / متابعة) instead of the small
+  Next / Finish in the top bar. Intro shows minutes, XP and difficulty from
+  l10n ("15 د", "مبتدئ") instead of "15 min" / "beginner". Results use the
+  mascot. Answers are sticker cards.
+  - Fixed while doing it: the bar opened full and then showed 8% on step
+    one (the easing curve was applied twice). It now opens at 1 / 5 and
+    moves one step at a time.
+  - Left as is (logic, for the owner): the quiz is a placeholder (answer B
+    is always picked, taps do nothing); the results card always shows
+    "3/3" and "5 أيام".
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark, all five
+    steps. `test/lesson_flow_design_test.dart`; the smoke test now taps
+    the new bottom buttons.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
