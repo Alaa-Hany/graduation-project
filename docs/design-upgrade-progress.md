@@ -254,9 +254,15 @@ commit, then show in the browser.
   - No child: mascot and a login `StickerButton` on the sky page.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/child_profile_design_test.dart`.
-  - `ChildProfileScreen` (`child_profile_screen.dart`) is not routed
-    anywhere; only its `part` files (levels, settings, avatar picker) are
-    used. Left as is.
+  - The owner approved (2026-11-16) showing total XP in the XP tile and
+    hiding the interests card when it is empty.
+  - **Can be deleted later:** the `ChildProfileScreen` class in
+    `child_profile_screen.dart` is not routed anywhere. Only the file's
+    `part` files (levels, settings, avatar picker) are used, so delete the
+    class and the hero/stats/progress/interests/achievements/levels/
+    equipped-items/action-button widgets in
+    `widgets/child_profile_sections.dart`, keep the library file for its
+    parts. Kept for now on the owner's request.
 - Keyboard on the Learn category cards, 2026-11-16: the focus ring on
   `KwPressable` / `StickerCard` was a thin primary-blue line that was hard to
   see on the pictures. It is now two-tone (dark outside, white inside),
@@ -266,8 +272,9 @@ commit, then show in the browser.
   Checked in the browser pane with focus logging: search → السلوكي →
   التعليمي → المهاري → الترفيهي. Seen only in the pane: right after Tab
   leaves the search field, the screen sometimes does not redraw until the
-  next key (focus is already on the first card). Not checked with a real
-  keyboard; may be the pane's synthetic keys.
+  next key (focus is already on the first card). The owner checked with a
+  real keyboard (2026-11-16): the ring shows on السلوكي straight away, so
+  this is the pane's synthetic keys, not the app.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
