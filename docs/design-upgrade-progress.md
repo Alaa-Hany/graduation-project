@@ -233,8 +233,9 @@ commit, then show in the browser.
     number on locked tiles. Puzzle hub cards use dark ink on yellow/pink, and
     the shuffle board follows the theme.
   - Covered by `test/games_design_test.dart`.
-  - Open: the puzzle games speak to the child in the feminine and the
-    memory game in the masculine. This needs the owner's choice.
+  - Decided by the owner (2026-11-16): child-facing Arabic uses the
+    masculine form. The puzzle and arcade game texts were switched from the
+    feminine; new child screens follow the same rule.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

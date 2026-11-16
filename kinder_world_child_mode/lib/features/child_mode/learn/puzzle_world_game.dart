@@ -822,7 +822,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
         ),
         content: Text(
           _isArabic
-              ? 'لم تكتمل الصورة قبل انتهاء الوقت. جربي تبديل القطع أسرع في المحاولة القادمة.'
+              ? 'لم تكتمل الصورة قبل انتهاء الوقت. جرّب تبديل القطع أسرع في المحاولة القادمة.'
               : 'The picture was not restored before the timer ended. Try swapping the tiles faster next time.',
         ),
         actions: [
@@ -831,7 +831,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
               Navigator.of(dialogContext).pop();
               _startLevel(resetClock: true);
             },
-            child: Text(_isArabic ? 'حاولي مرة أخرى' : 'Try Again'),
+            child: Text(_isArabic ? 'حاول مرة أخرى' : 'Try Again'),
           ),
         ],
       ),
@@ -860,7 +860,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
                   ? 'انتهى الوقت قبل اكتمال الصورة.'
                   : 'Time ran out before the picture was complete.')
               : (_isArabic
-                  ? 'اسحبي قطعة فوق أخرى أو اضغطي قطعتين لتبديل مكانهما حتى تعود الصورة كاملة.'
+                  ? 'اسحب قطعة فوق أخرى أو اضغط قطعتين لتبديل مكانهما حتى تعود الصورة كاملة.'
                   : 'Drag one tile onto another, or tap two tiles, to swap them until the picture is complete.'),
       accent: _selectedLevel.accent,
       trailing: Wrap(
@@ -986,7 +986,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _isArabic ? 'أضيفي صور المستويات' : 'Add Level Images',
+                    _isArabic ? 'أضف صور المستويات' : 'Add Level Images',
                     style: TextStyle(
                       color: _selectedLevel.accent,
                       fontWeight: FontWeight.w800,
@@ -1059,7 +1059,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
                               ? 'يوجد ${_artworkPaths.length} صورة متاحة.'
                               : 'Only ${_artworkPaths.length} images available.')
                           : (_isArabic
-                              ? 'كل مستوى يعرض صورة ثم يبعثرها لتعيدي ترتيبها.'
+                              ? 'كل مستوى يعرض صورة ثم يبعثرها لتعيد ترتيبها.'
                               : 'Each level scrambles an image for you to rebuild.'),
                   style: const TextStyle(fontSize: 14.5, height: 1.45),
                 ),
@@ -1270,7 +1270,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
           const SizedBox(height: 14),
           Text(
             _isArabic
-                ? '1. اسحبي أي قطعة فوق قطعة أخرى لتبديل مكانهما.'
+                ? '1. اسحب أي قطعة فوق قطعة أخرى لتبديل مكانهما.'
                 : '1. Drag any tile onto another tile to swap their positions.',
             style: const TextStyle(height: 1.45),
           ),
@@ -1284,7 +1284,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
           const SizedBox(height: 8),
           Text(
             _isArabic
-                ? '3. افحصي معاينة الصورة وحاولي إعادة كل جزء إلى مكانه الصحيح قبل انتهاء الوقت.'
+                ? '3. انظر إلى معاينة الصورة وحاول إعادة كل جزء إلى مكانه الصحيح قبل انتهاء الوقت.'
                 : '3. Use the preview image to guide you and restore every tile before the timer ends.',
             style: const TextStyle(height: 1.45),
           ),
@@ -1322,7 +1322,7 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
           const SizedBox(height: 8),
           Text(
             _isArabic
-                ? 'أضيفي صور المستويات داخل assets/images/puzzle_shuffle/ ثم نفذي Hot Restart.'
+                ? 'أضف صور المستويات داخل assets/images/puzzle_shuffle/ ثم نفّذ Hot Restart.'
                 : 'Add your level images inside assets/images/puzzle_shuffle/ and run a hot restart.',
             textAlign: TextAlign.center,
             style: const TextStyle(height: 1.5),

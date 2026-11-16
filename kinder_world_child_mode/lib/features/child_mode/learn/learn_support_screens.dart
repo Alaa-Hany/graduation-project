@@ -2133,7 +2133,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
           const SizedBox(height: 6),
           Text(
             _isArabic
-                ? 'اسحبي القطعة إلى مكانها الصحيح. ستلتصق فقط عند التطابق الصحيح.'
+                ? 'اسحب القطعة إلى مكانها الصحيح. ستلتصق فقط عند التطابق الصحيح.'
                 : 'Drag a piece to its matching spot. It will snap only when the position is correct.',
             style: const TextStyle(fontSize: 13.5, height: 1.4),
           ),
@@ -2216,7 +2216,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
           Expanded(
             child: Text(
               _isArabic
-                  ? 'اسحبي كل قطعة من الأسفل نحو مكانها داخل اللوحة. عندما تقترب من المكان الصحيح وتفلتينها فوقه ستثبت فورًا وتلتصق مع باقي الصورة.'
+                  ? 'اسحب كل قطعة من الأسفل نحو مكانها داخل اللوحة. عندما تقترب من المكان الصحيح وتفلتها فوقه ستثبت فورًا وتلتصق مع باقي الصورة.'
                   : 'Drag each piece from the tray onto the board. When you drop it onto the correct spot, it snaps in and joins the picture.',
               style: TextStyle(
                   fontSize: 14.5,

@@ -242,10 +242,10 @@ class _FunArcadeGameScreenState extends State<_FunArcadeGameScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(won
             ? (_isArabic ? 'أحسنت!' : 'Well Done!')
-            : (_isArabic ? 'حاولي مرة أخرى' : 'Try Again')),
+            : (_isArabic ? 'حاول مرة أخرى' : 'Try Again')),
         content: Text(won
             ? (_isArabic
-                ? 'أنهيتِ المستوى بنجاح.'
+                ? 'أنهيتَ المستوى بنجاح.'
                 : 'You cleared the level successfully.')
             : (_isArabic
                 ? 'الجولة انتهت. أعيدي المحاولة.'
@@ -600,12 +600,12 @@ String _titleAr(_ArcadeKind kind) => switch (kind) {
       _ArcadeKind.fishFeeding => 'إطعام السمك'
     };
 String _subtitleAr(_ArcadeKind kind) => switch (kind) {
-      _ArcadeKind.catchStars => 'حركي السلة والتقطي النجوم بسرعة.',
-      _ArcadeKind.whackAnimal => 'اضغطي بسرعة على الحيوان الظاهر.',
-      _ArcadeKind.balloons => 'فرقعي البالونات قبل أن تختفي.',
-      _ArcadeKind.turtleRun => 'اقفزي فوق العوائق حتى النهاية.',
-      _ArcadeKind.funnyPaint => 'ارسمي بحرية وأنهي تحدي الفن.',
-      _ArcadeKind.fishFeeding => 'أطعمي السمكة في الوقت المناسب.'
+      _ArcadeKind.catchStars => 'حرّك السلة والتقط النجوم بسرعة.',
+      _ArcadeKind.whackAnimal => 'اضغط بسرعة على الحيوان الظاهر.',
+      _ArcadeKind.balloons => 'فرقع البالونات قبل أن تختفي.',
+      _ArcadeKind.turtleRun => 'اقفز فوق العوائق حتى النهاية.',
+      _ArcadeKind.funnyPaint => 'ارسم بحرية وأنهِ تحدي الفن.',
+      _ArcadeKind.fishFeeding => 'أطعم السمكة في الوقت المناسب.'
     };
 String _subtitleEn(_ArcadeKind kind) => switch (kind) {
       _ArcadeKind.catchStars => 'Move the basket and catch the stars quickly.',
