@@ -3789,6 +3789,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String minutesShort(int minutes) => '$minutes min';
 
   @override
+  String hoursShort(int hours) => '$hours h';
+
+  @override
   String lessonNeedsFirst(String lesson) => 'Finish "$lesson" first';
 
   @override

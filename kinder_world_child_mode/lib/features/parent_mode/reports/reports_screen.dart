@@ -861,7 +861,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           color: context.infoColor,
         ),
       ParentStatCard(
-        value: _formatMinutes(report.totalScreenTimeMinutes),
+        value: _formatMinutes(l10n, report.totalScreenTimeMinutes),
         label: l10n.screenTime,
         icon: Icons.timer_rounded,
         color: context.rewardColor,
@@ -896,12 +896,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
   Widget _buildProgressCard(BuildContext context, ChildReportData report) {
     final l10n = AppLocalizations.of(context)!;
-    final totalDays = report.dailyPoints.isNotEmpty
-        ? report.dailyPoints.length
-        : report.period.days;
-    final activeDays = report.dailyPoints
-        .where((point) => point.activitiesCompleted > 0)
-        .length;
+    final parent = context.parentTheme;
+    final rate = report.completionRate.clamp(0.0, 1.0);
+    // Activities, active days and lessons are already in the stat cards
+    // above, so this card shows only the completion rate, large, on its bar.
     return ParentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -910,37 +908,27 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             title: l10n.learningProgress,
             subtitle: l10n.completionRateLabel,
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              _MetaPill(
-                icon: Icons.check_circle_rounded,
-                label: '${(report.completionRate * 100).round()}%',
+              Text(
+                '${(rate * 100).round()}%',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: parent.primary,
+                    ),
               ),
-              _MetaPill(
-                icon: Icons.task_alt_rounded,
-                label: '${report.totalActivitiesCompleted} ${l10n.activities}',
-              ),
-              _MetaPill(
-                icon: Icons.event_available_rounded,
-                label: '$activeDays/$totalDays ${l10n.activeDaysLabel}',
-              ),
-              // Only surface lessons when the child actually completed some.
-              if (report.totalLessonsCompleted > 0)
-                _MetaPill(
-                  icon: Icons.menu_book_rounded,
-                  label:
-                      '${report.totalLessonsCompleted} ${l10n.lessonsCompletedLabel}',
+              const SizedBox(width: 14),
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: rate,
+                  minHeight: 12,
+                  color: parent.primary,
+                  backgroundColor: parent.primary.withValuesCompat(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
                 ),
+              ),
             ],
-          ),
-          const SizedBox(height: 16),
-          LinearProgressIndicator(
-            value: report.completionRate.clamp(0.0, 1.0),
-            minHeight: 10,
-            borderRadius: BorderRadius.circular(999),
           ),
         ],
       ),
@@ -1195,7 +1183,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                                 case final type?)
                               type,
                             l10n.reportDurationMinutes(session.durationMinutes),
-                            '${session.score}%',
                           ].join(' \u2022 '),
                           style: TextStyle(
                             fontSize: 12,
@@ -1206,6 +1193,31 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  // The score sits at the end of the row, so a column of
+                  // scores can be read at a glance; green only when good.
+                  Builder(builder: (context) {
+                    final tone =
+                        session.score >= 70 ? parent.success : parent.warning;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tone.withValuesCompat(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${session.score}%',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: tone,
+                        ),
+                      ),
+                    );
+                  }),
                 ],
               ),
             );
@@ -1503,13 +1515,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     }
   }
 
-  String _formatMinutes(int totalMinutes) {
-    if (totalMinutes <= 0) return '0m';
-    if (totalMinutes < 60) return '${totalMinutes}m';
+  /// "45 د", "1 س", "1 س 30 د" in Arabic; "45 min", "1 h 30 min" in English.
+  String _formatMinutes(AppLocalizations l10n, int totalMinutes) {
+    if (totalMinutes < 60) return l10n.minutesShort(math.max(0, totalMinutes));
     final hours = totalMinutes ~/ 60;
     final minutes = totalMinutes % 60;
-    if (minutes == 0) return '${hours}h';
-    return '${hours}h ${minutes}m';
+    if (minutes == 0) return l10n.hoursShort(hours);
+    return '${l10n.hoursShort(hours)} ${l10n.minutesShort(minutes)}';
   }
 
   String _periodLabel(AppLocalizations l10n) {
@@ -1786,11 +1798,9 @@ class _TrendChart extends StatelessWidget {
                                 ),
                               ),
                             Padding(
-                              padding:
-                                  EdgeInsets.symmetric(horizontal: barGap),
+                              padding: EdgeInsets.symmetric(horizontal: barGap),
                               child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 40),
+                                constraints: const BoxConstraints(maxWidth: 40),
                                 child: Container(
                                   width: double.infinity,
                                   height: bar.value == 0
@@ -1872,9 +1882,12 @@ class _MetaPill extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: colors.primary),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w700),
+          // A long label wraps inside the pill on a narrow phone.
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),

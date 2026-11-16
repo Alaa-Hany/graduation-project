@@ -4434,6 +4434,9 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String minutesShort(int minutes) => '$minutes د';
 
   @override
+  String hoursShort(int hours) => '$hours س';
+
+  @override
   String lessonNeedsFirst(String lesson) => 'أكمل درس "$lesson" أولًا';
 
   @override

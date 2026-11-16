@@ -76,8 +76,8 @@ class _FakeReports implements ParentReportService {
     bool forceRefresh = false,
     bool includeAdvancedReports = true,
   }) async {
-    final start = DateTime(2026, 11, 13)
-        .subtract(Duration(days: period.days - 1));
+    final start =
+        DateTime(2026, 11, 13).subtract(Duration(days: period.days - 1));
     return ChildReportLoadResult(
       source: ChildReportSource.liveServer,
       report: ChildReportData(
@@ -177,7 +177,9 @@ void main() {
 
     // Unknown content type is dropped from the line, not "Not available".
     expect(find.textContaining('Not available'), findsNothing);
-    expect(find.text('3 min • 100%'), findsOneWidget);
+    expect(find.text('3 min'), findsOneWidget);
+    // The score has its own chip at the end of the row.
+    expect(find.text('100%'), findsOneWidget);
 
     // Internal topic ids in the server summary read as words.
     expect(find.textContaining('general_help'), findsNothing);
@@ -223,8 +225,25 @@ void main() {
     await tester.pumpWidget(_host(language: 'ar'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('7 نوفمبر'),
-        findsOneWidget);
+    expect(find.textContaining('7 نوفمبر'), findsOneWidget);
     expect(find.textContaining(RegExp('[٠-٩]')), findsNothing);
+  });
+
+  testWidgets('screen time and progress read in the app language',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(language: 'ar'));
+    await tester.pumpAndSettle();
+
+    // 20 minutes is written with the Arabic unit, not "20m".
+    expect(find.text('20 د'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d+[hm]\b')), findsNothing);
+    // The progress card shows the rate once, not the stat-card numbers again.
+    expect(find.text('80%'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

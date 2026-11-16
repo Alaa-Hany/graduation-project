@@ -288,6 +288,9 @@ commit, then show in the browser.
     returns an empty list, so the page always shows "no lessons". Lesson
     cards are styled but cannot be seen until that changes (a logic
     decision for the owner). The catalog titles are English only.
+  - Owner's decision (2026-11-16): keep the page hidden and do not bring
+    back the English demo lessons. It waits for real Arabic lessons
+    before it is linked from the app.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/subject_screen_design_test.dart`.
 - Lesson steps (`/child/learn/lesson/:lessonId`, `LessonFlowScreen`),
@@ -359,6 +362,17 @@ commit, then show in the browser.
     pictures picked on the phone. `test/add_child_form_test.dart`.
   - Seen, for the parent-screens step: the child management page's back
     arrow points left in Arabic.
+- Reports, Arabic and dark pass (2026-11-16): screen time uses the app
+  language ("1 س", "45 د", "1 س 30 د"; new key `hoursShort`) instead of
+  "1h"/"45m". The learning progress card shows only the completion rate,
+  large, beside its bar (activities and active days were repeated from the
+  stat cards). Each recent activity has its score in a chip at the end of
+  the row (green from 70%, amber below). AI Buddy pills wrap a long label
+  instead of overflowing a narrow phone. Data and loading are unchanged.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/reports_screen_design_test.dart`.
+  - Seen, not changed: the AI Buddy summary is the server's text (English
+    in the preview data); activity titles come from the content itself.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
