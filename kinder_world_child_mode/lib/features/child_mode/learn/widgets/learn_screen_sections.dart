@@ -303,10 +303,14 @@ class _LearnCategoryCard extends StatelessWidget {
     required this.onTap,
     this.availableCount = 0,
     this.compactTitle = false,
+    this.art,
   });
 
   final String title;
   final String imagePath;
+
+  /// Drawn artwork shown instead of [imagePath] (the game covers).
+  final Widget? art;
   final Color color;
   final int availableCount;
   final VoidCallback onTap;
@@ -340,23 +344,27 @@ class _LearnCategoryCard extends StatelessWidget {
               // The card's own colour shows until the picture is decoded (and
               // if it fails), instead of a black tile.
               ColoredBox(color: Color.lerp(color, Colors.white, 0.55)!),
-              Image.asset(
-                imagePath,
-                fit: BoxFit.cover,
-                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                  if (wasSynchronouslyLoaded || reduceMotionOf(context)) {
-                    return child;
-                  }
-                  return AnimatedOpacity(
-                    opacity: frame == null ? 0 : 1,
-                    duration: const Duration(milliseconds: 250),
-                    child: child,
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) => Center(
-                  child: Icon(Icons.auto_stories, size: 48, color: color),
+              if (art != null)
+                art!
+              else
+                Image.asset(
+                  imagePath,
+                  fit: BoxFit.cover,
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                    if (wasSynchronouslyLoaded || reduceMotionOf(context)) {
+                      return child;
+                    }
+                    return AnimatedOpacity(
+                      opacity: frame == null ? 0 : 1,
+                      duration: const Duration(milliseconds: 250),
+                      child: child,
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) => Center(
+                    child: Icon(Icons.auto_stories, size: 48, color: color),
+                  ),
                 ),
-              ),
               // Only the bottom part darkens, enough for the white title; the
               // rest of the picture keeps its own colours.
               DecoratedBox(

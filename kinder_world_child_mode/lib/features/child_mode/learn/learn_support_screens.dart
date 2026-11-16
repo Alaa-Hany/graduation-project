@@ -921,35 +921,20 @@ class _EntertainmentDetailScreenState
             ChildPageHeader(title: _localizedCategoryTitle(l10n)),
             const SizedBox(height: 16),
             if (isGamesCategory) ...[
-              Container(
-                margin: const EdgeInsets.only(top: 8, bottom: 20),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: _adaptiveCardSurface(context)
-                      .withValuesCompat(alpha: 0.86),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          AppColors.entertaining.withValuesCompat(alpha: 0.1),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
+              StickerCard(
+                padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
                     Container(
-                      width: 52,
-                      height: 52,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.entertaining
-                            .withValuesCompat(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(16),
+                        color: _thumbTint(context, AppColors.entertaining),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
-                      child: const Icon(
-                        Icons.games_rounded,
-                        color: AppColors.entertaining,
+                      child: Icon(
+                        Icons.sports_esports_rounded,
+                        color: _accentOnCard(context, AppColors.entertaining),
                         size: 28,
                       ),
                     ),
@@ -957,16 +942,20 @@ class _EntertainmentDetailScreenState
                     Expanded(
                       child: Text(
                         _gameBannerMessage(context),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
+                          height: 1.4,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.entertaining,
+                          color: ChildPalette.text(
+                            Theme.of(context).brightness,
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 20),
             ],
             Expanded(
               child: FutureBuilder<List<PublicContentItem>>(
@@ -1136,6 +1125,12 @@ class _EntertainmentDetailScreenState
       imagePath: imagePath,
       color: AppColors.entertaining,
       compactTitle: true,
+      // Each game gets its own drawn cover instead of sharing one photo.
+      art: switch (rawTitle) {
+        'Puzzle Game' => const _GameCoverArt(kind: _GameCoverKind.puzzle),
+        'Memory Match' => const _GameCoverArt(kind: _GameCoverKind.memory),
+        _ => null,
+      },
       onTap: () => _openEntertainmentItem(context, rawTitle),
     );
   }
@@ -1233,25 +1228,11 @@ class _EntertainmentDetailScreenState
   String _gameBannerMessage(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return isArabic
-        ? 'في هذا القسم ستجدين Puzzle World ولعبة Memory Match مع مجموعة ألعاب ممتعة ومتدرجة.'
-        : 'This section now includes Puzzle World and the new premium Memory Match game.';
+        ? 'العب البازل ولعبة الذاكرة، ومستوياتهما تكبر معك خطوة بخطوة.'
+        : 'Play puzzles and memory match, with levels that grow with you.';
   }
 
   String _comingSoonMessage(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return isArabic
-        ? 'هذا المحتوى سيتوفر قريباً.'
-        : 'This content is coming soon.';
-  }
-
-  String _gameBannerText(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return isArabic
-        ? 'في هذا القسم ستجدين Puzzle World ولعبة Memory Match الجديدة بتصميم أسود وذهبي ومستويات متدرجة.'
-        : 'This section now includes Puzzle World and the new premium Memory Match game.';
-  }
-
-  String _comingSoonText(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return isArabic
         ? 'هذا المحتوى سيتوفر قريباً.'
@@ -1787,7 +1768,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
               child: _PuzzleStatCard(
                 icon: Icons.grid_view_rounded,
                 label: l10n.statGrid,
-                value: 'x',
+                value: '${_boardSize}x$_boardSize',
                 accent: _selectedLevel.accent,
               ),
             ),
@@ -1796,7 +1777,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
               child: _PuzzleStatCard(
                 icon: Icons.workspace_premium_rounded,
                 label: l10n.statScore,
-                value: '',
+                value: '$_scorePoints',
                 accent: Colors.amber.shade700,
               ),
             ),
@@ -1820,7 +1801,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
               child: _PuzzleStatCard(
                 icon: Icons.ads_click_rounded,
                 label: l10n.statPlaced,
-                value: '/',
+                value: '${_placedPieces.length}/$_pieceCount',
                 accent: _selectedLevel.accent,
               ),
             ),
@@ -1829,7 +1810,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
               child: _PuzzleStatCard(
                 icon: Icons.touch_app_rounded,
                 label: l10n.statMoves,
-                value: '',
+                value: '$_moveCount',
                 accent: const Color(0xFF7E57C2),
               ),
             ),
@@ -2252,7 +2233,7 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
     final levelNumber = _levels.indexOf(level) + 1;
     return _isArabic
         ? 'المستوى $levelNumber - ${level.size}x${level.size}'
-        : 'Level $levelNumber ? ${level.size}x${level.size}';
+        : 'Level $levelNumber - ${level.size}x${level.size}';
   }
 
   String _formatTime(int totalSeconds) {
@@ -2277,40 +2258,51 @@ class _PuzzleStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        color: _adaptiveCardSurface(context),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValuesCompat(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: accent, size: 20),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: accent,
+    final brightness = Theme.of(context).brightness;
+    // The number is the thing a child reads, so it uses the page's text
+    // colour; the accent only tints the icon (orange or gold numbers were
+    // hard to read on white, and the grey label vanished in dark mode).
+    return Semantics(
+      container: true,
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: StickerCard(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        radius: AppRadius.lg,
+        edgeHeight: 4,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: _accentOnCard(context, accent), size: 20),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: AppFonts.childHeading(
+                  TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: ChildPalette.text(brightness),
+                    height: 1.2,
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.black.withValuesCompat(alpha: 0.65),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: ChildPalette.textSoft(brightness),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -3587,61 +3579,56 @@ class _LevelGridLauncher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final brightness = Theme.of(context).brightness;
+    final ink = _accentOnCard(context, accent);
+    // A sticker card on the page's own surface: the old fade to plain white
+    // turned into a glaring white block in dark mode.
+    return StickerCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              accent.withValuesCompat(alpha: 0.20),
-              Colors.white,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+      semanticLabel: '$title, $subtitle',
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: _thumbTint(context, accent),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Icon(icon, color: ink, size: 28),
           ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: accent.withValuesCompat(alpha: 0.16)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: _adaptiveCardSurface(context),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: accent, size: 28),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: accent,
-                    ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: ink,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ChildPalette.text(brightness),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Icon(Icons.grid_view_rounded, color: accent),
-          ],
-        ),
+          ),
+          // Mirrors itself in Arabic (matchTextDirection).
+          Icon(
+            Icons.chevron_right_rounded,
+            color: ChildPalette.textSoft(brightness),
+          ),
+        ],
       ),
     );
   }
@@ -3686,7 +3673,10 @@ class _PuzzleLevelGridScreen extends StatelessWidget {
           stars: stars,
           isCurrent: selected,
           isCompleted: stars > 0,
-          detail: '${level.size}x${level.size} ? ${level.timeLimitSeconds}s',
+          // The grid size is isolated left-to-right so "3x3" does not get
+          // shuffled with the seconds in Arabic.
+          detail: '${_ltr('${level.size}x${level.size}')} · '
+              '${_secondsLabel(context, level.timeLimitSeconds)}',
           onTap: () => Navigator.of(context).pop(level),
         );
       },
@@ -3733,12 +3723,40 @@ class _MemoryLevelGridScreen extends StatelessWidget {
           stars: stars,
           isCurrent: selected,
           isCompleted: stars > 0,
-          detail: '${level.pairCount} pairs ? ${level.timeLimitSeconds}s',
+          detail: '${_pairsLabel(context, level.pairCount)} · '
+              '${_secondsLabel(context, level.timeLimitSeconds)}',
           onTap: () => Navigator.of(context).pop(level),
         );
       },
     );
   }
+}
+
+/// "80 seconds" / "80 ثانية" for the level tiles.
+String _secondsLabel(BuildContext context, int seconds) {
+  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  return isArabic ? '$seconds ثانية' : '${seconds}s';
+}
+
+/// "6 pairs" / "6 أزواج" (Arabic counts 3-10 take the plural, 11+ the
+/// singular accusative).
+String _pairsLabel(BuildContext context, int pairs) {
+  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  if (!isArabic) return '$pairs pairs';
+  return pairs <= 10 ? '$pairs أزواج' : '$pairs زوجًا';
+}
+
+/// Wraps [text] in a left-to-right isolate (U+2066 .. U+2069) so a value
+/// like "3x3" keeps its order inside an Arabic sentence.
+String _ltr(String text) =>
+    '${String.fromCharCode(0x2066)}$text${String.fromCharCode(0x2069)}';
+
+/// Ink or white, whichever reads better on [fill].
+Color _inkOn(Color fill) {
+  final l = fill.computeLuminance();
+  final whiteContrast = 1.05 / (l + 0.05);
+  final inkContrast = (l + 0.05) / (ChildPalette.ink.computeLuminance() + 0.05);
+  return inkContrast >= whiteContrast ? ChildPalette.ink : Colors.white;
 }
 
 class _LevelGridShell<T> extends StatelessWidget {
@@ -3756,52 +3774,55 @@ class _LevelGridShell<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return ChildSkyPage(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ChildPageHeader(title: title),
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      accent.withValuesCompat(alpha: 0.18),
-                      Colors.white,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ChildPageHeader(title: title),
+            const SizedBox(height: 16),
+            StickerCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(Icons.flag_rounded,
+                      color: _accentOnCard(context, accent)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      isArabic
+                          ? 'كل مستوى تُكمله يفتح المستوى التالي.'
+                          : 'Finish a level to open the next one.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: ChildPalette.text(brightness),
+                      ),
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Text(
-                  'Choose a level and keep climbing.',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                ],
               ),
-              const SizedBox(height: 18),
-              Expanded(
-                child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 0.92,
-                  ),
-                  itemCount: itemCount,
-                  itemBuilder: itemBuilder,
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.only(bottom: 24),
+                // Fixed tile height: the number, stars, status and details
+                // always fit, on a phone and on a wide screen.
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 170,
+                  mainAxisExtent: 132,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
                 ),
+                itemCount: itemCount,
+                itemBuilder: itemBuilder,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -3835,106 +3856,105 @@ class _LevelGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final brightness = Theme.of(context).brightness;
+    final dark = brightness == Brightness.dark;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final card = ChildPalette.card(brightness);
+    final face = locked
+        ? Color.lerp(card, ChildPalette.cardEdge(brightness), dark ? 0.4 : 0.3)!
+        : selected
+            ? Color.lerp(card, accent, dark ? 0.26 : 0.16)!
+            : card;
+    final edge = selected
+        ? Color.lerp(accent, Colors.black, 0.25)!
+        : ChildPalette.cardEdge(brightness);
+    final status = isCurrent
+        ? (isArabic ? 'الحالي' : 'Current')
+        : isCompleted
+            ? (isArabic ? 'مكتمل' : 'Done')
+            : locked
+                ? (isArabic ? 'مقفل' : 'Locked')
+                : null;
+    final statusColor = isCurrent
+        ? accent
+        : isCompleted
+            ? ChildPalette.leaf.edge
+            : ChildPalette.textSoft(brightness);
+
+    final semanticLabel =
+        [label, detail, if (status != null) status].join(', ');
+    final circle = locked ? ChildPalette.cardEdge(brightness) : accent;
+    final tile = StickerCard(
       onTap: locked ? null : onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: locked
-                ? [Colors.grey.shade200, Colors.grey.shade100]
-                : selected
-                    ? [accent.withValuesCompat(alpha: 0.28), Colors.white]
-                    : [Colors.white, accent.withValuesCompat(alpha: 0.10)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: locked
-                ? Colors.grey.shade400
-                : (selected ? accent : accent.withValuesCompat(alpha: 0.20)),
-            width: selected ? 2.4 : 1.4,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValuesCompat(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: locked ? Colors.grey : accent,
-                      child: locked
-                          ? const Icon(Icons.lock_rounded,
-                              color: Colors.white, size: 18)
-                          : Text(
-                              '$number',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
+      color: face,
+      edgeColor: edge,
+      radius: 20,
+      edgeHeight: 4,
+      padding: const EdgeInsets.all(12),
+      semanticLabel: semanticLabel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              // The number stays visible on locked tiles too, so a child
+              // can tell level 7 from level 8.
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration:
+                    BoxDecoration(shape: BoxShape.circle, color: circle),
+                child: Text(
+                  '$number',
+                  style: AppFonts.childHeading(
+                    TextStyle(
+                      color: locked
+                          ? ChildPalette.textSoft(brightness)
+                          : _inkOn(accent),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
                     ),
-                    const Spacer(),
-                    _MiniStars(stars: stars),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                if (isCurrent)
-                  _LevelBadge(label: 'Current', color: accent)
-                else if (isCompleted)
-                  _LevelBadge(label: 'Completed', color: Colors.green)
-                else if (locked)
-                  _LevelBadge(label: 'Locked', color: Colors.grey),
-                const Spacer(),
-                Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: locked ? Colors.grey.shade700 : accent,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  detail,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.3,
-                    color: locked
-                        ? Colors.grey.shade600
-                        : _adaptiveTextPrimary(context),
-                  ),
-                ),
-              ],
-            ),
-            if (locked)
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValuesCompat(alpha: 0.32),
-                    borderRadius: BorderRadius.circular(22),
                   ),
                 ),
               ),
+              const Spacer(),
+              if (locked)
+                Icon(Icons.lock_rounded,
+                    color: ChildPalette.textSoft(brightness), size: 20)
+              else
+                _MiniStars(stars: stars),
+            ],
+          ),
+          const Spacer(),
+          if (status != null) ...[
+            _LevelBadge(label: status, color: statusColor),
+            const SizedBox(height: 6),
           ],
-        ),
+          Text(
+            detail,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: locked
+                  ? ChildPalette.textSoft(brightness)
+                  : ChildPalette.text(brightness),
+            ),
+          ),
+        ],
       ),
+    );
+    if (!locked) return tile;
+    // A card without onTap carries no semantics of its own; a locked level
+    // still needs its name and a disabled state for screen readers.
+    return Semantics(
+      button: true,
+      enabled: false,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: tile,
     );
   }
 }
@@ -3948,16 +3968,16 @@ class _LevelBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValuesCompat(alpha: 0.14),
+        color: _thumbTint(context, color),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
-          fontSize: 11.5,
+          color: _accentOnCard(context, color),
+          fontSize: 12,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -3972,13 +3992,15 @@ class _MiniStars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final empty = ChildPalette.textSoft(Theme.of(context).brightness)
+        .withValuesCompat(alpha: 0.5);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: List.generate(3, (index) {
         return Icon(
           index < stars ? Icons.star_rounded : Icons.star_border_rounded,
           size: 16,
-          color: index < stars ? Colors.amber : Colors.grey.shade400,
+          color: index < stars ? ChildPalette.sun.fill : empty,
         );
       }),
     );
@@ -7041,4 +7063,196 @@ class _CmsQuizScreenState extends ConsumerState<CmsQuizScreen> {
       ),
     );
   }
+}
+
+enum _GameCoverKind { puzzle, memory }
+
+/// Drawn cover for a game card on the Games page, so the puzzle and the
+/// memory game no longer share one photo. Pure painting, no extra assets.
+class _GameCoverArt extends StatelessWidget {
+  const _GameCoverArt({required this.kind});
+
+  final _GameCoverKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: kind == _GameCoverKind.puzzle
+          ? const _PuzzleCoverPainter()
+          : const _MemoryCoverPainter(),
+    );
+  }
+}
+
+/// Four interlocking jigsaw pieces on a sunny background; the last piece is
+/// lifted out of place, about to be dropped in.
+class _PuzzleCoverPainter extends CustomPainter {
+  const _PuzzleCoverPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bg = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFFEDB8), Color(0xFFFFC93C)],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, bg);
+
+    final s = math.min(size.width, size.height) * 0.27;
+    final origin = Offset(size.width / 2 - s, size.height * 0.40 - s);
+    // [top, right, bottom, left]: 1 = knob out, -1 = hole, 0 = flat.
+    final pieces = <(int, int, List<int>, ChildAccent)>[
+      (0, 0, [0, 1, 1, 0], ChildPalette.teal),
+      (1, 0, [0, 0, 1, -1], ChildPalette.pink),
+      (0, 1, [-1, 1, 0, 0], ChildPalette.violet),
+      (1, 1, [-1, 0, 0, -1], ChildPalette.leaf),
+    ];
+    for (final (col, row, sides, accent) in pieces) {
+      final lifted = col == 1 && row == 1;
+      final topLeft = origin + Offset(col * s, row * s);
+      canvas.save();
+      if (lifted) {
+        canvas.translate(s * 0.22, s * 0.16);
+        final center = topLeft + Offset(s / 2, s / 2);
+        canvas.translate(center.dx, center.dy);
+        canvas.rotate(0.18);
+        canvas.translate(-center.dx, -center.dy);
+        // Soft shadow under the lifted piece.
+        canvas.drawPath(
+          _jigsawPiece(topLeft + const Offset(3, 6), s, sides),
+          Paint()
+            ..color = const Color(0x33000000)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+        );
+      }
+      final path = _jigsawPiece(topLeft, s, sides);
+      canvas.drawPath(path, Paint()..color = accent.fill);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = accent.edge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(2, s * 0.05)
+          ..strokeJoin = StrokeJoin.round,
+      );
+      canvas.restore();
+    }
+  }
+
+  /// A square piece traced clockwise; each knob bulges out (or in) from the
+  /// middle of its side.
+  static Path _jigsawPiece(Offset o, double s, List<int> sides) {
+    final r = s * 0.17;
+    final path = Path()..moveTo(o.dx, o.dy);
+    final corners = [
+      o,
+      o + Offset(s, 0),
+      o + Offset(s, s),
+      o + Offset(0, s),
+    ];
+    for (var i = 0; i < 4; i++) {
+      final a = corners[i];
+      final b = corners[(i + 1) % 4];
+      final dir = (b - a) / s;
+      final mid = (a + b) / 2;
+      if (sides[i] != 0) {
+        path.lineTo(mid.dx - dir.dx * r, mid.dy - dir.dy * r);
+        path.arcToPoint(
+          Offset(mid.dx + dir.dx * r, mid.dy + dir.dy * r),
+          radius: Radius.circular(r),
+          clockwise: sides[i] > 0,
+          largeArc: true,
+        );
+      }
+      path.lineTo(b.dx, b.dy);
+    }
+    return path..close();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Three memory cards: two face down with a star on the back, and one
+/// turned over in front showing a heart.
+class _MemoryCoverPainter extends CustomPainter {
+  const _MemoryCoverPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bg = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFD9D0FF), Color(0xFF9C86F2)],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, bg);
+
+    final h = math.min(size.width, size.height) * 0.52;
+    final w = h * 0.74;
+    final center = Offset(size.width / 2, size.height * 0.40);
+
+    void card(double dx, double angle, {required bool faceUp}) {
+      canvas.save();
+      canvas.translate(center.dx + dx, center.dy);
+      canvas.rotate(angle);
+      final rect = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: w, height: h),
+        Radius.circular(w * 0.16),
+      );
+      canvas.drawRRect(
+        rect.shift(const Offset(0, 5)),
+        Paint()..color = const Color(0x2E1B2559),
+      );
+      canvas.drawRRect(
+        rect,
+        Paint()..color = faceUp ? Colors.white : ChildPalette.violet.fill,
+      );
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = faceUp ? ChildPalette.cardEdgeLight : Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.05,
+      );
+      if (faceUp) {
+        canvas.drawPath(
+            _heart(w * 0.52), Paint()..color = ChildPalette.pink.fill);
+      } else {
+        canvas.drawPath(
+          _star(w * 0.24),
+          Paint()..color = Colors.white.withValuesCompat(alpha: 0.9),
+        );
+      }
+      canvas.restore();
+    }
+
+    card(-w * 0.62, -0.26, faceUp: false);
+    card(w * 0.62, 0.26, faceUp: false);
+    card(0, 0, faceUp: true);
+  }
+
+  static Path _star(double r) {
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final radius = i.isEven ? r : r * 0.45;
+      final angle = -math.pi / 2 + i * math.pi / 5;
+      final p = Offset(math.cos(angle) * radius, math.sin(angle) * radius);
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
+  }
+
+  static Path _heart(double size) {
+    final s = size / 2;
+    return Path()
+      ..moveTo(0, s * 0.9)
+      ..cubicTo(-s * 1.4, -s * 0.1, -s * 0.7, -s * 1.1, 0, -s * 0.45)
+      ..cubicTo(s * 0.7, -s * 1.1, s * 1.4, -s * 0.1, 0, s * 0.9)
+      ..close();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -2,9 +2,6 @@
 
 part of 'learn_screen.dart';
 
-const String kMemoryMatchCardBackAsset =
-    'assets/images/memory_match/card_back.png';
-
 class PremiumMemoryMatchGameScreen extends ConsumerStatefulWidget {
   const PremiumMemoryMatchGameScreen({super.key});
 
@@ -18,11 +15,11 @@ class _PremiumMemoryMatchGameScreenState
     with _GameVisibilityGuard {
   static final List<_MemoryLevel> _levels = List.generate(50, (index) {
     const accents = [
-      Color(0xFFFFD76A),
-      Color(0xFFF8C64B),
-      Color(0xFFE7B53D),
-      Color(0xFFFFE08A),
-      Color(0xFFD9A441),
+      Color(0xFF19B8C9), // ChildPalette.teal
+      Color(0xFFFF7DB4), // ChildPalette.pink
+      Color(0xFFFFC93C), // ChildPalette.sun
+      Color(0xFF4FD08A), // ChildPalette.leaf
+      Color(0xFF6B4CE6), // ChildPalette.violet
     ];
     final number = index + 1;
     final pairCount = 3 + (index ~/ 5);
@@ -338,9 +335,7 @@ class _PremiumMemoryMatchGameScreenState
     final picked = await Navigator.of(context).push<_MemoryLevel>(
       MaterialPageRoute(
         builder: (context) => _MemoryLevelGridScreen(
-          title: _isArabic
-              ? 'مستويات الذاكرة'
-              : 'Memory Levels',
+          title: _isArabic ? 'مستويات الذاكرة' : 'Memory Levels',
           accent: _selectedLevel.accent,
           levels: _levels,
           selectedLevel: _selectedLevel,
@@ -484,13 +479,13 @@ class _PremiumMemoryMatchGameScreenState
       );
       // Award coins for this level (once per level via activityId dedup)
       await ref.read(gamificationStateProvider.notifier).recordActivity(
-        childId: childProfile.id,
-        type: ActivityType.play,
-        category: 'entertaining',
-        score: stars == 3 ? 100 : (stars == 2 ? 88 : 76),
-        awardXp: false, // XP already added via recordActivityCompletion
-        activityId: 'game_memory_${_selectedLevel.id}',
-      );
+            childId: childProfile.id,
+            type: ActivityType.play,
+            category: 'entertaining',
+            score: stars == 3 ? 100 : (stars == 2 ? 88 : 76),
+            awardXp: false, // XP already added via recordActivityCompletion
+            activityId: 'game_memory_${_selectedLevel.id}',
+          );
     } finally {
       _isRecordingCompletion = false;
     }
@@ -500,37 +495,31 @@ class _PremiumMemoryMatchGameScreenState
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF17110A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
+        ),
         title: Row(
           children: [
-            const Icon(Icons.timer_off_rounded, color: Color(0xFFFFD76A)),
+            Icon(Icons.timer_off_rounded,
+                color: _accentOnCard(dialogContext, ChildPalette.pink.edge)),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                _isArabic
-                    ? 'انتهى الوقت'
-                    : 'Time Is Up',
-                style: const TextStyle(color: Colors.white),
-              ),
+              child: Text(_isArabic ? 'انتهى الوقت' : 'Time Is Up'),
             ),
           ],
         ),
         content: Text(
           _isArabic
-              ? 'انتهى الوقت قبل العثور على كل الأزواج. جربي مرة أخرى بسرعة وتركيز أعلى.'
-              : 'Time ran out before all pairs were matched. Try again with faster focus.',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.82)),
+              ? 'انتهى الوقت قبل العثور على كل الأزواج. جرّب مرة أخرى!'
+              : 'Time ran out before all pairs were matched. Try again!',
         ),
         actions: [
-          TextButton(
+          FilledButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
               _resetGame();
             },
-            child: Text(_isArabic
-                ? 'إعادة'
-                : 'Retry'),
+            child: Text(_isArabic ? 'إعادة' : 'Retry'),
           ),
         ],
       ),
@@ -538,70 +527,36 @@ class _PremiumMemoryMatchGameScreenState
   }
 
   Widget _buildLoadingPanel() {
-    return Container(
-      width: double.infinity,
+    return StickerCard(
       padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141414),
-        borderRadius: BorderRadius.circular(28),
-        border:
-            Border.all(color: _selectedLevel.accent.withValues(alpha: 0.28)),
-      ),
-      child: Column(
-        children: [
-          CircularProgressIndicator(color: _selectedLevel.accent),
-          const SizedBox(height: 14),
-          Text(
-            _isArabic
-                ? 'جار تحميل صور المستوى...'
-                : 'Loading level images...',
-            style: TextStyle(
-              color: _selectedLevel.accent,
-              fontWeight: FontWeight.w800,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: ChildPalette.violet.fill),
+            const SizedBox(height: 14),
+            Text(
+              _isArabic
+                  ? 'جار تحميل صور المستوى...'
+                  : 'Loading level images...',
+              style: TextStyle(
+                color: ChildPalette.text(Theme.of(context).brightness),
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildMemoryEmptyState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141414),
-        borderRadius: BorderRadius.circular(28),
-        border:
-            Border.all(color: _selectedLevel.accent.withValues(alpha: 0.28)),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.image_search_rounded,
-              size: 42, color: _selectedLevel.accent),
-          const SizedBox(height: 12),
-          Text(
-            _isArabic
-                ? 'أضيفي صور اللعبة'
-                : 'Add game images',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              color: _selectedLevel.accent,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _isArabic
-                ? 'أضيفي على الأقل ${_selectedLevel.pairCount} صور مختلفة داخل $_memoryCardsFolder، ثم اعملي إعادة تشغيل كاملة. اللعبة ستختار صورًا عشوائية من نفس الفولدر لكل مستوى.'
-                : 'Add at least ${_selectedLevel.pairCount} different images inside $_memoryCardsFolder, then do a full restart. The game will choose random images from the shared folder for each level.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.82),
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
+    // Only reachable when the card images are missing from the build: a
+    // calm message for the child instead of developer instructions.
+    return _LearnEmptyState(
+      message: _isArabic
+          ? 'صور اللعبة غير متاحة الآن. جرّب لاحقًا!'
+          : 'The game pictures are not available right now. Try again later!',
     );
   }
 
@@ -616,19 +571,15 @@ class _PremiumMemoryMatchGameScreenState
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF17110A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
+        ),
         title: Row(
           children: [
-            Icon(Icons.emoji_events_rounded, color: _selectedLevel.accent),
+            Icon(Icons.emoji_events_rounded, color: ChildPalette.sun.edge),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                _isArabic
-                    ? 'أحسنتِ!'
-                    : 'Well Done!',
-                style: const TextStyle(color: Colors.white),
-              ),
+              child: Text(_isArabic ? 'أحسنت!' : 'Well Done!'),
             ),
           ],
         ),
@@ -638,9 +589,8 @@ class _PremiumMemoryMatchGameScreenState
           children: [
             Text(
               _isArabic
-                  ? 'تم العثور على كل الأزواج في ${_formatTime(_secondsElapsed)} وبعدد $_moves محاولة.'
+                  ? 'وجدت كل الأزواج في ${_formatTime(_secondsElapsed)} وبعدد $_moves محاولة.'
                   : 'All pairs were matched in ${_formatTime(_secondsElapsed)} using $_moves tries.',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.82)),
             ),
             const SizedBox(height: 14),
             _StarRow(stars: stars, accent: _selectedLevel.accent),
@@ -649,8 +599,7 @@ class _PremiumMemoryMatchGameScreenState
               _isArabic
                   ? 'النتيجة: $_scorePoints نقطة'
                   : 'Score: $_scorePoints points',
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -660,21 +609,15 @@ class _PremiumMemoryMatchGameScreenState
               Navigator.of(dialogContext).pop();
               _resetGame();
             },
-            child: Text(_isArabic
-                ? 'إعادة المستوى'
-                : 'Replay'),
+            child: Text(_isArabic ? 'إعادة المستوى' : 'Replay'),
           ),
           if (_selectedLevel != _levels.last)
             FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: _selectedLevel.accent),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
                 _changeLevel(_levels[_levels.indexOf(_selectedLevel) + 1]);
               },
-              child: Text(_isArabic
-                  ? 'المستوى التالي'
-                  : 'Next Level'),
+              child: Text(_isArabic ? 'المستوى التالي' : 'Next Level'),
             ),
         ],
       ),
@@ -685,380 +628,199 @@ class _PremiumMemoryMatchGameScreenState
   Widget build(BuildContext context) {
     updateGameVisibility(context);
     final cardCount = _selectedLevel.pairCount * 2;
-    final crossAxisCount = cardCount <= 8 ? 4 : (cardCount <= 16 ? 4 : 5);
+    // Six cards sit in two full rows of three instead of 4 + 2.
+    final crossAxisCount = cardCount <= 6 ? 3 : (cardCount <= 16 ? 4 : 5);
+    final accent = _selectedLevel.accent;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF050505),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          _isArabic
-              ? 'لعبة الذاكرة'
-              : 'Memory Match',
-          style: TextStyle(
-              color: _selectedLevel.accent, fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          TextButton.icon(
-            onPressed: _canPlayCurrentLevel ? _resetGame : null,
-            icon: Icon(Icons.refresh_rounded, color: _selectedLevel.accent),
-            label: Text(
-              _isArabic
-                  ? 'إعادة'
-                  : 'Reset',
-              style: TextStyle(color: _selectedLevel.accent),
-            ),
-          ),
-        ],
+    // Same frame as the puzzle games: the sky page, the round back button,
+    // and one short line saying what to do.
+    return _GameScaffold(
+      title: _isArabic ? 'لعبة الذاكرة' : 'Memory Match',
+      subtitle: _isArabic
+          ? 'اقلب بطاقتين في كل مرة وابحث عن الصورتين المتشابهتين قبل انتهاء الوقت.'
+          : 'Flip two cards at a time and find the matching pictures before the time runs out.',
+      accent: accent,
+      trailing: TextButton.icon(
+        onPressed: _canPlayCurrentLevel ? _resetGame : null,
+        icon: const Icon(Icons.refresh_rounded),
+        label: Text(_isArabic ? 'إعادة' : 'Reset'),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeroCard(),
-              const SizedBox(height: 16),
-              _buildLevelLauncher(),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MemoryGoldStatCard(
-                      icon: Icons.favorite_rounded,
-                      label: _isArabic
-                          ? 'الأزواج'
-                          : 'Pairs',
-                      value: '$_matchedPairs/${_selectedLevel.pairCount}',
-                      accent: _selectedLevel.accent,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MemoryGoldStatCard(
-                      icon: Icons.touch_app_rounded,
-                      label: _isArabic
-                          ? 'المحاولات'
-                          : 'Moves',
-                      value: '$_moves',
-                      accent: _selectedLevel.accent,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MemoryGoldStatCard(
-                      icon: Icons.timer_rounded,
-                      label: _isArabic
-                          ? 'الوقت'
-                          : 'Time',
-                      value: _formatTime(_remainingSeconds),
-                      accent: _remainingSeconds <= 12
-                          ? Colors.redAccent
-                          : _selectedLevel.accent,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MemoryGoldStatCard(
-                      icon: Icons.workspace_premium_rounded,
-                      label: _isArabic
-                          ? 'النتيجة'
-                          : 'Score',
-                      value: '$_scorePoints',
-                      accent: const Color(0xFFFFD76A),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MemoryGoldStatCard(
-                      icon: Icons.stars_rounded,
-                      label: _isArabic
-                          ? 'أفضل نجوم'
-                          : 'Best Stars',
-                      value: '$_bestStars/3',
-                      accent: const Color(0xFFFFD76A),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MemoryGoldStatCard(
-                      icon: Icons.lock_open_rounded,
-                      label: _isArabic
-                          ? 'المفتوح'
-                          : 'Open',
-                      value: '${_memoryUnlockedLevelIndex + 1}/50',
-                      accent: _selectedLevel.accent,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              if (_isLoadingAssets)
-                _buildLoadingPanel()
-              else if (_canPlayCurrentLevel)
-                _buildBoard(crossAxisCount)
-              else
-                _buildMemoryEmptyState(),
-              const SizedBox(height: 18),
-              _buildHowToPlayCard(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeroCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF0A0A0A),
-            _selectedLevel.accent.withValues(alpha: 0.12),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border:
-            Border.all(color: _selectedLevel.accent.withValues(alpha: 0.24)),
-        boxShadow: [
-          BoxShadow(
-            color: _selectedLevel.accent.withValues(alpha: 0.12),
-            blurRadius: 22,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  const Color(0xFFFFF4BF),
-                  _selectedLevel.accent,
-                  const Color(0xFF8A5A0E),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: _selectedLevel.accent.withValues(alpha: 0.40),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.auto_awesome_rounded,
-                color: Color(0xFF2A1700), size: 30),
+          _LevelGridLauncher(
+            title: _isArabic ? 'اختيار المستوى' : 'Choose Level',
+            subtitle: _memoryLevelLabel(_selectedLevel),
+            accent: accent,
+            icon: Icons.grid_view_rounded,
+            onTap: _openMemoryLevelPicker,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _isArabic
-                      ? 'ذاكرة ليلية فاخرة'
-                      : 'Premium Night Memory',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: _selectedLevel.accent,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _isArabic
-                      ? 'خلفية سوداء، كروت ذهبية، وكل مستوى له مجموعة صور مختلفة تخصه وحده.'
-                      : 'Black background, glowing gold cards, and a different image set for every level.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.82),
-                    height: 1.45,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 14),
+          _statsRow([
+            _PuzzleStatCard(
+              icon: Icons.favorite_rounded,
+              label: _isArabic ? 'الأزواج' : 'Pairs',
+              value: '$_matchedPairs/${_selectedLevel.pairCount}',
+              accent: ChildPalette.pink.edge,
             ),
-          ),
+            _PuzzleStatCard(
+              icon: Icons.touch_app_rounded,
+              label: _isArabic ? 'المحاولات' : 'Moves',
+              value: '$_moves',
+              accent: ChildPalette.violet.fill,
+            ),
+            _PuzzleStatCard(
+              icon: Icons.timer_rounded,
+              label: _isArabic ? 'الوقت' : 'Time',
+              value: _formatTime(_remainingSeconds),
+              accent: _remainingSeconds <= 12
+                  ? Colors.redAccent
+                  : ChildPalette.teal.edge,
+            ),
+          ]),
+          const SizedBox(height: 12),
+          _statsRow([
+            _PuzzleStatCard(
+              icon: Icons.workspace_premium_rounded,
+              label: _isArabic ? 'النتيجة' : 'Score',
+              value: '$_scorePoints',
+              accent: ChildPalette.sun.edge,
+            ),
+            _PuzzleStatCard(
+              icon: Icons.stars_rounded,
+              label: _isArabic ? 'أفضل نجوم' : 'Best Stars',
+              value: '$_bestStars/3',
+              accent: ChildPalette.sun.edge,
+            ),
+            _PuzzleStatCard(
+              icon: Icons.lock_open_rounded,
+              label: _isArabic ? 'المفتوح' : 'Open',
+              value: '${_memoryUnlockedLevelIndex + 1}/${_levels.length}',
+              accent: ChildPalette.leaf.edge,
+            ),
+          ]),
+          const SizedBox(height: 18),
+          if (_isLoadingAssets)
+            _buildLoadingPanel()
+          else if (_canPlayCurrentLevel)
+            _buildBoard(crossAxisCount)
+          else
+            _buildMemoryEmptyState(),
+          const SizedBox(height: 18),
+          _buildHowToPlayCard(),
         ],
       ),
     );
   }
 
-  Widget _buildLevelLauncher() {
-    return InkWell(
-      onTap: _openMemoryLevelPicker,
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: const Color(0xFF111111),
-          borderRadius: BorderRadius.circular(24),
-          border:
-              Border.all(color: _selectedLevel.accent.withValues(alpha: 0.20)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFFFFF0B1),
-                    _selectedLevel.accent,
-                    const Color(0xFF9B6A16),
-                  ],
-                ),
-              ),
-              child:
-                  const Icon(Icons.grid_view_rounded, color: Color(0xFF2A1700)),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _isArabic
-                        ? 'اختيار المستوى'
-                        : 'Choose Level',
-                    style: TextStyle(
-                      color: _selectedLevel.accent,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _memoryLevelLabel(_selectedLevel),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.84),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: _selectedLevel.accent),
-          ],
-        ),
-      ),
+  Widget _statsRow(List<Widget> children) {
+    return Row(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          Expanded(child: children[i]),
+          if (i < children.length - 1) const SizedBox(width: 12),
+        ],
+      ],
     );
   }
 
   Widget _buildBoard(int crossAxisCount) {
-    return Container(
-      width: double.infinity,
+    return StickerCard(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0D0D0D),
-        borderRadius: BorderRadius.circular(30),
-        border:
-            Border.all(color: _selectedLevel.accent.withValues(alpha: 0.26)),
-        boxShadow: [
-          BoxShadow(
-            color: _selectedLevel.accent.withValues(alpha: 0.14),
-            blurRadius: 22,
-            offset: const Offset(0, 12),
+      child: Center(
+        // Cards stop growing on a wide screen instead of turning into
+        // huge tiles.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: crossAxisCount * 130.0),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: crossAxisCount >= 5 ? 0.82 : 0.86,
+            ),
+            itemCount: _cards.length,
+            itemBuilder: (context, index) {
+              final card = _cards[index];
+              return _PremiumMemoryCardTile(
+                card: card,
+                accent: _selectedLevel.accent,
+                onTap: () => _flipCard(index),
+                // Says whether the card is open or already matched, so the
+                // game can be followed with a screen reader.
+                semanticLabel: _cardSemanticLabel(card, index),
+              );
+            },
           ),
-        ],
-      ),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: crossAxisCount,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: crossAxisCount >= 5 ? 0.82 : 0.86,
         ),
-        itemCount: _cards.length,
-        itemBuilder: (context, index) {
-          final card = _cards[index];
-          return _PremiumMemoryCardTile(
-            card: card,
-            accent: _selectedLevel.accent,
-            onTap: () => _flipCard(index),
-            backImagePath: kMemoryMatchCardBackAsset,
-          );
-        },
       ),
     );
   }
 
   Widget _buildHowToPlayCard() {
-    return Container(
-      width: double.infinity,
+    final brightness = Theme.of(context).brightness;
+    final steps = _isArabic
+        ? const [
+            'اقلب بطاقتين في كل مرة.',
+            'إذا تطابقت الصورتان تبقيان مفتوحتين.',
+            'جد كل الأزواج قبل انتهاء الوقت لتفتح المستوى التالي.',
+          ]
+        : const [
+            'Flip two cards at a time.',
+            'If the two pictures match, they stay open.',
+            'Match every pair before the timer ends to unlock the next level.',
+          ];
+    return StickerCard(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF121212),
-        borderRadius: BorderRadius.circular(24),
-        border:
-            Border.all(color: _selectedLevel.accent.withValues(alpha: 0.18)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(Icons.tips_and_updates_rounded,
-                  color: _selectedLevel.accent),
+                  color: _accentOnCard(context, ChildPalette.sun.edge)),
               const SizedBox(width: 10),
               Text(
-                _isArabic
-                    ? 'كيف نلعب'
-                    : 'How to Play',
-                style: TextStyle(
-                  color: _selectedLevel.accent,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                _isArabic ? 'كيف نلعب' : 'How to Play',
+                style: AppFonts.childHeading(
+                  TextStyle(
+                    color: ChildPalette.text(brightness),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            _isArabic
-                ? '1. افتحي بطاقتين في كل مرة.'
-                : '1. Flip two cards at a time.',
-            style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.84), height: 1.45),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _isArabic
-                ? '2. إذا تطابقت الصورتان فسيبقيان مفتوحتين.'
-                : '2. If the two images match, they stay open.',
-            style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.84), height: 1.45),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _isArabic
-                ? '3. انهي كل الأزواج قبل انتهاء الوقت للانتقال إلى المستوى التالي.'
-                : '3. Match every pair before the timer ends to unlock the next level.',
-            style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.84), height: 1.45),
-          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '${i + 1}. ${steps[i]}',
+                style: TextStyle(
+                  color: ChildPalette.text(brightness),
+                  fontSize: 15,
+                  height: 1.45,
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  String _cardSemanticLabel(_MemoryCardData card, int index) {
+    final n = index + 1;
+    if (card.isMatched) {
+      return _isArabic ? 'بطاقة $n، تمت مطابقتها' : 'Card $n, matched';
+    }
+    if (card.isFaceUp) {
+      return _isArabic ? 'بطاقة $n، مفتوحة' : 'Card $n, open';
+    }
+    return _isArabic ? 'بطاقة $n، مقلوبة' : 'Card $n, face down';
   }
 
   String _memoryLevelLabel(_MemoryLevel level) {
@@ -1075,154 +837,103 @@ class _PremiumMemoryMatchGameScreenState
   }
 }
 
-class _MemoryGoldStatCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color accent;
-
-  const _MemoryGoldStatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.accent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF121212),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: accent.withValues(alpha: 0.20)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: accent, size: 20),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.96),
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.68),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
+/// One memory card. Face down it is a violet sticker with a star; face up
+/// it shows the picture on the page's card colour; a matched pair gets a
+/// green edge.
 class _PremiumMemoryCardTile extends StatelessWidget {
   final _MemoryCardData card;
   final Color accent;
   final VoidCallback onTap;
-  final String? backImagePath;
+  final String semanticLabel;
 
   const _PremiumMemoryCardTile({
     required this.card,
     required this.accent,
     required this.onTap,
-    required this.backImagePath,
+    required this.semanticLabel,
   });
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
     final showFront = card.isFaceUp || card.isMatched;
+    const back = ChildPalette.violet;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0, end: showFront ? 1 : 0),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeInOutCubic,
-        builder: (context, value, child) {
-          final angle = value * math.pi;
-          final isFrontVisible = value >= 0.5;
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.001)
-              ..rotateY(angle),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: card.isMatched
-                      ? const Color(0xFFFFF0B1)
-                      : accent.withValues(alpha: isFrontVisible ? 0.30 : 0.62),
-                  width: 2.1,
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: showFront ? 1 : 0),
+          duration: reduceMotionOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 320),
+          curve: Curves.easeInOutCubic,
+          builder: (context, value, child) {
+            final angle = value * math.pi;
+            final isFrontVisible = value >= 0.5;
+            final edge = card.isMatched
+                ? ChildPalette.leaf.edge
+                : isFrontVisible
+                    ? ChildPalette.cardEdge(brightness)
+                    : back.edge;
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.001)
+                ..rotateY(angle),
+              child: DecoratedBox(
+                // Solid bottom edge, like the other sticker cards.
+                decoration: BoxDecoration(
+                  color: edge,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                gradient: isFrontVisible
-                    ? const LinearGradient(
-                        colors: [Color(0xFF1B1B1B), Color(0xFF101010)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      )
-                    : RadialGradient(
-                        colors: [
-                          const Color(0xFFFFF4BF),
-                          accent,
-                          const Color(0xFF8A5A0E),
-                        ],
-                        radius: 1.1,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isFrontVisible
+                          ? ChildPalette.card(brightness)
+                          : back.fill,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: card.isMatched
+                            ? ChildPalette.leaf.fill
+                            : isFrontVisible
+                                ? ChildPalette.cardEdge(brightness)
+                                : Colors.white.withValuesCompat(alpha: 0.7),
+                        width: card.isMatched ? 3 : 2,
                       ),
-                boxShadow: [
-                  BoxShadow(
-                    color:
-                        accent.withValues(alpha: isFrontVisible ? 0.14 : 0.34),
-                    blurRadius: isFrontVisible ? 14 : 22,
-                    offset: const Offset(0, 8),
+                    ),
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..rotateY(isFrontVisible ? math.pi : 0),
+                      child: isFrontVisible
+                          ? Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: Image.asset(card.token.imagePath,
+                                    fit: BoxFit.cover),
+                              ),
+                            )
+                          : const Center(
+                              child: Icon(
+                                Icons.star_rounded,
+                                color: Colors.white,
+                                size: 34,
+                              ),
+                            ),
+                    ),
                   ),
-                ],
+                ),
               ),
-              child: Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..rotateY(isFrontVisible ? math.pi : 0),
-                child: isFrontVisible
-                    ? Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: Image.asset(card.token.imagePath,
-                              fit: BoxFit.cover),
-                        ),
-                      )
-                    : Center(
-                        child: Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color:
-                                const Color(0xFF2E1B00).withValues(alpha: 0.24),
-                            border: Border.all(
-                                color: const Color(0xFFFFF0B1), width: 1.4),
-                          ),
-                          child: const Icon(
-                            Icons.auto_awesome_rounded,
-                            color: Color(0xFF2A1700),
-                            size: 28,
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

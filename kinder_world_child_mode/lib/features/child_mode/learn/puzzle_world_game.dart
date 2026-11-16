@@ -12,45 +12,34 @@ class PuzzleHubGameScreen extends StatelessWidget {
       _PuzzleHubCardData(
           title: l10n.picturePuzzleTitle,
           subtitle: l10n.picturePuzzleSubtitle,
-          gradientColors: const [Color(0xFFFF9800), Color(0xFFFFCC02)],
+          accent: ChildPalette.sun,
           icon: Icons.image_rounded,
           badge: l10n.puzzleClassicTag,
-          emoji: '🖼️',
           screenBuilder: PuzzleGameScreen.new),
       _PuzzleHubCardData(
           title: l10n.shufflePuzzleTitle,
           subtitle: l10n.shufflePuzzleSubtitle,
-          gradientColors: const [Color(0xFFE91E8C), Color(0xFFFF6B6B)],
+          accent: ChildPalette.pink,
           icon: Icons.shuffle_rounded,
           badge: l10n.puzzleNewTag,
-          emoji: '🔀',
           screenBuilder: ShufflePuzzleScreen.new),
     ];
     return _GameScaffold(
       title: l10n.puzzleWorldTitle,
       subtitle: l10n.puzzleWorldSubtitle,
-      accent: const Color(0xFFFF9800),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _KidsBanner(
-            title: l10n.puzzleTwoPuzzleStyles,
-            subtitle: l10n.puzzleTwoPuzzleStylesSubtitle,
-            tag: l10n.puzzleHDPlayTag,
-          ),
-          const SizedBox(height: 20),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                childAspectRatio: 0.85),
-            itemCount: cards.length,
-            itemBuilder: (context, index) => _PuzzleHubCard(card: cards[index]),
-          ),
-        ],
+      accent: ChildPalette.sun.edge,
+      // Two cards side by side, as tall as the longer text, so long Arabic
+      // subtitles never overflow and both cards stay the same height.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < cards.length; i++) ...[
+              Expanded(child: _PuzzleHubCard(card: cards[i])),
+              if (i < cards.length - 1) const SizedBox(width: 16),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -59,22 +48,22 @@ class PuzzleHubGameScreen extends StatelessWidget {
 class _PuzzleHubCardData {
   final String title;
   final String subtitle;
-  final List<Color> gradientColors;
+  final ChildAccent accent;
   final IconData icon;
   final String badge;
-  final String emoji;
   final Widget Function() screenBuilder;
 
   const _PuzzleHubCardData(
       {required this.title,
       required this.subtitle,
-      required this.gradientColors,
+      required this.accent,
       required this.icon,
       required this.badge,
-      required this.emoji,
       required this.screenBuilder});
 }
 
+/// A coloured sticker card for one puzzle type. Text uses the accent's own
+/// ink colour (white on yellow was unreadable).
 class _PuzzleHubCard extends StatelessWidget {
   final _PuzzleHubCardData card;
 
@@ -82,26 +71,16 @@ class _PuzzleHubCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final ink = card.accent.onFill;
+    return StickerCard(
+      color: card.accent.fill,
+      edgeColor: card.accent.edge,
+      semanticLabel: '${card.title}. ${card.subtitle}',
+      padding: const EdgeInsets.all(16),
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => card.screenBuilder())),
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: card.gradientColors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-                color: card.gradientColors.last.withValuesCompat(alpha: 0.40),
-                blurRadius: 20,
-                offset: const Offset(0, 10))
-          ],
-        ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 170),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -109,38 +88,45 @@ class _PuzzleHubCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(
-                        color: Colors.white.withValuesCompat(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(16)),
-                    child: Center(
-                      child: Text(card.emoji,
-                          style: const TextStyle(fontSize: 28)),
-                    )),
-                const Spacer(),
-                _KidsTag(text: card.badge),
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValuesCompat(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Icon(card.icon, color: ink, size: 28),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.topEnd,
+                    child: _KidsTag(text: card.badge),
+                  ),
+                ),
               ],
             ),
-            const Spacer(),
-            Text(card.title,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    shadows: [
-                      Shadow(
-                          color: Colors.black26,
-                          offset: Offset(0, 2),
-                          blurRadius: 4)
-                    ])),
+            const SizedBox(height: 18),
+            Text(
+              card.title,
+              style: AppFonts.childHeading(
+                TextStyle(
+                  color: ink,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+              ),
+            ),
             const SizedBox(height: 6),
-            Text(card.subtitle,
-                style: TextStyle(
-                    color: Colors.white.withValuesCompat(alpha: 0.90),
-                    fontSize: 12.5,
-                    height: 1.4,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              card.subtitle,
+              style: TextStyle(
+                color: ink,
+                fontSize: 14,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),
@@ -156,16 +142,17 @@ class _KidsTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValuesCompat(alpha: 0.30),
+        color: Colors.white.withValuesCompat(alpha: 0.7),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValuesCompat(alpha: 0.50)),
       ),
       child: Text(
         text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: const TextStyle(
-          color: Colors.white,
+          color: ChildPalette.ink,
           fontWeight: FontWeight.w800,
           fontSize: 12,
         ),
@@ -196,90 +183,6 @@ class _GlassTag extends StatelessWidget {
           fontWeight: FontWeight.w700,
           fontSize: 11.5,
         ),
-      ),
-    );
-  }
-}
-
-class _KidsBanner extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final String tag;
-
-  const _KidsBanner({
-    required this.title,
-    required this.subtitle,
-    required this.tag,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF9800), Color(0xFFFFCC02), Color(0xFFFF6B6B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFF9800).withValuesCompat(alpha: 0.40),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: Colors.white.withValuesCompat(alpha: 0.28),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Center(
-              child: Text('🧩', style: TextStyle(fontSize: 34)),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _KidsTag(text: tag),
-                const SizedBox(height: 10),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    shadows: [
-                      Shadow(
-                          color: Colors.black26,
-                          offset: Offset(0, 2),
-                          blurRadius: 4)
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: Colors.white.withValuesCompat(alpha: 0.92),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -406,13 +309,13 @@ abstract class _PremiumPuzzleState<T extends ConsumerStatefulWidget>
             performanceMetrics: performanceMetrics);
     // Award coins once per level
     await ref.read(gamificationStateProvider.notifier).recordActivity(
-      childId: childProfile.id,
-      type: ActivityType.play,
-      category: 'entertaining',
-      score: score,
-      awardXp: false,
-      activityId: activityId,
-    );
+          childId: childProfile.id,
+          type: ActivityType.play,
+          category: 'entertaining',
+          score: score,
+          awardXp: false,
+          activityId: activityId,
+        );
   }
 }
 
@@ -1172,7 +1075,9 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF12161F),
+        // The page's own card surface: a near-black board looked like a
+        // different app inside the light theme.
+        color: _adaptiveCardSurface(context),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
           color: _selectedLevel.accent.withValuesCompat(alpha: 0.28),
@@ -1193,56 +1098,57 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _boardSize,
-            crossAxisSpacing: 6,
-            mainAxisSpacing: 6,
-          ),
-          itemCount: _pieceCount,
-          itemBuilder: (context, index) {
-            final tileValue = _tiles[index];
-            final selected = _selectedTileIndex == index;
-            return DragTarget<int>(
-              onWillAcceptWithDetails: (details) =>
-                  !_isSolved && !_isLost && details.data != index,
-              onAcceptWithDetails: (details) => _swapTiles(details.data, index),
-              builder: (context, candidateData, rejectedData) {
-                final highlighted = candidateData.isNotEmpty;
-                return LongPressDraggable<int>(
-                  data: index,
-                  maxSimultaneousDrags: _isSolved || _isLost ? 0 : 1,
-                  feedback: SizedBox.square(
-                    dimension: 82,
-                    child: _buildBoardTile(
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: _boardSize,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+            ),
+            itemCount: _pieceCount,
+            itemBuilder: (context, index) {
+              final tileValue = _tiles[index];
+              final selected = _selectedTileIndex == index;
+              return DragTarget<int>(
+                onWillAcceptWithDetails: (details) =>
+                    !_isSolved && !_isLost && details.data != index,
+                onAcceptWithDetails: (details) =>
+                    _swapTiles(details.data, index),
+                builder: (context, candidateData, rejectedData) {
+                  final highlighted = candidateData.isNotEmpty;
+                  return LongPressDraggable<int>(
+                    data: index,
+                    maxSimultaneousDrags: _isSolved || _isLost ? 0 : 1,
+                    feedback: SizedBox.square(
+                      dimension: 82,
+                      child: _buildBoardTile(
+                        index: index,
+                        tileValue: tileValue,
+                        selected: true,
+                        highlighted: true,
+                        dragging: false,
+                      ),
+                    ),
+                    childWhenDragging: _buildBoardTile(
                       index: index,
                       tileValue: tileValue,
-                      selected: true,
-                      highlighted: true,
-                      dragging: false,
+                      selected: false,
+                      highlighted: false,
+                      dragging: true,
                     ),
-                  ),
-                  childWhenDragging: _buildBoardTile(
-                    index: index,
-                    tileValue: tileValue,
-                    selected: false,
-                    highlighted: false,
-                    dragging: true,
-                  ),
-                  child: GestureDetector(
-                    onTap: () => _handleTileTap(index),
-                    child: _buildBoardTile(
-                      index: index,
-                      tileValue: tileValue,
-                      selected: selected,
-                      highlighted: highlighted,
-                      dragging: false,
+                    child: GestureDetector(
+                      onTap: () => _handleTileTap(index),
+                      child: _buildBoardTile(
+                        index: index,
+                        tileValue: tileValue,
+                        selected: selected,
+                        highlighted: highlighted,
+                        dragging: false,
+                      ),
                     ),
-                  ),
-                );
-              },
-            );
-          },
+                  );
+                },
+              );
+            },
           ),
         ),
       ),
@@ -1261,18 +1167,16 @@ class _ShufflePuzzleScreenState extends _PremiumPuzzleState<ShufflePuzzleScreen>
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: dragging
-            ? Colors.white.withValuesCompat(alpha: 0.08)
-            : Colors.white.withValuesCompat(alpha: 0.06),
+        color: _thumbTint(context, _selectedLevel.accent),
         borderRadius: BorderRadius.circular(_boardSize >= 6 ? 14 : 18),
         border: Border.all(
           color: selected
-              ? Colors.white
+              ? ChildPalette.text(Theme.of(context).brightness)
               : highlighted
                   ? _selectedLevel.accent
                   : isCorrect
                       ? _selectedLevel.accent.withValuesCompat(alpha: 0.92)
-                      : Colors.white.withValuesCompat(alpha: 0.12),
+                      : ChildPalette.cardEdge(Theme.of(context).brightness),
           width: selected || highlighted || isCorrect ? 2.2 : 1.1,
         ),
         boxShadow: [

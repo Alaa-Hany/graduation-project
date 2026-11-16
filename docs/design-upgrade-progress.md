@@ -220,6 +220,21 @@ commit, then show in the browser.
   stretching on desktop. Covered by `test/learn_sub_screens_design_test.dart`.
   Left for later: `_accentOnCard` should move into `ChildPalette` once the
   games and profile need it.
+- Games (memory and puzzle), 2026-11-16:
+  - The memory game was a black-and-gold page inside the light app. It now
+    uses the shared game frame (`_GameScaffold` on `ChildSkyPage`) with
+    sticker cards and violet card backs; the game logic is unchanged.
+  - The two games no longer share one photo on the Games page: each has a
+    cover drawn in code (`_GameCoverArt`). The intro text has no English
+    names.
+  - Picture puzzle stats showed "x", "/" and empty values; the grid, score,
+    placed and moves numbers are back.
+  - The level grid is in Arabic, readable in dark mode, and shows the level
+    number on locked tiles. Puzzle hub cards use dark ink on yellow/pink, and
+    the shuffle board follows the theme.
+  - Covered by `test/games_design_test.dart`.
+  - Open: the puzzle games speak to the child in the feminine and the
+    memory game in the masculine. This needs the owner's choice.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
