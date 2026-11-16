@@ -153,18 +153,39 @@ class _KeyboardActivatableState extends State<_KeyboardActivatable> {
           },
         ),
       },
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(widget.radius),
-          border: _focused
-              ? Border.all(
-                  color: Theme.of(context).colorScheme.primary,
-                  width: 3,
-                )
-              : null,
-        ),
-        child: widget.child,
+      // Two-tone ring (dark outside, white inside) so it shows on light and
+      // dark pages and on bright pictures. Drawn inside the card's bounds,
+      // so a grid or list edge cannot clip it. The Stack is always there so
+      // the card keeps its state when focus comes and goes. Passthrough keeps
+      // the parent's constraints, so a card still fills its grid cell.
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          widget.child,
+          if (_focused)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: const ValueKey('kw-focus-ring'),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(widget.radius),
+                    border: Border.all(color: ChildPalette.ink, width: 3),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(
+                          (widget.radius - 3).clamp(0, double.infinity),
+                        ),
+                        border: Border.all(color: Colors.white, width: 2.5),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -257,6 +257,17 @@ commit, then show in the browser.
   - `ChildProfileScreen` (`child_profile_screen.dart`) is not routed
     anywhere; only its `part` files (levels, settings, avatar picker) are
     used. Left as is.
+- Keyboard on the Learn category cards, 2026-11-16: the focus ring on
+  `KwPressable` / `StickerCard` was a thin primary-blue line that was hard to
+  see on the pictures. It is now two-tone (dark outside, white inside),
+  drawn inside the card so a grid edge cannot clip it. Tab order on the
+  Learn page (search field, then the cards in reading order) and Enter /
+  Space were already right; now covered by `test/learn_keyboard_test.dart`.
+  Checked in the browser pane with focus logging: search → السلوكي →
+  التعليمي → المهاري → الترفيهي. Seen only in the pane: right after Tab
+  leaves the search field, the screen sometimes does not redraw until the
+  next key (focus is already on the first card). Not checked with a real
+  keyboard; may be the pane's synthetic keys.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
