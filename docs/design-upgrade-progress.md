@@ -360,8 +360,9 @@ commit, then show in the browser.
   a phone screen. Saving, validation and the request are unchanged.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark, with three
     pictures picked on the phone. `test/add_child_form_test.dart`.
-  - Seen, for the parent-screens step: the child management page's back
-    arrow points left in Arabic.
+  - Corrected 2026-11-16: an earlier note here said the child management
+    back arrow points left in Arabic. Checked again in the screenshots: it
+    points right (the right way for Arabic). No change needed.
 - Reports, Arabic and dark pass (2026-11-16): screen time uses the app
   language ("1 س", "45 د", "1 س 30 د"; new key `hoursShort`) instead of
   "1h"/"45m". The learning progress card shows only the completion rate,
@@ -373,6 +374,18 @@ commit, then show in the browser.
     `test/reports_screen_design_test.dart`.
   - Seen, not changed: the AI Buddy summary is the server's text (English
     in the preview data); activity titles come from the content itself.
+- Parental controls (`/parent/controls`, 2026-11-17): the sleep mode switch
+  has a white knob on the coloured track (the knob was the track's own
+  colour, so on and off looked alike). Each row has a round icon, rows are
+  split by lines, and the times are tinted pills with a clock ("20:00" kept
+  left to right). On a locked plan only the controls are dimmed; the
+  heading and the upgrade box stay at full strength. Width capped at 720;
+  the loading bar keeps its space so the page does not jump. Loading and
+  saving are unchanged.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark, on the paid
+    and the free plan. `test/parental_controls_design_test.dart`.
+  - Seen, not changed (logic): on a locked plan the dimmed switch and times
+    can still be changed and saved.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
