@@ -3233,6 +3233,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
         return 'ترقية';
       case 'access_revoked':
         return 'إزالة الوصول';
+      case 'free':
+        return 'مجاني';
       default:
         return status
             .replaceAll('_', ' ')

@@ -421,6 +421,22 @@ commit, then show in the browser.
   readable (it was at half the muted colour). Links and logout unchanged.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/parent_settings_design_test.dart`.
+- Subscription plans (`/parent/subscription`, 2026-11-17): width capped at
+  720; the two plans sit side by side with their buttons lined up when
+  there is room. On the free plan the raw status "free" is gone (the plan
+  name already says مجاني; new status label 'free'). Locked features keep
+  their own name with a lock and "متاح في الخطة المميزة" under it (two rows
+  used to read only that line). The paid header uses a light reward tint
+  (the light reward shade turned olive in dark mode). A successful payment
+  is no longer repeated in a banner above the plan card; banners stay for
+  pending, failed and other states. Plan features list advanced reports
+  and AI insights as two lines instead of joining them with "&". The
+  monthly/yearly switch is read out as buttons with a picked state.
+  - Fixed while doing it: the plan button never showed its spinner while
+    checkout opened (the screen stored 'checkout_<tier>' but the card
+    looked for 'select_<tier>'). Checkout itself is unchanged.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark, on the paid
+    and the free plan. `test/subscription_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

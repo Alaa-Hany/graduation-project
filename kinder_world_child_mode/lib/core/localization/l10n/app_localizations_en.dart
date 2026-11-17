@@ -2657,6 +2657,8 @@ class AppLocalizationsEn extends AppLocalizations {
         return 'Upgrade';
       case 'access_revoked':
         return 'Access Revoked';
+      case 'free':
+        return 'Free';
       default:
         return status
             .replaceAll('_', ' ')

@@ -40,7 +40,8 @@ List<SubscriptionPlanCardConfig> buildSubscriptionPlanCardConfigs(
       features: [
         l10n.unlimitedActivities,
         l10n.upToThreeChildren,
-        '${l10n.advancedReportsLabel} & ${l10n.aiInsights}',
+        l10n.advancedReportsLabel,
+        l10n.aiInsights,
         l10n.offlineDownloadsLabel,
       ],
       tier: PlanTier.premium,
@@ -53,7 +54,8 @@ List<SubscriptionPlanCardConfig> buildSubscriptionPlanCardConfigs(
       features: [
         l10n.unlimitedActivities,
         l10n.planUnlimitedChildren,
-        '${l10n.advancedReportsLabel} & ${l10n.aiInsights}',
+        l10n.advancedReportsLabel,
+        l10n.aiInsights,
         l10n.offlineDownloadsLabel,
         l10n.planFamilyDashboard,
         l10n.prioritySupportLabel,
