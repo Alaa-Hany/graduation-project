@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:kinder_world/core/providers/auth_controller.dart';
 import 'package:kinder_world/core/providers/child_session_controller.dart';
 import 'package:kinder_world/core/providers/plan_provider.dart';
 import 'package:kinder_world/core/subscription/plan_info.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
 import 'package:kinder_world/router.dart';
@@ -62,7 +65,17 @@ class ParentSettingsScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          // Cap the reading width at 720 on wide screens by growing the side
+          // padding, so the scrollbar stays at the window edge.
+          padding: EdgeInsets.symmetric(
+            horizontal: math.max(
+              16.0,
+              (MediaQuery.sizeOf(context).width -
+                      AppBreakpoints.contentMaxWidth) /
+                  2,
+            ),
+            vertical: 20,
+          ),
           children: [
             // â”€â”€ Profile Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             _ProfileHeader(
@@ -259,9 +272,10 @@ class ParentSettingsScreen extends ConsumerWidget {
             Center(
               child: Text(
                 l10n.appVersionLabel('1.0.0'),
+                // Full muted colour: at half strength it was too faint to read.
                 style: textTheme.bodySmall?.copyWith(
                   fontSize: 12,
-                  color: colors.onSurfaceVariant.withValuesCompat(alpha: 0.5),
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ),
@@ -332,7 +346,7 @@ class _ProfileHeader extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: colors.shadow.withValuesCompat(alpha: 0.07),
@@ -402,22 +416,12 @@ class _ProfileHeader extends StatelessWidget {
               ],
             ),
           ),
-          // Edit icon
-          GestureDetector(
-            onTap: onEditTap,
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.edit_rounded,
-                size: 18,
-                color: colors.onSurfaceVariant,
-              ),
-            ),
+          // Edit button: a real button, so it has a hover/press state, a
+          // tooltip and a name for screen readers.
+          IconButton.filledTonal(
+            onPressed: onEditTap,
+            tooltip: AppLocalizations.of(context)!.editProfile,
+            icon: const Icon(Icons.edit_rounded, size: 18),
           ),
         ],
       ),

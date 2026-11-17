@@ -411,6 +411,16 @@ commit, then show in the browser.
   marking read are unchanged.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark, on the paid
     and the free plan. `test/parent_notifications_design_test.dart`.
+- Parent settings (`/parent/settings`, 2026-11-17): width capped at 720
+  (the groups ran the full window on a computer). Section labels
+  ("الحساب", "العائلة" …) are no longer letter-spaced in Arabic, which
+  pulled the letters apart, and sit inset from the start edge; this is in
+  the shared `ParentSettingsGroup`, so the accessibility settings page gets
+  it too. The edit-profile button is a real button with a tooltip and a
+  name for screen readers (it was a bare tap area). The version line is
+  readable (it was at half the muted colour). Links and logout unchanged.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/parent_settings_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

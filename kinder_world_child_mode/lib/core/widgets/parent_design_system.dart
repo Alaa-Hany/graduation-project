@@ -402,14 +402,17 @@ class ParentSettingsGroup extends StatelessWidget {
       children: [
         if (label != null) ...[
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
             child: Text(
               label!.toUpperCase(),
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: colors.onSurfaceVariant,
-                letterSpacing: 0.8,
+                // Letter spacing pulls Arabic letters apart, so only
+                // left-to-right labels get it.
+                letterSpacing:
+                    Directionality.of(context) == TextDirection.rtl ? 0 : 0.8,
               ),
             ),
           ),
