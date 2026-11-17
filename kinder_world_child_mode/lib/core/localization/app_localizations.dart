@@ -1387,6 +1387,10 @@ abstract class AppLocalizations {
   String minutesShort(int minutes);
   String hoursShort(int hours);
   String hoursPerDayShort(int hours);
+  String get accessibilityPreviewLabel;
+  String get accessibilityPreviewGreeting;
+  String get accessibilityPreviewSubtitle;
+  String get accessibilityPreviewAction;
   String lessonNeedsFirst(String lesson);
   String get historySharingStars;
   String get historyKindWords;

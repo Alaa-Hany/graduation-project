@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/models/faq_item.dart';
 import 'package:kinder_world/core/services/content_service.dart';
+import 'package:kinder_world/core/utils/color_compat.dart';
+import 'package:kinder_world/core/widgets/parent_design_system.dart';
 import 'package:kinder_world/router.dart';
 
 class ParentHelpScreen extends ConsumerStatefulWidget {
@@ -50,21 +52,22 @@ class _ParentHelpScreenState extends ConsumerState<ParentHelpScreen> {
     final query = _searchController.text.trim();
     final colors = Theme.of(context).colorScheme;
 
+    final side = parentSidePadding(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.parentHelp),
-        elevation: 0,
-      ),
+      backgroundColor: colors.surfaceContainerLowest,
+      appBar: parentSubPageAppBar(context, title: l10n.parentHelp),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.fromLTRB(side, 16, side, 16),
         child: Column(
           children: [
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: l10n.searchFaqsHint,
+                filled: true,
+                fillColor: colors.surface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
@@ -79,7 +82,7 @@ class _ParentHelpScreenState extends ConsumerState<ParentHelpScreen> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 16),
             Expanded(
               child: FutureBuilder<List<FaqItem>>(
                 future: _faqFuture,
@@ -127,19 +130,47 @@ class _ParentHelpScreenState extends ConsumerState<ParentHelpScreen> {
                     );
                   }
 
+                  // Each question is its own card, so the list has
+                  // edges; the answer opens inside the same card.
                   return ListView.separated(
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final item = filtered[index];
-                      return ExpansionTile(
-                        title: Text(item.question),
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: Text(item.answer),
+                      return Material(
+                        color: colors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: colors.outlineVariant
+                                .withValuesCompat(alpha: 0.6),
                           ),
-                        ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ExpansionTile(
+                          shape: const Border(),
+                          collapsedShape: const Border(),
+                          leading: Icon(
+                            Icons.help_outline_rounded,
+                            color: colors.primary,
+                          ),
+                          title: Text(
+                            item.question,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          childrenPadding:
+                              const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.answer,
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       );
                     },
                   );
@@ -149,9 +180,16 @@ class _ParentHelpScreenState extends ConsumerState<ParentHelpScreen> {
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
+              child: FilledButton.icon(
                 onPressed: () => context.push(Routes.parentContactUs),
-                child: Text(l10n.contactUsAction),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.mail_outline_rounded),
+                label: Text(l10n.contactUsAction),
               ),
             ),
           ],

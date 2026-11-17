@@ -131,8 +131,13 @@ class _ParentProfileScreenState extends ConsumerState<ParentProfileScreen> {
             }
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              padding: EdgeInsets.symmetric(
+                horizontal: parentSidePadding(context),
+                vertical: 24,
+              ),
               child: Column(
+                // Cards share the column's full width on wide screens.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // â”€â”€ Avatar header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                   ParentCard(
@@ -240,24 +245,38 @@ class _ParentProfileScreenState extends ConsumerState<ParentProfileScreen> {
                       children: [
                         ParentSectionHeader(title: l10n.email),
                         const SizedBox(height: 12),
-                        TextField(
-                          controller: TextEditingController(text: user.email),
-                          enabled: false,
-                          decoration: InputDecoration(
-                            prefixIcon: Icon(Icons.email_rounded,
-                                color: colors.onSurfaceVariant, size: 20),
-                            filled: true,
-                            fillColor: colors.surfaceContainerHighest,
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 14),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
-                            disabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
-                            ),
+                        // Read-only, so plain text with a lock instead of a
+                        // greyed-out field (that field also made a new text
+                        // controller on every rebuild).
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.email_rounded,
+                                  color: colors.onSurfaceVariant, size: 20),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  user.email,
+                                  textDirection: TextDirection.ltr,
+                                  // Sit beside the email icon on the page's
+                                  // reading side, even though the address
+                                  // itself is always left-to-right.
+                                  textAlign: Directionality.of(context) ==
+                                          TextDirection.rtl
+                                      ? TextAlign.right
+                                      : TextAlign.left,
+                                  style: TextStyle(color: colors.onSurface),
+                                ),
+                              ),
+                              Icon(Icons.lock_outline_rounded,
+                                  color: colors.onSurfaceVariant, size: 18),
+                            ],
                           ),
                         ),
                       ],

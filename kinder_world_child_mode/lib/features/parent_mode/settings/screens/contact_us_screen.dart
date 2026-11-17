@@ -5,7 +5,9 @@ import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/localization/auth_error_localizer.dart';
 import 'package:kinder_world/core/models/support_ticket_record.dart';
 import 'package:kinder_world/core/providers/support_controller.dart';
+import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/core/widgets/material_compat.dart';
+import 'package:kinder_world/core/widgets/parent_design_system.dart';
 
 class ParentContactUsScreen extends ConsumerStatefulWidget {
   const ParentContactUsScreen({super.key});
@@ -46,20 +48,21 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
     final supportState = ref.watch(supportControllerProvider);
     final l10n = AppLocalizations.of(context)!;
 
+    final side = parentSidePadding(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.parentContactUs),
-        elevation: 0,
-      ),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+      appBar: parentSubPageAppBar(context, title: l10n.parentContactUs),
       body: RefreshIndicator(
         onRefresh: () =>
             ref.read(supportControllerProvider.notifier).loadTickets(),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(side, 20, side, 24),
           children: [
             Text(
               l10n.contactUsIntro,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             ),
             const SizedBox(height: 20),
             _buildContactForm(context, l10n, supportState),
@@ -77,9 +80,19 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
     SupportState supportState,
   ) {
     final controller = ref.read(supportControllerProvider.notifier);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    // Same card as the other parent pages, with rounded fields.
+    return ParentCard(
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+                // Same quiet fill as the password and profile fields.
+                filled: true,
+                fillColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -92,9 +105,10 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormFieldCompat<String>(
               initialValue: _selectedCategory,
+              // Long category names shorten instead of running off a phone.
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: l10n.supportCategoryLabel,
-                border: const OutlineInputBorder(),
               ),
               items: _categoryOptions(l10n)
                   .map(
@@ -117,7 +131,6 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
               decoration: InputDecoration(
                 labelText: l10n.subjectLabel,
                 hintText: l10n.subjectHint,
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.subject),
               ),
             ),
@@ -129,7 +142,6 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
               decoration: InputDecoration(
                 labelText: l10n.messageLabel,
                 hintText: l10n.messageHint,
-                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
                 prefixIcon: const Padding(
                   padding: EdgeInsets.only(top: 12),
@@ -139,7 +151,9 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
             ),
             if (supportState.errorMessage != null) ...[
               const SizedBox(height: 16),
-              _ErrorBanner(message: localizeAuthErrorMessage(supportState.errorMessage!, l10n)),
+              _ErrorBanner(
+                  message: localizeAuthErrorMessage(
+                      supportState.errorMessage!, l10n)),
             ],
             const SizedBox(height: 16),
             SizedBox(
@@ -223,10 +237,16 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
         ),
         const SizedBox(height: 12),
         if (supportState.tickets.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(l10n.supportTicketNoHistory),
+          ParentCard(
+            child: Row(
+              children: [
+                Icon(
+                  Icons.inbox_outlined,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(l10n.supportTicketNoHistory)),
+              ],
             ),
           )
         else
@@ -248,9 +268,21 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
     final replyController =
         _replyControllers.putIfAbsent(ticket.id, TextEditingController.new);
 
+    final scheme = Theme.of(context).colorScheme;
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
+      elevation: 0,
+      color: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValuesCompat(alpha: 0.6),
+        ),
+      ),
       child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
         onExpansionChanged: (expanded) {
           if (expanded) {
             notifier.loadTicketDetail(ticket.id);
@@ -262,9 +294,8 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
                 fontWeight: FontWeight.w700,
               ),
         ),
-        subtitle: Text(
-          '${_categoryLabel(ticket.category, l10n)} • ${_statusLabel(ticket.status, l10n)}',
-        ),
+        // The status is already in the chip at the end of the row.
+        subtitle: Text(_categoryLabel(ticket.category, l10n)),
         trailing: _SupportChip(
           label: _statusLabel(ticket.status, l10n),
           colorScheme:
@@ -337,7 +368,6 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
               decoration: InputDecoration(
                 labelText: l10n.supportReplyLabel,
                 hintText: l10n.supportReplyHint,
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -434,10 +464,12 @@ class _ParentContactUsScreenState extends ConsumerState<ParentContactUsScreen> {
     return _ChipColors(scheme.surfaceContainerLow, scheme.onSurfaceVariant);
   }
 
+  /// In the app language ("17 نوفمبر، 9:30 م"), not always English.
   String _formatDate(String value) {
     final date = DateTime.tryParse(value)?.toLocal();
     if (date == null) return value;
-    return DateFormat('MMM d, h:mm a').format(date);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return DateFormat.MMMd(locale).add_jm().format(date);
   }
 }
 

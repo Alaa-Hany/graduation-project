@@ -437,6 +437,23 @@ commit, then show in the browser.
     looked for 'select_<tier>'). Checkout itself is unchanged.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark, on the paid
     and the free plan. `test/subscription_design_test.dart`.
+- Settings sub-pages (language, theme, about, help, privacy, profile,
+  change password, contact us, accessibility; 2026-11-17): all capped at
+  720 through a shared `parentSidePadding`, and the plain ones share
+  `parentSubPageAppBar` (surface bar, bold title, thin line; back button
+  untouched). Language rows are calm cards with a tick instead of a solid
+  blue fill. About scrolls (its Spacer could run out of room) and lists
+  the legal pages as settings rows. Help questions are bordered cards.
+  Privacy switches sit in one card with icons, and its error state has a
+  normal-size retry button. Profile shows the email as a locked row (the
+  old read-only field built a new text controller on every rebuild).
+  Password and contact fields are filled and rounded; a ticket shows its
+  status once (in the chip), and ticket dates follow the app language.
+  The accessibility preview card spoke English only ("Hello, Sara!"); it
+  now uses four new l10n keys and greets a boy (عمر) in Arabic.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/parent_language_theme_design_test.dart`,
+    `test/parent_settings_subpages_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

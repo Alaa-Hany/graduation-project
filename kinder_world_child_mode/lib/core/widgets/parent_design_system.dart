@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 
@@ -15,6 +16,47 @@ import 'package:kinder_world/core/utils/color_compat.dart';
 /// IMPORTANT:
 /// All UI text must use AppLocalizations.
 /// Hardcoded strings are NOT allowed.
+
+/// Side padding that keeps parent pages to a 720-wide reading column on
+/// wide screens (growing the padding keeps the scrollbar at the window edge).
+double parentSidePadding(BuildContext context, {double min = 16}) {
+  final extra =
+      (MediaQuery.sizeOf(context).width - AppBreakpoints.contentMaxWidth) / 2;
+  return extra > min ? extra : min;
+}
+
+/// The app bar of a parent sub-page: surface colour, bold title and a thin
+/// line under it, like the settings page. The back button is left to the
+/// framework, so where it leads does not change.
+PreferredSizeWidget parentSubPageAppBar(
+  BuildContext context, {
+  required String title,
+  List<Widget>? actions,
+}) {
+  final colors = Theme.of(context).colorScheme;
+  return AppBar(
+    backgroundColor: colors.surface,
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
+    foregroundColor: colors.onSurface,
+    actions: actions,
+    title: Text(
+      title,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: colors.onSurface,
+          ),
+    ),
+    bottom: PreferredSize(
+      preferredSize: const Size.fromHeight(1),
+      child: Divider(
+        height: 1,
+        color: colors.outlineVariant.withValuesCompat(alpha: 0.4),
+      ),
+    ),
+  );
+}
 
 class ParentColors {
   ParentColors._();

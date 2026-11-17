@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/services/content_service.dart';
+import 'package:kinder_world/core/utils/color_compat.dart';
+import 'package:kinder_world/core/widgets/parent_design_system.dart';
 import 'package:kinder_world/router.dart';
 
 class ParentAboutScreen extends ConsumerStatefulWidget {
@@ -51,99 +53,107 @@ class _ParentAboutScreenState extends ConsumerState<ParentAboutScreen> {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
+    final side = parentSidePadding(context);
+    // A scrolling page: the old fixed column with a Spacer could run out of
+    // room on a short phone.
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.parentAbout),
-        elevation: 0,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          children: [
-            const SizedBox(height: 24),
-            Icon(Icons.school, size: 80, color: colors.primary),
-            const SizedBox(height: 16),
-            Text(
-              l10n.aboutAppName,
-              style: textTheme.titleLarge?.copyWith(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            FutureBuilder<PackageInfo>(
-              future: _packageInfo,
-              builder: (context, snapshot) {
-                if (snapshot.hasData) {
-                  return Text(
-                    l10n.versionBuildLabel(
-                      snapshot.data!.version,
-                      snapshot.data!.buildNumber,
-                    ),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  );
-                }
-                return Text(l10n.loadingVersion);
-              },
-            ),
-            const SizedBox(height: 20),
-            FutureBuilder<String>(
-              future: _aboutTextFuture,
-              builder: (context, snapshot) {
-                final raw = snapshot.data;
-                final text = (raw == null)
-                    ? l10n.loading
-                    : raw.isEmpty
-                        ? l10n.aboutFallbackText
-                        : raw;
-                return Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+      backgroundColor: colors.surfaceContainerLowest,
+      appBar: parentSubPageAppBar(context, title: l10n.parentAbout),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(side, 20, side, 24),
+        children: [
+          ParentCard(
+            child: Column(
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValuesCompat(alpha: 0.10),
+                    shape: BoxShape.circle,
                   ),
-                );
-              },
+                  child: Icon(
+                    Icons.school_rounded,
+                    size: 38,
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.aboutAppName,
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FutureBuilder<PackageInfo>(
+                  future: _packageInfo,
+                  builder: (context, snapshot) {
+                    final label = snapshot.hasData
+                        ? l10n.versionBuildLabel(
+                            snapshot.data!.version,
+                            snapshot.data!.buildNumber,
+                          )
+                        : l10n.loadingVersion;
+                    return Text(
+                      label,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 14),
+                FutureBuilder<String>(
+                  future: _aboutTextFuture,
+                  builder: (context, snapshot) {
+                    final raw = snapshot.data;
+                    final text = (raw == null)
+                        ? l10n.loading
+                        : raw.isEmpty
+                            ? l10n.aboutFallbackText
+                            : raw;
+                    return Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
-            const Spacer(),
-            _LegalButton(
-              title: l10n.termsOfService,
-              onTap: () => _openLegal('terms'),
-            ),
-            const SizedBox(height: 10),
-            _LegalButton(
-              title: l10n.privacyPolicy,
-              onTap: () => _openLegal('privacy'),
-            ),
-            const SizedBox(height: 10),
-            _LegalButton(
-              title: l10n.legalCoppaTitle,
-              onTap: () => _openLegal('coppa'),
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LegalButton extends StatelessWidget {
-  final String title;
-  final VoidCallback onTap;
-
-  const _LegalButton({
-    required this.title,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: onTap,
-        child: Text(title),
+          ),
+          const SizedBox(height: 20),
+          // Legal pages as a settings list with chevrons, like the settings
+          // page, instead of three outlined buttons.
+          ParentSettingsGroup(
+            tiles: [
+              ParentSettingsTile(
+                icon: Icons.description_outlined,
+                iconColor: colors.primary,
+                title: l10n.termsOfService,
+                onTap: () => _openLegal('terms'),
+              ),
+              ParentSettingsTile(
+                icon: Icons.privacy_tip_outlined,
+                iconColor: colors.primary,
+                title: l10n.privacyPolicy,
+                onTap: () => _openLegal('privacy'),
+              ),
+              ParentSettingsTile(
+                icon: Icons.child_care_rounded,
+                iconColor: colors.primary,
+                title: l10n.legalCoppaTitle,
+                showDivider: false,
+                onTap: () => _openLegal('coppa'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

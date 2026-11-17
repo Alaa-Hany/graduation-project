@@ -3805,6 +3805,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String hoursPerDayShort(int hours) => '$hours h a day';
 
   @override
+  String get accessibilityPreviewLabel => 'Preview';
+
+  @override
+  String get accessibilityPreviewGreeting => 'Hello, Omar! 👋';
+
+  @override
+  String get accessibilityPreviewSubtitle => "Let's learn something today";
+
+  @override
+  String get accessibilityPreviewAction => 'Start Learning';
+
+  @override
   String lessonNeedsFirst(String lesson) => 'Finish "$lesson" first';
 
   @override
