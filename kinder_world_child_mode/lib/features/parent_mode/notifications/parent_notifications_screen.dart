@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/providers/auth_controller.dart';
 import 'package:kinder_world/core/providers/plan_provider.dart';
@@ -66,16 +69,29 @@ class _ParentNotificationsScreenState
 
   String _formatTime(AppLocalizations l10n, DateTime createdAt) {
     final diff = DateTime.now().difference(createdAt);
+    // Counted the Arabic way ("منذ ساعتين", "منذ 3 أيام"), not "25 min".
     if (diff.inMinutes < 1) return l10n.justNow;
-    if (diff.inHours < 1) return '${diff.inMinutes} min';
-    if (diff.inHours < 24) return '${diff.inHours} ${l10n.hoursAgo}';
-    return '${diff.inDays} ${l10n.daysAgo}';
+    if (diff.inHours < 1) return l10n.minutesAgoCount(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.hoursAgoCount(diff.inHours);
+    if (diff.inDays == 1) return l10n.yesterdayLabel;
+    return l10n.daysAgoCount(diff.inDays);
   }
+
+  /// Side padding that caps the reading width at 720 on wide screens.
+  double _sidePadding(BuildContext context) => math.max(
+        20.0,
+        (MediaQuery.sizeOf(context).width - AppBreakpoints.contentMaxWidth) / 2,
+      );
 
   Widget _buildRefreshableState(Widget child) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      padding: EdgeInsets.fromLTRB(
+        _sidePadding(context),
+        16,
+        _sidePadding(context),
+        24,
+      ),
       children: [
         SizedBox(
           height: 320,
@@ -131,10 +147,12 @@ class _ParentNotificationsScreenState
           builder: (context, snapshot) {
             final notifications =
                 snapshot.data ?? const <ParentNotificationEntry>[];
+            final hasUnread = notifications.any((entry) => !entry.isRead);
+            final side = _sidePadding(context);
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  padding: EdgeInsets.fromLTRB(side, 20, side, 0),
                   child: Column(
                     children: [
                       if (isSmartLocked)
@@ -159,10 +177,13 @@ class _ParentNotificationsScreenState
                               ),
                             ),
                           ),
-                          if (notifications.isNotEmpty)
-                            TextButton(
+                          // Offered only while something is still unread.
+                          if (hasUnread)
+                            TextButton.icon(
                               onPressed: () => _markAllRead(notifications),
-                              child: Text(l10n.markAllRead),
+                              icon:
+                                  const Icon(Icons.done_all_rounded, size: 18),
+                              label: Text(l10n.markAllRead),
                             ),
                         ],
                       ),
@@ -200,10 +221,10 @@ class _ParentNotificationsScreenState
                           );
                         }
                         return ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                          padding: EdgeInsets.fromLTRB(side, 12, side, 24),
                           itemCount: notifications.length,
                           separatorBuilder: (context, index) =>
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final notification = notifications[index];
                             return _NotificationCard(
@@ -243,96 +264,100 @@ class _NotificationCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: notification.isRead
-              ? colors.surface
-              : colors.primary.withValuesCompat(alpha: 0.08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: notification.isRead
-                ? colors.outlineVariant
-                : colors.primary.withValuesCompat(alpha: 0.3),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.shadow.withValuesCompat(alpha: 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
+    final unread = !notification.isRead;
+    // Unread cards carry a light tint, a coloured edge and a dot by the
+    // title; read cards are plain. No drop shadow, so a long list stays calm.
+    return Material(
+      color: unread
+          ? colors.primary.withValuesCompat(alpha: 0.06)
+          : colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: unread
+              ? colors.primary.withValuesCompat(alpha: 0.35)
+              : colors.outlineVariant.withValuesCompat(alpha: 0.6),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: _getTypeColor(context, notification.type)
-                    .withValuesCompat(alpha: 0.1),
-                borderRadius: BorderRadius.circular(24),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: _getTypeColor(context, notification.type)
+                      .withValuesCompat(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  _getTypeIcon(notification.type),
+                  size: 22,
+                  color: _getTypeColor(context, notification.type),
+                ),
               ),
-              child: Icon(
-                _getTypeIcon(notification.type),
-                size: 24,
-                color: _getTypeColor(context, notification.type),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          notification.title,
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: notification.isRead
-                                ? FontWeight.w600
-                                : FontWeight.bold,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            notification.title,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight:
+                                  unread ? FontWeight.w800 : FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                      if (!notification.isRead)
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: context.parentTheme.success,
-                            shape: BoxShape.circle,
+                        const SizedBox(width: 8),
+                        Text(
+                          timeLabel,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: unread
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                            fontWeight:
+                                unread ? FontWeight.w700 : FontWeight.w400,
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    notification.body,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
+                        if (unread) ...[
+                          const SizedBox(width: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Text(
-                        timeLabel,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                    const SizedBox(height: 4),
+                    Text(
+                      notification.body,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.4,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

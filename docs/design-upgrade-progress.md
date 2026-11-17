@@ -399,6 +399,18 @@ commit, then show in the browser.
     `test/safety_dashboard_design_test.dart`.
   - Seen, not changed: the bedtime is shown as the server sends it
     ("8:00 PM" by default, now kept left to right).
+- Parent notifications (`/parent/notifications`, 2026-11-17): times are
+  counted the Arabic way ("منذ 25 دقيقة", "منذ ساعتين", "أمس",
+  "منذ 3 أيام"; new keys `minutesAgoCount`, `hoursAgoCount`) instead of
+  "min 25" and "1 أيام مضت". `daysAgoCount` now uses Arabic counted forms
+  too ("منذ يومين" instead of "منذ 2 يوم"), which also shows on the child
+  home's recent days. Cards are calmer: no drop shadow, unread ones have a
+  light tint, a coloured edge, a bold title and the time plus a dot in
+  the primary colour at the top. "Mark all read" has an icon and shows
+  only while something is unread. Width capped at 720. Loading and
+  marking read are unchanged.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark, on the paid
+    and the free plan. `test/parent_notifications_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

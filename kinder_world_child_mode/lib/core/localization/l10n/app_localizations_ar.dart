@@ -4281,7 +4281,27 @@ class AppLocalizationsAr extends AppLocalizationsEn {
       'تعذر تحميل صفحة التلوين: $error';
 
   @override
-  String daysAgoCount(int count) => 'منذ $count يوم';
+  String daysAgoCount(int count) =>
+      'منذ ${_arCount(count, 'يوم', 'يومين', 'أيام', 'يومًا')}';
+
+  @override
+  String minutesAgoCount(int count) =>
+      'منذ ${_arCount(count, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة')}';
+
+  @override
+  String hoursAgoCount(int count) =>
+      'منذ ${_arCount(count, 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}';
+
+  /// Arabic counted noun: يوم، يومين، 3 أيام، 11 يومًا.
+  static String _arCount(
+          int n, String one, String two, String few, String many) =>
+      n == 1
+          ? one
+          : n == 2
+              ? two
+              : (n >= 3 && n <= 10)
+                  ? '$n $few'
+                  : '$n $many';
 
   // ── Gamification ──
   @override

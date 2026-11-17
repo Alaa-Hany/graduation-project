@@ -1382,6 +1382,8 @@ abstract class AppLocalizations {
   String get todayLabel;
   String get yesterdayLabel;
   String daysAgoCount(int count);
+  String minutesAgoCount(int count);
+  String hoursAgoCount(int count);
   String minutesShort(int minutes);
   String hoursShort(int hours);
   String hoursPerDayShort(int hours);

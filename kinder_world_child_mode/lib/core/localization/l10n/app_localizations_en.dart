@@ -3783,7 +3783,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yesterdayLabel => 'Yesterday';
 
   @override
-  String daysAgoCount(int count) => '$count days ago';
+  String daysAgoCount(int count) =>
+      count == 1 ? '1 day ago' : '$count days ago';
+
+  @override
+  String minutesAgoCount(int count) => '$count min ago';
+
+  @override
+  String hoursAgoCount(int count) =>
+      count == 1 ? '1 hour ago' : '$count hours ago';
 
   @override
   String minutesShort(int minutes) => '$minutes min';
