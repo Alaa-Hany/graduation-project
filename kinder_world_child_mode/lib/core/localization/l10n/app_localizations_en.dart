@@ -3792,6 +3792,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String hoursShort(int hours) => '$hours h';
 
   @override
+  String hoursPerDayShort(int hours) => '$hours h a day';
+
+  @override
   String lessonNeedsFirst(String lesson) => 'Finish "$lesson" first';
 
   @override

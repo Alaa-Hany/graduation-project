@@ -386,6 +386,19 @@ commit, then show in the browser.
     and the free plan. `test/parental_controls_design_test.dart`.
   - Seen, not changed (logic): on a locked plan the dimmed switch and times
     can still be changed and saved.
+- Safety dashboard (`/parent/safety-dashboard`, 2026-11-17): width capped
+  at 720; the four stat cards are two per row on a phone and one row of
+  four when there is room (they were sized from the window, so on a
+  computer they were huge). Times read in the app language: "45 د",
+  "5 س 40 د", "45 دقيقة اليوم", "2 س يوميًا" (new key `hoursPerDayShort`)
+  instead of "45", "5h 40m", "45 min", "2h/day". Alerts no longer show
+  their internal type id ("SCREEN TIME LIMIT"); the alert title leads.
+  Quick actions are a list of rows with an icon and a chevron instead of
+  five solid blue buttons. Loading and links are unchanged.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/safety_dashboard_design_test.dart`.
+  - Seen, not changed: the bedtime is shown as the server sends it
+    ("8:00 PM" by default, now kept left to right).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

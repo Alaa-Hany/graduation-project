@@ -1384,6 +1384,7 @@ abstract class AppLocalizations {
   String daysAgoCount(int count);
   String minutesShort(int minutes);
   String hoursShort(int hours);
+  String hoursPerDayShort(int hours);
   String lessonNeedsFirst(String lesson);
   String get historySharingStars;
   String get historyKindWords;
