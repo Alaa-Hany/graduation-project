@@ -1198,6 +1198,9 @@ abstract class AppLocalizations {
 
   // ── Subject Screen ──
   String get availableLessons;
+  String get learningMapTitle;
+  String get learningMapSubtitle;
+  String get learningMapOpen;
   String lessonDurationMin(int minutes);
 
   // ── Subscription Screen (extra) ──
@@ -1392,6 +1395,8 @@ abstract class AppLocalizations {
   String get accessibilityPreviewSubtitle;
   String get accessibilityPreviewAction;
   String lessonNeedsFirst(String lesson);
+  String videoWatchFirst(String time);
+  String get videoGoToQuiz;
   String get historySharingStars;
   String get historyKindWords;
   String get historyHelpingHands;

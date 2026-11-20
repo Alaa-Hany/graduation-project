@@ -160,11 +160,18 @@ commit, then show in the browser.
 
 ## Open decisions (need the owner)
 
-- **Sounds**: five short sounds are planned for child mode. Licensed files or
-  an approved free source are needed.
+- **Sounds**: approved by the owner on 2026-11-20 (five short sounds for
+  child mode). Still to pick: the files, from a free source with a clear
+  licence (CC0); list them before downloading.
 - **Lesson "I finished" button** stays active after finishing and without
-  watching the video (item 25). Logic change, not approved.
-- **YouTube Shorts embed** in lessons (item 30). Content/safety decision.
+  watching the video (item 25). Logic change, not approved. Code check
+  (2026-11-20): XP is already given once only (`_rewardGranted` + the
+  activity id), so a second press only scrolls to the quiz. Small fix:
+  after the first press, relabel it ("إلى الاختبار" / "تم ✓"). Bigger
+  fix: unlock it only after watching, which needs the player's end event
+  (the mobile player file is on the ask-first list).
+- **YouTube embed** in lessons (item 30): decided 2026-11-20 — the videos
+  are the project's own channel, so the embed stays as it is.
 - **Learning map**: can be drawn as a new view of the same lessons; unlocking
   lessons in sequence would be new logic.
 - **Android emulator**: creating one needs a multi-GB system image download.
@@ -474,6 +481,23 @@ commit, then show in the browser.
     overview, audit, support and categories, and signs in a fake admin.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/admin_dashboard_design_test.dart`.
+- Learning map, subject page and the video "I'm done" button (2026-11-21,
+  owner's decisions of 2026-11-20):
+  - The demo lessons are back (`lessonsForSubject`), so the subject page
+    shows; English titles until real Arabic lessons replace them.
+  - The educational subject page has a "خريطة التعلّم" card for math,
+    science, English (→ reading), history and geography that opens
+    `/child/learn/subject/<key>`.
+  - Subject page lessons are a winding road with stops (done = tick and
+    stars, now = sun ring + mascot, locked = lock). Unlocking is the
+    existing prerequisite logic: a lesson opens once the one before it is
+    done. New keys `learningMapTitle/Subtitle/Open`.
+  - Video lessons: "I'm done" is shut for half the CMS video length (30 s
+    when unknown), counted from opening the page since the players do not
+    report playback; after the reward, with a quiz below, it reads "إلى
+    الاختبار". New keys `videoWatchFirst`, `videoGoToQuiz`.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/subject_screen_design_test.dart`, `test/video_done_button_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

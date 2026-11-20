@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,7 +86,7 @@ class SubjectScreen extends ConsumerWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    l10n.availableLessons,
+                    l10n.learningMapTitle,
                     style: AppFonts.childHeading(
                       textTheme.titleLarge?.copyWith(
                         fontSize: 22,
@@ -94,32 +96,40 @@ class SubjectScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                for (final (index, lesson) in lessons.indexed) ...[
-                  if (index > 0) const SizedBox(height: 12),
-                  _LessonCard(
-                    lesson: lesson,
-                    levelNumber: index + 1,
-                    onTap: () {
-                      if (!lesson.isUnlocked) {
-                        HapticFeedback.selectionClick();
-                        final requirements = lesson.missingPrerequisites.isEmpty
-                            ? l10n.finishPreviousLevel
-                            : l10n.lessonNeedsFirst(
-                                lesson.missingPrerequisites.first,
-                              );
-                        showChildFeedbackSnackBar(
-                          context,
-                          requirements,
-                          success: false,
-                        );
-                        return;
-                      }
-                      HapticFeedback.lightImpact();
-                      context.go('${Routes.childLearn}/lesson/${lesson.id}');
-                    },
+                Text(
+                  l10n.learningMapSubtitle,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: ChildPalette.textSoft(brightness),
                   ),
-                ],
+                ),
+                const SizedBox(height: 16),
+                // The lessons as stops on a winding road: done, the one to
+                // do now (with the mascot), and locked ones. Unlocking is the
+                // same as before: a lesson opens once the ones it needs are
+                // done.
+                _LessonMap(
+                  lessons: lessons,
+                  currentId: path.nextLesson?.id,
+                  onTap: (lesson) {
+                    if (!lesson.isUnlocked) {
+                      HapticFeedback.selectionClick();
+                      final requirements = lesson.missingPrerequisites.isEmpty
+                          ? l10n.finishPreviousLevel
+                          : l10n.lessonNeedsFirst(
+                              lesson.missingPrerequisites.first,
+                            );
+                      showChildFeedbackSnackBar(
+                        context,
+                        requirements,
+                        success: false,
+                      );
+                      return;
+                    }
+                    HapticFeedback.lightImpact();
+                    context.go('${Routes.childLearn}/lesson/${lesson.id}');
+                  },
+                ),
               ],
             ],
           );
@@ -481,15 +491,121 @@ class _NextLessonCard extends StatelessWidget {
   }
 }
 
-class _LessonCard extends StatelessWidget {
-  const _LessonCard({
+/// The lesson path drawn as a road with a stop per lesson, zig-zagging down
+/// the page. Stops start on the reading side (right in Arabic).
+class _LessonMap extends StatelessWidget {
+  const _LessonMap({
+    required this.lessons,
+    required this.currentId,
+    required this.onTap,
+  });
+
+  final List<_LessonProgress> lessons;
+  final String? currentId;
+  final ValueChanged<_LessonProgress> onTap;
+
+  /// Where each stop sits across the road, as a share of the width.
+  static const _lanes = <double>[0.5, 0.78, 0.5, 0.22];
+  static const _rowHeight = 168.0;
+  static const _stopSize = 76.0;
+  static const _labelWidth = 150.0;
+  static const _maxWidth = 460.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.min(constraints.maxWidth, _maxWidth);
+        Offset centre(int index) {
+          var share = _lanes[index % _lanes.length];
+          if (rtl) share = 1 - share;
+          // Keep the stop and its label inside the road's width.
+          final x = (width * share)
+              .clamp(_labelWidth / 2,
+                  math.max(_labelWidth / 2, width - _labelWidth / 2))
+              .toDouble();
+          return Offset(x, _stopSize / 2 + 8 + index * _rowHeight);
+        }
+
+        final points = [for (var i = 0; i < lessons.length; i++) centre(i)];
+        final height = (lessons.length - 1) * _rowHeight + _stopSize + 92;
+        final currentIndex = lessons.indexWhere((l) => l.id == currentId);
+
+        return Center(
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _RoadPainter(
+                      points: points,
+                      // A stretch of road is lit once the stop it leads to
+                      // is open.
+                      lit: [
+                        for (var i = 1; i < lessons.length; i++)
+                          lessons[i].isUnlocked,
+                      ],
+                      // The card edge is near-black at night, so the road
+                      // there is a soft ink that still shows on the sky.
+                      road: brightness == Brightness.dark
+                          ? ChildPalette.inkSoft
+                          : ChildPalette.cardEdge(brightness),
+                      litRoad: ChildPalette.leaf.fill,
+                    ),
+                  ),
+                ),
+                for (final (index, lesson) in lessons.indexed)
+                  Positioned(
+                    left: points[index].dx - _labelWidth / 2,
+                    top: points[index].dy - _stopSize / 2,
+                    width: _labelWidth,
+                    child: _MapStop(
+                      lesson: lesson,
+                      number: index + 1,
+                      isCurrent: index == currentIndex,
+                      size: _stopSize,
+                      onTap: () => onTap(lesson),
+                    ),
+                  ),
+                if (currentIndex >= 0)
+                  Positioned(
+                    // Beside the current stop, on the side with more room.
+                    left: points[currentIndex].dx < width / 2
+                        ? points[currentIndex].dx + _stopSize / 2 + 6
+                        : points[currentIndex].dx - _stopSize / 2 - 6 - 66,
+                    top: points[currentIndex].dy - _stopSize / 2 - 6,
+                    child: const ExcludeSemantics(
+                      child: KwMascot(height: 76),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MapStop extends StatelessWidget {
+  const _MapStop({
     required this.lesson,
-    required this.levelNumber,
+    required this.number,
+    required this.isCurrent,
+    required this.size,
     required this.onTap,
   });
 
   final _LessonProgress lesson;
-  final int levelNumber;
+  final int number;
+  final bool isCurrent;
+  final double size;
   final VoidCallback onTap;
 
   @override
@@ -498,83 +614,135 @@ class _LessonCard extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final textTheme = Theme.of(context).textTheme;
     final locked = !lesson.isUnlocked;
-    final completed = lesson.isCompleted;
-    final status = completed
-        ? l10n.complete
-        : (locked ? l10n.lockedLabel : l10n.unlockedLabel);
-    final statusAccent =
-        completed ? ChildPalette.leaf : (locked ? null : ChildPalette.violet);
+    final done = lesson.isCompleted;
+    final accent = done
+        ? ChildPalette.leaf
+        : locked
+            ? null
+            : ChildPalette.violet;
+    final fill = accent?.fill ?? ChildPalette.card(brightness);
+    final edge = accent?.edge ?? ChildPalette.cardEdge(brightness);
+    final ink = accent?.onFill ?? ChildPalette.textSoft(brightness);
+    final status =
+        done ? l10n.complete : (locked ? l10n.lockedLabel : l10n.unlockedLabel);
 
-    return StickerCard(
-      onTap: onTap,
-      semanticLabel: '${lesson.title}. $status',
-      padding: const EdgeInsets.all(16),
+    return Semantics(
+      button: true,
+      label: '$number. ${lesson.title}. $status',
       child: ExcludeSemantics(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _StepBadge(
-              number: levelNumber,
-              accent: statusAccent,
-              brightness: brightness,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    lesson.title,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: locked
-                          ? ChildPalette.textSoft(brightness)
-                          : ChildPalette.text(brightness),
+            Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    color: fill,
+                    shape: BoxShape.circle,
+                    // The lesson to do now wears a sun ring.
+                    border: Border.all(
+                      color: isCurrent ? ChildPalette.sun.fill : edge,
+                      width: isCurrent ? 5 : 3,
                     ),
+                    boxShadow: [
+                      BoxShadow(color: edge, offset: const Offset(0, 5)),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    lesson.description,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: ChildPalette.textSoft(brightness),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _LessonPills(lesson: lesson),
-                  if (lesson.missingPrerequisites.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.lessonNeedsFirst(
-                        lesson.missingPrerequisites.join('، '),
-                      ),
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: ChildPalette.textSoft(brightness),
-                      ),
-                    ),
-                  ],
-                ],
+                  alignment: Alignment.center,
+                  child: done
+                      ? Icon(Icons.check_rounded, size: 40, color: ink)
+                      : locked
+                          ? Icon(Icons.lock_rounded, size: 30, color: ink)
+                          : Text(
+                              '$number',
+                              style: AppFonts.childHeading(
+                                textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: ink,
+                                ),
+                              ),
+                            ),
+                ),
               ),
             ),
-            const SizedBox(width: 10),
-            Icon(
-              completed
-                  ? Icons.check_circle_rounded
-                  : locked
-                      ? Icons.lock_rounded
-                      : Icons.play_circle_fill_rounded,
-              size: 30,
-              color: completed
-                  ? ChildPalette.leaf.edge
-                  : locked
-                      ? ChildPalette.textSoft(brightness)
-                      : _accentOn(ChildPalette.violet, brightness),
+            const SizedBox(height: 10),
+            Text(
+              lesson.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: locked
+                    ? ChildPalette.textSoft(brightness)
+                    : ChildPalette.text(brightness),
+              ),
             ),
+            if (done)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    Icon(Icons.star_rounded,
+                        size: 18, color: ChildPalette.sun.fill),
+                ],
+              ),
           ],
         ),
       ),
     );
   }
+}
+
+/// The road between the stops: a thick rounded line through every stop,
+/// green where the child has already reached.
+class _RoadPainter extends CustomPainter {
+  _RoadPainter({
+    required this.points,
+    required this.lit,
+    required this.road,
+    required this.litRoad,
+  });
+
+  final List<Offset> points;
+
+  /// One entry per stretch: true when the stop it leads to is open.
+  final List<bool> lit;
+  final Color road;
+  final Color litRoad;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 1; i < points.length; i++) {
+      final from = points[i - 1];
+      final to = points[i];
+      final midY = (from.dy + to.dy) / 2;
+      final stretch = Path()
+        ..moveTo(from.dx, from.dy)
+        ..cubicTo(from.dx, midY, to.dx, midY, to.dx, to.dy);
+      canvas.drawPath(
+        stretch,
+        Paint()
+          ..color = lit[i - 1] ? litRoad : road
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 14
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RoadPainter old) =>
+      old.points != points ||
+      old.lit != lit ||
+      old.road != road ||
+      old.litRoad != litRoad;
 }
 
 class _LessonPills extends StatelessWidget {
@@ -605,46 +773,6 @@ class _LessonPills extends StatelessWidget {
           accent: _difficultyAccent(lesson.difficulty),
         ),
       ],
-    );
-  }
-}
-
-class _StepBadge extends StatelessWidget {
-  const _StepBadge({
-    required this.number,
-    required this.accent,
-    required this.brightness,
-  });
-
-  final int number;
-
-  /// Null for a locked lesson.
-  final ChildAccent? accent;
-  final Brightness brightness;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = accent?.fill ?? ChildPalette.cardEdge(brightness);
-    final ink = accent?.onFill ?? ChildPalette.text(brightness);
-    return Container(
-      width: 38,
-      height: 38,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: fill,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: accent?.edge ?? ChildPalette.textSoft(brightness),
-          width: 2,
-        ),
-      ),
-      child: Text(
-        '$number',
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: ink,
-            ),
-      ),
     );
   }
 }

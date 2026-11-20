@@ -1654,6 +1654,12 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get availableLessons => 'الدروس المتاحة';
   @override
+  String get learningMapTitle => 'خريطة التعلّم';
+  @override
+  String get learningMapSubtitle => 'امشِ في الطريق درسًا بعد درس';
+  @override
+  String get learningMapOpen => 'افتح الخريطة';
+  @override
   String lessonDurationMin(int minutes) => '$minutes دقيقة';
 
   // ── Theme Mode Toggle ──
@@ -4477,6 +4483,12 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   @override
   String lessonNeedsFirst(String lesson) => 'أكمل درس "$lesson" أولًا';
+
+  @override
+  String videoWatchFirst(String time) => 'شاهد الفيديو أولًا · $time';
+
+  @override
+  String get videoGoToQuiz => 'إلى الاختبار';
 
   @override
   String get notAvailable => 'غير متاح';

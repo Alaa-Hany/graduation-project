@@ -3350,6 +3350,12 @@ class AppLocalizationsEn extends AppLocalizations {
   // ── Subject Screen ──
   @override
   String get availableLessons => 'Available Lessons';
+  @override
+  String get learningMapTitle => 'Learning map';
+  @override
+  String get learningMapSubtitle => 'Follow the path, one lesson at a time';
+  @override
+  String get learningMapOpen => 'Open the map';
 
   @override
   String lessonDurationMin(int minutes) => '$minutes min';
@@ -3818,6 +3824,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lessonNeedsFirst(String lesson) => 'Finish "$lesson" first';
+
+  @override
+  String videoWatchFirst(String time) => 'Watch the video first · $time';
+
+  @override
+  String get videoGoToQuiz => 'Go to the quiz';
 
   @override
   String get historySharingStars => 'Sharing Stars';

@@ -29,6 +29,73 @@ Color _accentOnCard(BuildContext context, Color accent) =>
         ? Color.lerp(accent, Colors.white, 0.55)!
         : accent;
 
+/// The way into a subject's learning map: a sun-yellow sticker card with a
+/// map icon and a short line; the whole card opens the map.
+class _LearningMapEntry extends StatelessWidget {
+  const _LearningMapEntry({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    const accent = ChildPalette.sun;
+
+    return StickerCard(
+      onTap: onOpen,
+      semanticLabel: '${l10n.learningMapOpen}. ${l10n.learningMapSubtitle}',
+      color: accent.fill,
+      edgeColor: accent.edge,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: accent.onFill.withValuesCompat(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.map_rounded, color: accent.onFill, size: 28),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.learningMapTitle,
+                  style: AppFonts.childHeading(
+                    textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: accent.onFill,
+                    ),
+                  ),
+                ),
+                Text(
+                  l10n.learningMapSubtitle,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: accent.onFill,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          // Mirrors itself in Arabic, so it always points forward.
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 30,
+            color: accent.onFill,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Shown when a Learn list has nothing to show (no lessons yet, or a search
 /// with no match): the mascot and one friendly line instead of plain grey
 /// text in the middle of the page.
@@ -632,6 +699,7 @@ class _CmsContentItemCard extends ConsumerWidget {
             SkillVideoScreen(
               videoTitle: title,
               videoUrl: item.preferredVideoUrl,
+              videoDurationSeconds: item.videoDurationSeconds,
               thumbnailUrl: item.effectiveThumbnailUrl,
               description: description.isNotEmpty ? description : null,
               axisKey: _resolveCmsItemAxisKey(item) ?? axisKey,
@@ -1015,6 +1083,7 @@ class _EntertainmentDetailScreenState
         SkillVideoScreen(
           videoTitle: title,
           videoUrl: item.preferredVideoUrl,
+          videoDurationSeconds: item.videoDurationSeconds,
           thumbnailUrl: item.effectiveThumbnailUrl,
           description: _localizedCmsItemDescription(context, item),
           quizzes: item.quizzes,
@@ -4426,6 +4495,7 @@ class _MethodContentScreenState extends ConsumerState<MethodContentScreen> {
         SkillVideoScreen(
           videoTitle: title,
           videoUrl: item.preferredVideoUrl,
+          videoDurationSeconds: item.videoDurationSeconds,
           thumbnailUrl: item.effectiveThumbnailUrl,
           description: description.isNotEmpty ? description : null,
           quizzes: item.quizzes,
@@ -4921,6 +4991,7 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
         SkillVideoScreen(
           videoTitle: title,
           videoUrl: item.preferredVideoUrl,
+          videoDurationSeconds: item.videoDurationSeconds,
           thumbnailUrl: item.effectiveThumbnailUrl,
           description: _localizedCmsItemDescription(context, item),
           quizzes: item.quizzes,
@@ -5065,6 +5136,14 @@ class _SkillDetailScreenState extends ConsumerState<SkillDetailScreen> {
   }
 }
 
+/// Seconds before a video lesson's "I'm done" opens: half the video, 30 when
+/// the length is unknown, none when there is no video.
+int skillVideoUnlockSeconds({String? videoUrl, int? durationSeconds}) {
+  if ((videoUrl ?? '').trim().isEmpty) return 0;
+  if (durationSeconds == null || durationSeconds <= 0) return 30;
+  return (durationSeconds / 2).ceil();
+}
+
 // Skill Video Player Screen
 class SkillVideoScreen extends ConsumerStatefulWidget {
   final String videoTitle;
@@ -5076,6 +5155,9 @@ class SkillVideoScreen extends ConsumerStatefulWidget {
   /// Four-axis category (educational/behavioral/skillful/entertaining) so the
   /// completion advances the "Explorer" achievement.
   final String? axisKey;
+
+  /// Length from the CMS. "I'm done" opens after half of it.
+  final int? videoDurationSeconds;
   const SkillVideoScreen({
     super.key,
     required this.videoTitle,
@@ -5084,6 +5166,7 @@ class SkillVideoScreen extends ConsumerStatefulWidget {
     this.description,
     this.quizzes = const [],
     this.axisKey,
+    this.videoDurationSeconds,
   });
 
   @override
@@ -5103,10 +5186,41 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
   String get _activityId =>
       'video_${(widget.videoUrl ?? widget.videoTitle).trim().hashCode}';
 
+  // "I'm done" stays shut until half the video's length has passed since the
+  // page opened (owner's decision, 2026-11-20). The players do not report
+  // playback, so this counts page time, not watched time. Without a known
+  // length it waits 30 seconds; with no video there is nothing to wait for.
+  Timer? _unlockTimer;
+  late int _secondsLeft;
+
+  @override
+  void initState() {
+    super.initState();
+    _secondsLeft = skillVideoUnlockSeconds(
+      videoUrl: widget.videoUrl,
+      durationSeconds: widget.videoDurationSeconds,
+    );
+    if (_secondsLeft > 0) {
+      _unlockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) return;
+        setState(() => _secondsLeft--);
+        if (_secondsLeft <= 0) timer.cancel();
+      });
+    }
+  }
+
   @override
   void dispose() {
+    _unlockTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// "0:42", always left to right.
+  String _clock(int seconds) {
+    final minutes = seconds ~/ 60;
+    final rest = (seconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$rest';
   }
 
   /// Awards XP for finishing the video. If the lesson has quizzes, scrolls
@@ -5371,10 +5485,17 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
-                                onPressed: _completing ? null : _completeVideo,
+                                onPressed: _completing || _secondsLeft > 0
+                                    ? null
+                                    : _completeVideo,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.skillful,
                                   foregroundColor: Colors.white,
+                                  // Waiting: a pale version of the same
+                                  // button, with the time left on it.
+                                  disabledBackgroundColor: AppColors.skillful
+                                      .withValuesCompat(alpha: 0.35),
+                                  disabledForegroundColor: Colors.white,
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 18),
                                   shape: RoundedRectangleBorder(
@@ -5391,11 +5512,39 @@ class _SkillVideoScreenState extends ConsumerState<SkillVideoScreen> {
                                                   Colors.white),
                                         ),
                                       )
-                                    : Text(
-                                        l10n.imDone,
-                                        style: TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold),
+                                    : Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            _secondsLeft > 0
+                                                ? Icons.hourglass_top_rounded
+                                                : _rewardGranted &&
+                                                        widget
+                                                            .quizzes.isNotEmpty
+                                                    ? Icons.quiz_rounded
+                                                    : Icons.check_rounded,
+                                            size: 22,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: Text(
+                                              _secondsLeft > 0
+                                                  ? l10n.videoWatchFirst(
+                                                      _clock(_secondsLeft))
+                                                  // Already credited: the
+                                                  // button only leads on.
+                                                  : _rewardGranted &&
+                                                          widget.quizzes
+                                                              .isNotEmpty
+                                                      ? l10n.videoGoToQuiz
+                                                      : l10n.imDone,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.bold),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                               ),
                             ),
@@ -5769,6 +5918,16 @@ class _EducationalSubjectScreenState
               child: ChildPageHeader(
                   title: _localizedSubjectTitle(widget.subjectTitle, l10n)),
             ),
+            // Subjects with a lesson path open it as a map from here; until
+            // now nothing in the app led to that page.
+            if (lessonPathForSubjectTitle(widget.subjectTitle) case final path?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: _LearningMapEntry(
+                  onOpen: () =>
+                      context.push('${Routes.childLearn}/subject/$path'),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
               child: _LearnSearchField(
@@ -5967,6 +6126,7 @@ class _EducationalSubjectScreenState
         SkillVideoScreen(
           videoTitle: title,
           videoUrl: item.preferredVideoUrl,
+          videoDurationSeconds: item.videoDurationSeconds,
           thumbnailUrl: item.effectiveThumbnailUrl,
           description: _localizedCmsItemDescription(context, item),
           quizzes: item.quizzes,

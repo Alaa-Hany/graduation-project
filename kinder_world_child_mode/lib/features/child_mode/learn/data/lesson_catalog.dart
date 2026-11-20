@@ -222,8 +222,43 @@ const _genericLessons = <LearnLessonBlueprint>[
   ),
 ];
 
+/// The demo lesson path for a subject. Owner's decision (2026-11-20): show
+/// these demo lessons until real Arabic lessons replace them. Subjects with
+/// no path (Arabic, animals, plants …) get an empty list.
 List<LearnLessonBlueprint> lessonsForSubject(String subject) {
-  return const [];
+  switch (subject) {
+    case 'math':
+      return _mathLessons;
+    case 'science':
+      return _scienceLessons;
+    case 'reading':
+      return _readingLessons;
+    case 'history':
+      return _historyLessons;
+    case 'geography':
+      return _geographyLessons;
+    default:
+      return const [];
+  }
+}
+
+/// The lesson path that belongs to a subject card of the educational page
+/// ("Math", "English" …), or null when that subject has no path.
+String? lessonPathForSubjectTitle(String title) {
+  switch (title.trim().toLowerCase()) {
+    case 'math':
+      return 'math';
+    case 'science':
+      return 'science';
+    case 'english':
+      return 'reading';
+    case 'history':
+      return 'history';
+    case 'geography':
+      return 'geography';
+    default:
+      return null;
+  }
 }
 
 LearnLessonBlueprint? lessonBlueprintById(String lessonId) {
