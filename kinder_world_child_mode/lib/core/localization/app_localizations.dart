@@ -1468,6 +1468,7 @@ abstract class AppLocalizations {
   String get adminDashboardWelcome;
   String get adminDashboardSubtitle;
   String get adminDashboardPermissionsTitle;
+  String get adminDashboardSectionsTitle;
 
   // Sidebar labels
   String get adminSidebarOverview;

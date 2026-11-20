@@ -4034,6 +4034,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminDashboardPermissionsTitle => 'Your permissions';
+  @override
+  String get adminDashboardSectionsTitle => 'Sections';
 
   @override
   String get adminMenuTooltip => 'Menu';

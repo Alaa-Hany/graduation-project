@@ -5,6 +5,7 @@ import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/dashboard/admin_presentation_scope.dart';
+import 'package:kinder_world/features/admin/shared/admin_labels.dart';
 import 'package:kinder_world/router.dart';
 
 class _SidebarItem {
@@ -131,24 +132,16 @@ class AdminSidebar extends ConsumerWidget {
         .map((section) => visibleItems(section.items))
         .where((items) => items.isNotEmpty)
         .toList();
-    final quickRoutes = {
-      Routes.adminContent,
-      Routes.adminUsers,
-      Routes.adminSupport,
-      Routes.adminSettings,
-    };
-    final quickAccess = sections
-        .expand((items) => items)
-        .where((item) => quickRoutes.contains(item.route))
-        .take(4)
-        .toList();
 
+    // The header only says who is signed in: the shortcut buttons it used
+    // to carry repeated the list right under it and pushed the last items
+    // off a laptop screen.
     final content = SafeArea(
       child: Column(
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             decoration: BoxDecoration(color: colorScheme.primaryContainer),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,46 +212,12 @@ class AdminSidebar extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          role,
+                          adminRoleLabel(role, l10n),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colorScheme.primary,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-                if (quickAccess.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: quickAccess.map((item) {
-                      final isSelected = selectedRoute == item.route ||
-                          selectedRoute.startsWith('${item.route}/');
-                      return FilledButton.tonal(
-                        onPressed: () {
-                          onClose?.call();
-                          if (!isSelected) {
-                            context.go(item.route);
-                          }
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: isSelected
-                              ? colorScheme.primary
-                              : colorScheme.primary
-                                  .withValuesCompat(alpha: 0.14),
-                          foregroundColor: isSelected
-                              ? colorScheme.onPrimary
-                              : colorScheme.primary,
-                          minimumSize: const Size(0, 34),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                        ),
-                        child: Text(item.label(l10n)),
                       );
                     }).toList(),
                   ),
@@ -341,22 +300,41 @@ class AdminSidebar extends ConsumerWidget {
                       ),
                     ),
                 ],
+                // Logout ends the list instead of being pinned over it, so
+                // no menu item can hide behind it.
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Divider(
+                    height: 1,
+                    color:
+                        colorScheme.outlineVariant.withValuesCompat(alpha: 0.6),
+                  ),
+                ),
+                ListTile(
+                  leading:
+                      Icon(Icons.logout, size: 20, color: colorScheme.error),
+                  title: Text(
+                    l10n.adminLogout,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 2,
+                  ),
+                  onTap: () => _confirmLogout(context, ref, l10n),
+                ),
               ],
             ),
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: Icon(Icons.logout, color: colorScheme.error),
-            title: Text(
-              l10n.adminLogout,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.error,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            onTap: () => _confirmLogout(context, ref, l10n),
-          ),
-          const SizedBox(height: 8),
         ],
       ),
     );
@@ -366,8 +344,9 @@ class AdminSidebar extends ConsumerWidget {
         width: 296,
         decoration: BoxDecoration(
           color: colorScheme.surface,
-          border: Border(
-            right: BorderSide(
+          // The edge that faces the page: right in English, left in Arabic.
+          border: BorderDirectional(
+            end: BorderSide(
               color: colorScheme.outlineVariant.withValuesCompat(alpha: 0.5),
             ),
           ),

@@ -328,6 +328,16 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    // Logout is the last row of the menu list, so a short window scrolls
+    // to it.
+    await tester.scrollUntilVisible(
+      find.text('Logout'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.tap(find.text('Logout'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

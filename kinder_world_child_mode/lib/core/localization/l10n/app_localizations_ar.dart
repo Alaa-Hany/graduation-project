@@ -2101,6 +2101,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminDashboardPermissionsTitle => 'صلاحياتك';
   @override
+  String get adminDashboardSectionsTitle => 'أقسام اللوحة';
+  @override
   String get adminDashboardSubtitle => 'إليك ما يحدث في عالم كيندر';
   @override
   String get adminDashboardWelcome => 'مرحبًا بعودتك';

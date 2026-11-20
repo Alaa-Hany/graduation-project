@@ -454,6 +454,26 @@ commit, then show in the browser.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/parent_language_theme_design_test.dart`,
     `test/parent_settings_subpages_design_test.dart`.
+- Admin overview and sidebar (`/admin/dashboard`, 2026-11-20; plan items
+  45, 51 and the role part of 48): the stat cards were sized from the full
+  width while the page has 24 padding, so two never fitted on a row and
+  everything stacked in one narrow column with half the page empty; they
+  now sit four to a row on a computer and two on a phone. The welcome
+  banner keeps only refresh and the admin's role; its section buttons and
+  the sidebar's shortcut buttons repeated the menu. Section links became a
+  grid without the numbers the stat cards already show (new key
+  `adminDashboardSectionsTitle`). Roles read "المسؤول العام" instead of
+  `super_admin` (shared `admin_labels.dart`). Content axes lead with the
+  app-language name. Audit dates follow the app language and action keys
+  read left to right. The permission list is folded. Sidebar logout is
+  the last row of the list, so it no longer covers items, and the sidebar
+  border is on the side facing the page in Arabic.
+  - Still raw here: audit action keys (`user.disable`); they get names
+    with the audit page.
+  - Preview fakes: `main_preview.dart` answers the admin API paths for the
+    overview, audit, support and categories, and signs in a fake admin.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/admin_dashboard_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
