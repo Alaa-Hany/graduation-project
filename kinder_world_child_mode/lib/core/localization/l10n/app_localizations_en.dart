@@ -4167,6 +4167,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminUsersViewAction => 'View';
+  @override
+  String get adminUsersEmpty => 'No users match these filters';
+
+  @override
+  String get adminUsersNoChildren => 'No children on this account yet';
+
+  @override
+  String adminUsersJoined(String date) => 'Joined $date';
+
 
   @override
   String get adminUsersResetPasswordTitle => 'Reset password';

@@ -2428,6 +2428,15 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminUsersViewAction => 'عرض';
   @override
+  String get adminUsersEmpty => 'لا يوجد مستخدمون بهذه الفلاتر';
+
+  @override
+  String get adminUsersNoChildren => 'لا يوجد أطفال في هذا الحساب بعد';
+
+  @override
+  String adminUsersJoined(String date) => 'انضم في $date';
+
+  @override
   String get adminWelcome => 'بوابة الإدارة';
   @override
   String get advanced => 'متقدم';

@@ -921,12 +921,8 @@ class _AuditFeed extends StatelessWidget {
   }
 
   /// In the app language ("17 نوفمبر، 9:30 ص"), not always English.
-  String _formatDate(BuildContext context, String raw) {
-    final date = DateTime.tryParse(raw)?.toLocal();
-    if (date == null) return raw;
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    return DateFormat.MMMd(locale).add_jm().format(date);
-  }
+  String _formatDate(BuildContext context, String raw) =>
+      adminDateLabel(context, raw);
 }
 
 class _SupportQueue extends StatelessWidget {

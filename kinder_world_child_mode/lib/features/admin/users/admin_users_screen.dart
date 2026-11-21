@@ -3,17 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
-import 'package:kinder_world/core/models/admin_cms_models.dart';
 import 'package:kinder_world/core/models/admin_parent_user.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
 import 'package:kinder_world/features/admin/shared/admin_confirm_dialog.dart';
-import 'package:kinder_world/features/admin/shared/admin_control_center_panel.dart';
-import 'package:kinder_world/features/admin/shared/admin_filter_bar.dart';
 import 'package:kinder_world/features/admin/shared/admin_form_dialog.dart';
 import 'package:kinder_world/features/admin/shared/admin_permission_placeholder.dart';
 import 'package:kinder_world/features/admin/shared/admin_state_widgets.dart';
 import 'package:kinder_world/features/admin/shared/admin_table_widgets.dart';
+import 'package:kinder_world/features/admin/users/admin_user_badges.dart';
 import 'package:kinder_world/router.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/core/widgets/material_compat.dart';
@@ -36,7 +34,6 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   bool _loading = true;
   String? _error;
   List<AdminParentUser> _users = const [];
-  List<AdminCmsAxisSummary> _axes = const [];
   Map<String, dynamic> _pagination = const {};
 
   List<DropdownMenuItem<String>> _planItems(AppLocalizations l10n) => [
@@ -72,21 +69,15 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       _error = null;
     });
     try {
-      final repo = ref.read(adminManagementRepositoryProvider);
-      final results = await Future.wait<dynamic>([
-        repo.fetchUsers(
-          search: _searchController.text,
-          status: _status,
-          page: _page,
-        ),
-        repo.fetchCmsCatalog(),
-      ]);
-      final response = results[0] as AdminPagedResponse<AdminParentUser>;
-      final catalog = results[1] as AdminCmsCatalogResponse;
+      final response =
+          await ref.read(adminManagementRepositoryProvider).fetchUsers(
+                search: _searchController.text,
+                status: _status,
+                page: _page,
+              );
       if (!mounted) return;
       setState(() {
         _users = response.items;
-        _axes = catalog.axes;
         _pagination = response.pagination;
         _loading = false;
       });
@@ -182,8 +173,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminUsersActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminUsersActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -263,8 +253,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminUsersActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminUsersActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -318,6 +307,29 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     await _loadUsers();
   }
 
+  void _setStatus(String status) {
+    if (status == _status) return;
+    setState(() {
+      _status = status;
+      _page = 1;
+    });
+    _loadUsers();
+  }
+
+  void _openUser(AdminParentUser user) =>
+      context.go('${Routes.adminUsers}/${user.id}');
+
+  Widget _actionsFor(AdminParentUser user, bool canEdit, bool canDelete) {
+    return _UserActionsMenu(
+      user: user,
+      canEdit: canEdit,
+      canDelete: canDelete,
+      onEdit: () => _showEditDialog(user),
+      onToggle: () => _toggleEnabled(user, !user.isActive),
+      onDelete: () => _deleteUser(user),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -327,443 +339,198 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     }
 
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final canEdit = admin?.hasPermission('admin.users.edit') ?? false;
     final canCreate = admin?.hasPermission('admin.users.create') ?? false;
     final canDelete = admin?.hasPermission('admin.users.delete') ?? false;
-    final contextActions = [
-      AdminControlCenterAction(
-        icon: Icons.auto_stories_outlined,
-        label: l10n.adminSidebarContent,
-        route: Routes.adminContent,
-        accent: colorScheme.tertiaryContainer,
-      ),
-      AdminControlCenterAction(
-        icon: Icons.child_care_outlined,
-        label: l10n.adminSidebarChildren,
-        route: Routes.adminChildren,
-        accent: colorScheme.secondaryContainer,
-      ),
-      AdminControlCenterAction(
-        icon: Icons.insights_outlined,
-        label: l10n.adminSidebarReports,
-        route: Routes.adminReports,
-        accent: colorScheme.primaryContainer,
-      ),
-      AdminControlCenterAction(
-        icon: Icons.support_agent_outlined,
-        label: l10n.adminSidebarSupport,
-        route: Routes.adminSupport,
-        accent: colorScheme.errorContainer,
-      ),
-    ];
+    const buttonSize = Size(0, 44);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 760;
+        final pad = compact ? 16.0 : 24.0;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // â”€â”€ Page header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              AdminPageHeader(
-                title: l10n.adminUsersTitle,
-                subtitle: l10n.adminUsersSubtitle,
-                actions: [
-                  if (canCreate)
-                    FilledButton.icon(
-                      onPressed: _showCreateDialog,
-                      icon:
-                          const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                      label: Text(l10n.adminUsersCreateAction),
-                    ),
-                  FilledButton.icon(
-                    onPressed: _loadUsers,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.retry),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // â”€â”€ Filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              AdminControlCenterPanel(
-                title: l10n.adminDashboard,
-                actions: contextActions,
-                axes: _axes,
-                categoriesLabel: l10n.adminCmsCategoriesTab,
-                contentsLabel: l10n.adminCmsContentsTab,
-                quizzesLabel: l10n.adminCmsQuizzesTab,
-                onAxisTap: (_) => context.go(Routes.adminContent),
-              ),
-              if (contextActions.isNotEmpty || _axes.isNotEmpty)
-                const SizedBox(height: 20),
-              AdminFilterBar(
+          padding: EdgeInsets.all(pad),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: compact ? double.infinity : 260,
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: l10n.adminUsersSearchLabel,
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+                  AdminPageHeader(
+                    title: l10n.adminUsersTitle,
+                    subtitle: l10n.adminUsersSubtitle,
+                    actions: [
+                      if (canCreate)
+                        FilledButton.icon(
+                          onPressed: _showCreateDialog,
+                          style:
+                              FilledButton.styleFrom(minimumSize: buttonSize),
+                          icon: const Icon(Icons.person_add_alt_1_rounded,
+                              size: 18),
+                          label: Text(l10n.adminUsersCreateAction),
                         ),
+                      OutlinedButton.icon(
+                        onPressed: _loading ? null : _loadUsers,
+                        style:
+                            OutlinedButton.styleFrom(minimumSize: buttonSize),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(l10n.adminRefreshTooltip),
                       ),
-                      onSubmitted: (_) {
-                        _page = 1;
-                        _loadUsers();
-                      },
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: compact ? double.infinity : 320,
+                            child: TextField(
+                              controller: _searchController,
+                              textInputAction: TextInputAction.search,
+                              decoration: InputDecoration(
+                                hintText: l10n.adminUsersSearchLabel,
+                                prefixIcon:
+                                    const Icon(Icons.search_rounded, size: 20),
+                                isDense: true,
+                              ),
+                              onSubmitted: (_) {
+                                _page = 1;
+                                _loadUsers();
+                              },
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final (value, label) in [
+                                ('all', l10n.adminUsersStatusAll),
+                                ('active', l10n.adminUsersStatusActive),
+                                ('disabled', l10n.adminUsersStatusDisabled),
+                              ])
+                                ChoiceChip(
+                                  label: Text(label),
+                                  selected: _status == value,
+                                  onSelected: (_) => _setStatus(value),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(
-                    width: 160,
-                    child: DropdownButtonFormFieldCompat<String>(
-                      initialValue: _status,
-                      isExpanded: true,
-                      isDense: true,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminUsersStatusFilter,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      items: [
-                        DropdownMenuItem(
-                          value: 'all',
-                          child: Text(l10n.adminUsersStatusAll),
-                        ),
-                        DropdownMenuItem(
-                          value: 'active',
-                          child: Text(l10n.adminUsersStatusActive),
-                        ),
-                        DropdownMenuItem(
-                          value: 'disabled',
-                          child: Text(l10n.adminUsersStatusDisabled),
-                        ),
+                  const SizedBox(height: 16),
+                  if (_loading)
+                    const AdminLoadingState()
+                  else if (_error != null)
+                    AdminErrorState(message: _error!, onRetry: _loadUsers)
+                  else if (_users.isEmpty)
+                    AdminEmptyState(
+                      message: l10n.adminUsersEmpty,
+                      icon: Icons.person_search_outlined,
+                    )
+                  else if (compact)
+                    Column(
+                      children: [
+                        for (final user in _users)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _UserCard(
+                              user: user,
+                              onOpen: () => _openUser(user),
+                              actions: _actionsFor(user, canEdit, canDelete),
+                            ),
+                          ),
                       ],
-                      onChanged: (value) {
-                        setState(() {
-                          _status = value ?? 'all';
-                          _page = 1;
-                        });
+                    )
+                  else
+                    AdminDataTableCard(
+                      // Fill the card; scroll sideways only below this.
+                      minTableWidth:
+                          (constraints.maxWidth - pad * 2).clamp(0.0, 1100.0),
+                      columns: [
+                        DataColumn(label: Text(l10n.adminUsersNameColumn)),
+                        DataColumn(label: Text(l10n.adminUsersPlanColumn)),
+                        DataColumn(
+                          label: Text(l10n.adminUsersChildrenColumn),
+                          numeric: true,
+                        ),
+                        DataColumn(label: Text(l10n.adminUsersStatusColumn)),
+                        DataColumn(label: Text(l10n.adminUsersActionsColumn)),
+                      ],
+                      rows: [
+                        for (final user in _users)
+                          DataRow(
+                            cells: [
+                              DataCell(
+                                _NameBlock(user: user),
+                                onTap: () => _openUser(user),
+                              ),
+                              DataCell(AdminUserPlanPill(plan: user.plan)),
+                              DataCell(
+                                Text(
+                                  '${user.childCount}',
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                              ),
+                              DataCell(
+                                AdminUserStatusPill(isActive: user.isActive),
+                              ),
+                              DataCell(
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    TextButton.icon(
+                                      onPressed: () => _openUser(user),
+                                      icon: const Icon(
+                                        Icons.visibility_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.adminUsersViewAction),
+                                    ),
+                                    _actionsFor(user, canEdit, canDelete),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  if (!_loading &&
+                      _error == null &&
+                      (_users.isNotEmpty || _page > 1)) ...[
+                    const SizedBox(height: 16),
+                    AdminPaginationBar(
+                      summary: l10n.adminPaginationSummary(
+                        (_pagination['page'] as int?) ?? _page,
+                        (_pagination['total_pages'] as int?) ?? 1,
+                        (_pagination['total'] as int?) ?? _users.length,
+                      ),
+                      hasPrevious:
+                          (_pagination['has_previous'] as bool?) ?? false,
+                      hasNext: (_pagination['has_next'] as bool?) ?? false,
+                      previousLabel: l10n.adminPaginationPrevious,
+                      nextLabel: l10n.adminPaginationNext,
+                      onPrevious: () {
+                        setState(() => _page -= 1);
+                        _loadUsers();
+                      },
+                      onNext: () {
+                        setState(() => _page += 1);
                         _loadUsers();
                       },
                     ),
-                  ),
+                  ],
+                  // Keeps the last card clear of the bottom edge.
+                  SizedBox(height: pad),
                 ],
               ),
-              const SizedBox(height: 20),
-
-              // â”€â”€ Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              if (_loading)
-                const AdminLoadingState()
-              else if (_error != null)
-                AdminErrorState(message: _error!, onRetry: _loadUsers)
-              else if (_users.isEmpty)
-                AdminEmptyState(message: l10n.adminUsersSubtitle)
-              else if (compact)
-                Column(
-                  children: _users.map((user) {
-                    return Card(
-                      elevation: 0,
-                      margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(
-                          color: colorScheme.outlineVariant
-                              .withValuesCompat(alpha: 0.5),
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 18,
-                                  backgroundColor: colorScheme.primaryContainer,
-                                  child: Text(
-                                    (user.name.isNotEmpty
-                                            ? user.name[0]
-                                            : user.email[0])
-                                        .toUpperCase(),
-                                    style: TextStyle(
-                                      color: colorScheme.onPrimaryContainer,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        user.name.isEmpty ? '-' : user.name,
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                                fontWeight: FontWeight.w600),
-                                      ),
-                                      Text(
-                                        user.email,
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: colorScheme.onSurface
-                                              .withValuesCompat(alpha: 0.6),
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                _StatusChip(
-                                  isActive: user.isActive,
-                                  activeLabel: l10n.adminUsersStatusActive,
-                                  inactiveLabel: l10n.adminUsersStatusDisabled,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                _PlanChip(plan: user.plan),
-                                Chip(
-                                  avatar:
-                                      const Icon(Icons.child_care, size: 14),
-                                  label: Text('${user.childCount}'),
-                                  visualDensity: VisualDensity.compact,
-                                  padding: EdgeInsets.zero,
-                                ),
-                              ],
-                            ),
-                            const Divider(height: 16),
-                            Wrap(
-                              spacing: 4,
-                              runSpacing: 4,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: () => context
-                                      .go('${Routes.adminUsers}/${user.id}'),
-                                  icon: const Icon(Icons.visibility_outlined,
-                                      size: 16),
-                                  label: Text(l10n.adminUsersViewAction),
-                                  style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8)),
-                                ),
-                                TextButton.icon(
-                                  onPressed: canEdit
-                                      ? () => _showEditDialog(user)
-                                      : null,
-                                  icon:
-                                      const Icon(Icons.edit_outlined, size: 16),
-                                  label: Text(l10n.edit),
-                                  style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8)),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () =>
-                                      _toggleEnabled(user, !user.isActive),
-                                  icon: Icon(
-                                    user.isActive
-                                        ? Icons.block_outlined
-                                        : Icons.check_circle_outline,
-                                    size: 16,
-                                    color: user.isActive
-                                        ? colorScheme.error
-                                        : colorScheme.primary,
-                                  ),
-                                  label: Text(
-                                    user.isActive
-                                        ? l10n.adminUsersDisableAction
-                                        : l10n.adminUsersEnableAction,
-                                    style: TextStyle(
-                                      color: user.isActive
-                                          ? colorScheme.error
-                                          : colorScheme.primary,
-                                    ),
-                                  ),
-                                  style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8)),
-                                ),
-                                if (canDelete)
-                                  TextButton.icon(
-                                    onPressed: () => _deleteUser(user),
-                                    icon: Icon(
-                                      Icons.delete_outline,
-                                      size: 16,
-                                      color: colorScheme.error,
-                                    ),
-                                    label: Text(
-                                      l10n.adminUsersDeleteAction,
-                                      style: TextStyle(
-                                        color: colorScheme.error,
-                                      ),
-                                    ),
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                )
-              else
-                AdminDataTableCard(
-                  columns: [
-                    DataColumn(label: Text(l10n.adminUsersNameColumn)),
-                    DataColumn(label: Text(l10n.adminUsersEmailColumn)),
-                    DataColumn(label: Text(l10n.adminUsersPlanColumn)),
-                    DataColumn(label: Text(l10n.adminUsersChildrenColumn)),
-                    DataColumn(label: Text(l10n.adminUsersStatusColumn)),
-                    DataColumn(label: Text(l10n.adminUsersActionsColumn)),
-                  ],
-                  rows: _users.map((user) {
-                    return DataRow(
-                      cells: [
-                        DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              CircleAvatar(
-                                radius: 14,
-                                backgroundColor: colorScheme.primaryContainer,
-                                child: Text(
-                                  (user.name.isNotEmpty
-                                          ? user.name[0]
-                                          : user.email[0])
-                                      .toUpperCase(),
-                                  style: TextStyle(
-                                    color: colorScheme.onPrimaryContainer,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(user.name.isEmpty ? '-' : user.name),
-                            ],
-                          ),
-                        ),
-                        DataCell(Text(user.email)),
-                        DataCell(_PlanChip(plan: user.plan)),
-                        DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.child_care,
-                                  size: 14,
-                                  color: colorScheme.onSurface
-                                      .withValuesCompat(alpha: 0.5)),
-                              const SizedBox(width: 4),
-                              Text('${user.childCount}'),
-                            ],
-                          ),
-                        ),
-                        DataCell(
-                          _StatusChip(
-                            isActive: user.isActive,
-                            activeLabel: l10n.adminUsersStatusActive,
-                            inactiveLabel: l10n.adminUsersStatusDisabled,
-                          ),
-                        ),
-                        DataCell(
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: l10n.adminUsersViewAction,
-                                icon: const Icon(Icons.visibility_outlined,
-                                    size: 18),
-                                onPressed: () => context
-                                    .go('${Routes.adminUsers}/${user.id}'),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              IconButton(
-                                tooltip: l10n.edit,
-                                icon: const Icon(Icons.edit_outlined, size: 18),
-                                onPressed: canEdit
-                                    ? () => _showEditDialog(user)
-                                    : null,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              IconButton(
-                                tooltip: user.isActive
-                                    ? l10n.adminUsersDisableAction
-                                    : l10n.adminUsersEnableAction,
-                                icon: Icon(
-                                  user.isActive
-                                      ? Icons.block_outlined
-                                      : Icons.check_circle_outline,
-                                  size: 18,
-                                  color: user.isActive
-                                      ? colorScheme.error
-                                      : colorScheme.primary,
-                                ),
-                                onPressed: () =>
-                                    _toggleEnabled(user, !user.isActive),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              if (canDelete)
-                                IconButton(
-                                  tooltip: l10n.adminUsersDeleteAction,
-                                  icon: Icon(
-                                    Icons.delete_outline,
-                                    size: 18,
-                                    color: colorScheme.error,
-                                  ),
-                                  onPressed: () => _deleteUser(user),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  }).toList(),
-                ),
-              const SizedBox(height: 16),
-              AdminPaginationBar(
-                summary: l10n.adminPaginationSummary(
-                  (_pagination['page'] as int?) ?? _page,
-                  (_pagination['total_pages'] as int?) ?? 1,
-                  (_pagination['total'] as int?) ?? _users.length,
-                ),
-                hasPrevious: (_pagination['has_previous'] as bool?) ?? false,
-                hasNext: (_pagination['has_next'] as bool?) ?? false,
-                previousLabel: l10n.adminPaginationPrevious,
-                nextLabel: l10n.adminPaginationNext,
-                onPrevious: () {
-                  setState(() => _page -= 1);
-                  _loadUsers();
-                },
-                onNext: () {
-                  setState(() => _page += 1);
-                  _loadUsers();
-                },
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -771,78 +538,186 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
-    required this.isActive,
-    required this.activeLabel,
-    required this.inactiveLabel,
-  });
+/// Name over e-mail. The address reads left to right on an Arabic page.
+class _NameBlock extends StatelessWidget {
+  const _NameBlock({required this.user});
 
-  final bool isActive;
-  final String activeLabel;
-  final String inactiveLabel;
+  final AdminParentUser user;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final background = isActive
-        ? colorScheme.primaryContainer
-        : colorScheme.surfaceContainerHighest;
-    final foreground =
-        isActive ? colorScheme.primary : colorScheme.onSurfaceVariant;
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final hasName = user.name.trim().isNotEmpty;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AdminUserAvatar(user: user),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                hasName ? user.name : l10n.notAvailable,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: hasName
+                      ? null
+                      : theme.colorScheme.onSurface
+                          .withValuesCompat(alpha: 0.5),
+                ),
+              ),
+              Text(
+                user.email,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: TextDirection.ltr,
+                textAlign: rtl ? TextAlign.right : TextAlign.left,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color:
+                      theme.colorScheme.onSurface.withValuesCompat(alpha: 0.6),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        isActive ? activeLabel : inactiveLabel,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: foreground,
+/// Phone layout: one tappable card per parent.
+class _UserCard extends StatelessWidget {
+  const _UserCard({
+    required this.user,
+    required this.onOpen,
+    required this.actions,
+  });
+
+  final AdminParentUser user;
+  final VoidCallback onOpen;
+  final Widget actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 4, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _NameBlock(user: user)),
+                  actions,
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  AdminUserStatusPill(isActive: user.isActive),
+                  AdminUserPlanPill(plan: user.plan),
+                  AdminUserPill(
+                    icon: Icons.child_care_rounded,
+                    label:
+                        '${l10n.adminUsersChildrenColumn} ${user.childCount}',
+                    foreground: colorScheme.onSurfaceVariant,
+                    background: colorScheme.surfaceContainerHighest,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _PlanChip extends StatelessWidget {
-  const _PlanChip({required this.plan});
+/// Edit, enable/disable and delete behind one labelled menu, instead of a
+/// row of bare icons.
+class _UserActionsMenu extends StatelessWidget {
+  const _UserActionsMenu({
+    required this.user,
+    required this.canEdit,
+    required this.canDelete,
+    required this.onEdit,
+    required this.onToggle,
+    required this.onDelete,
+  });
 
-  final String plan;
+  final AdminParentUser user;
+  final bool canEdit;
+  final bool canDelete;
+  final VoidCallback onEdit;
+  final VoidCallback onToggle;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final normalized = plan.trim().toUpperCase();
-    final foreground = switch (normalized) {
-      'PREMIUM' => const Color(0xFF8A5A00),
-      'FAMILY_PLUS' => const Color(0xFF0B7285),
-      _ => colorScheme.onSurfaceVariant,
-    };
-    final background = switch (normalized) {
-      'PREMIUM' => const Color(0xFFFFF3CD),
-      'FAMILY_PLUS' => const Color(0xFFD9F2F7),
-      _ => colorScheme.surfaceContainerHighest,
-    };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        normalized,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: foreground,
+    PopupMenuItem<VoidCallback> item(
+      VoidCallback action,
+      IconData icon,
+      String label, {
+      Color? color,
+      bool enabled = true,
+    }) {
+      return PopupMenuItem<VoidCallback>(
+        value: action,
+        enabled: enabled,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: enabled ? color : null),
+            const SizedBox(width: 12),
+            Text(label, style: TextStyle(color: enabled ? color : null)),
+          ],
         ),
-      ),
+      );
+    }
+
+    return PopupMenuButton<VoidCallback>(
+      tooltip: l10n.moreActions,
+      icon: const Icon(Icons.more_vert_rounded),
+      onSelected: (action) => action(),
+      itemBuilder: (context) => [
+        item(onEdit, Icons.edit_outlined, l10n.edit, enabled: canEdit),
+        user.isActive
+            ? item(
+                onToggle,
+                Icons.block_outlined,
+                l10n.adminUsersDisableAction,
+                color: colorScheme.error,
+              )
+            : item(
+                onToggle,
+                Icons.check_circle_outline,
+                l10n.adminUsersEnableAction,
+                color: colorScheme.primary,
+              ),
+        if (canDelete)
+          item(
+            onDelete,
+            Icons.delete_outline,
+            l10n.adminUsersDeleteAction,
+            color: colorScheme.error,
+          ),
+      ],
     );
   }
 }

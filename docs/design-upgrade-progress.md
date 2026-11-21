@@ -498,6 +498,24 @@ commit, then show in the browser.
     الاختبار". New keys `videoWatchFirst`, `videoGoToQuiz`.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/subject_screen_design_test.dart`, `test/video_done_button_test.dart`.
+- Admin users list and user details (2026-11-21, plan items 46, 47, 48, 52):
+  - The list drops the copied dashboard panel and the extra CMS call; the
+    header has create and a "Refresh" button (it said "Retry"), the filter
+    card holds search plus all / active / disabled chips.
+  - Phone shows one card per user; wide shows a table capped at 1100 with
+    avatar + name + email, plan pill, children count, status pill, "View"
+    and one labelled "More" menu (edit, disable/enable, delete) instead of
+    a row of bare icons. Plans read in the app language, not FREE/PREMIUM.
+  - An empty search says "No users match these filters"; pagination stays
+    when a later page comes back empty so the admin can go back.
+  - Details: profile card (name first, email, status / plan / joined
+    pills, reset password), four stat tiles, children chips, notifications
+    and tickets with dates in the app language, two columns from 900 wide.
+  - New: `admin_user_badges.dart`, `adminPlanLabel` / `adminDateLabel` in
+    `admin_labels.dart` (the overview now uses it too), keys
+    `adminUsersEmpty`, `adminUsersNoChildren`, `adminUsersJoined`.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/admin_users_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

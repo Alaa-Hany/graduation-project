@@ -1639,6 +1639,9 @@ abstract class AppLocalizations {
   String get adminUsersEmailColumn;
   String get adminUsersActionsColumn;
   String get adminUsersViewAction;
+  String get adminUsersEmpty;
+  String get adminUsersNoChildren;
+  String adminUsersJoined(String date);
   String get adminUsersResetPasswordTitle;
   String get adminUsersResetPasswordAction;
   String get adminUsersResetPasswordHint;
