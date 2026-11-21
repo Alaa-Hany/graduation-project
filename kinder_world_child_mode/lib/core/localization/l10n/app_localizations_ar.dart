@@ -1932,6 +1932,48 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminChildrenUpdatedMessage => 'تم تحديث الطفل بنجاح';
   @override
+  String get adminChildrenBirthDate => 'تاريخ الميلاد';
+  @override
+  String get adminChildrenAiSessions => 'جلسات المحادثة';
+  @override
+  String get adminChildrenAiMessages => 'الرسائل';
+  @override
+  String get adminChildrenAiAllowed => 'أُجيب عليها';
+  @override
+  String get adminChildrenAiRefused => 'مرفوضة';
+  @override
+  String get adminChildrenAiRedirected => 'أُعيد توجيهها';
+  @override
+  String get adminChildrenAiLastSession => 'آخر محادثة';
+  @override
+  String get adminChildrenAiFlags => 'تنبيهات الأمان الأخيرة';
+  @override
+  String get adminChildrenAiNoFlags => 'لا توجد تنبيهات أمان.';
+  @override
+  String get adminChildrenAiPrivacyNote => 'يرى ولي الأمر ملخصًا وأرقامًا فقط، دون نص المحادثات.';
+  @override
+  String get adminChildrenAiNoSummary => 'لا توجد محادثات بعد.';
+  @override
+  String get adminChildrenTopicPersonalData => 'معلومات شخصية';
+  @override
+  String get adminChildrenTopicViolence => 'عنف';
+  @override
+  String get adminChildrenTopicSelfHarm => 'إيذاء النفس';
+  @override
+  String get adminChildrenTopicSexualContent => 'محتوى غير لائق';
+  @override
+  String get adminChildrenTopicBullying => 'تنمر أو كراهية';
+  @override
+  String get adminChildrenTopicGeneral => 'عام';
+  @override
+  String get adminChildrenActionEdited => 'تم تعديل الملف';
+  @override
+  String get adminChildrenActionDeactivated => 'تم تعطيل الملف';
+  @override
+  String get adminChildrenActionDeleted => 'تم حذف الملف';
+  @override
+  String get adminChildrenNoActivity => 'لا يوجد نشاط بعد.';
+  @override
   String get adminCmsAddCategory => 'إضافة فئة';
   @override
   String get adminCmsAddContent => 'إضافة محتوى';

@@ -4344,6 +4344,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminChildrenUpdatedMessage => 'Child updated successfully';
 
   @override
+  String get adminChildrenBirthDate => 'Date of birth';
+
+  @override
+  String get adminChildrenAiSessions => 'Chat sessions';
+
+  @override
+  String get adminChildrenAiMessages => 'Messages';
+
+  @override
+  String get adminChildrenAiAllowed => 'Answered';
+
+  @override
+  String get adminChildrenAiRefused => 'Refused';
+
+  @override
+  String get adminChildrenAiRedirected => 'Redirected';
+
+  @override
+  String get adminChildrenAiLastSession => 'Last chat';
+
+  @override
+  String get adminChildrenAiFlags => 'Recent safety flags';
+
+  @override
+  String get adminChildrenAiNoFlags => 'No safety flags.';
+
+  @override
+  String get adminChildrenAiPrivacyNote => 'Parents see a summary and numbers only, not the chat itself.';
+
+  @override
+  String get adminChildrenAiNoSummary => 'No chats yet.';
+
+  @override
+  String get adminChildrenTopicPersonalData => 'Personal information';
+
+  @override
+  String get adminChildrenTopicViolence => 'Violence';
+
+  @override
+  String get adminChildrenTopicSelfHarm => 'Self-harm';
+
+  @override
+  String get adminChildrenTopicSexualContent => 'Inappropriate content';
+
+  @override
+  String get adminChildrenTopicBullying => 'Bullying or hate';
+
+  @override
+  String get adminChildrenTopicGeneral => 'General';
+
+  @override
+  String get adminChildrenActionEdited => 'Profile edited';
+
+  @override
+  String get adminChildrenActionDeactivated => 'Profile deactivated';
+
+  @override
+  String get adminChildrenActionDeleted => 'Profile deleted';
+
+  @override
+  String get adminChildrenNoActivity => 'No activity yet.';
+
+  @override
   String get adminChildrenDeactivateTitle => 'Deactivate child';
 
   @override

@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/models/admin_child_record.dart';
+import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
+import 'package:kinder_world/features/admin/children/admin_child_badges.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
 import 'package:kinder_world/features/admin/shared/admin_confirm_dialog.dart';
-import 'package:kinder_world/features/admin/shared/admin_filter_bar.dart';
 import 'package:kinder_world/features/admin/shared/admin_form_dialog.dart';
 import 'package:kinder_world/features/admin/shared/admin_permission_placeholder.dart';
 import 'package:kinder_world/features/admin/shared/admin_state_widgets.dart';
 import 'package:kinder_world/features/admin/shared/admin_table_widgets.dart';
-import 'package:kinder_world/core/utils/color_compat.dart';
-import 'package:kinder_world/core/widgets/material_compat.dart';
+import 'package:kinder_world/features/admin/users/admin_user_badges.dart';
+import 'package:kinder_world/router.dart';
 
 /// IMPORTANT:
 /// All UI text must use AppLocalizations.
@@ -75,6 +77,23 @@ class _AdminChildrenScreenState extends ConsumerState<AdminChildrenScreen> {
       });
     }
   }
+
+  void _applyFilters() {
+    setState(() => _page = 1);
+    _loadChildren();
+  }
+
+  void _setActive(bool? value) {
+    if (value == _active) return;
+    setState(() {
+      _active = value;
+      _page = 1;
+    });
+    _loadChildren();
+  }
+
+  void _openChild(AdminChildRecord child) =>
+      context.go('${Routes.adminChildren}/${child.id}');
 
   Future<void> _edit(AdminChildRecord child) async {
     final l10n = AppLocalizations.of(context)!;
@@ -215,462 +234,180 @@ class _AdminChildrenScreenState extends ConsumerState<AdminChildrenScreen> {
     }
   }
 
+  Widget? _actionsFor(AdminChildRecord child, bool canEdit, bool canDelete) {
+    if (!canEdit && !canDelete) return null;
+    return _ChildActionsMenu(
+      child: child,
+      canEdit: canEdit,
+      canDelete: canDelete,
+      onEdit: () => _edit(child),
+      onDeactivate: () => _deactivate(child),
+      onDelete: () => _delete(child),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final admin = ref.watch(currentAdminProvider);
-    final canWrite = admin?.hasPermission('admin.children.edit') ?? false;
-    final canDelete = admin?.hasPermission('admin.children.delete') ?? false;
-
     if (!(admin?.hasPermission('admin.children.view') ?? false)) {
       return const AdminPermissionPlaceholder();
     }
 
-    final outlineBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide:
-          BorderSide(color: colorScheme.outline.withValuesCompat(alpha: 0.5)),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: colorScheme.primary),
-    );
+    final theme = Theme.of(context);
+    final canEdit = admin?.hasPermission('admin.children.edit') ?? false;
+    final canDelete = admin?.hasPermission('admin.children.delete') ?? false;
+    const buttonSize = Size(0, 44);
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final compact = constraints.maxWidth < 760;
+        final pad = compact ? 16.0 : 24.0;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              AdminPageHeader(
-                title: l10n.adminChildrenTitle,
-                subtitle: l10n.adminChildrenSubtitle,
-                actions: [
-                  OutlinedButton.icon(
-                    onPressed: _loading ? null : _loadChildren,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.adminRefreshTooltip),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // â”€â”€ Filter Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              AdminFilterBar(
-                trailing: FilledButton.icon(
-                  onPressed: () {
-                    setState(() => _page = 1);
-                    _loadChildren();
-                  },
-                  icon: const Icon(Icons.search_rounded, size: 18),
-                  label: Text(l10n.adminAuditApplyFilters),
-                ),
+          padding: EdgeInsets.all(pad),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: 180,
-                    child: TextField(
-                      controller: _parentIdController,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminChildrenParentFilter,
-                        prefixIcon:
-                            const Icon(Icons.person_outline_rounded, size: 18),
-                        border: outlineBorder,
-                        enabledBorder: outlineBorder,
-                        focusedBorder: focusedBorder,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
+                  AdminPageHeader(
+                    title: l10n.adminChildrenTitle,
+                    subtitle: l10n.adminChildrenSubtitle,
+                    actions: [
+                      OutlinedButton.icon(
+                        onPressed: _loading ? null : _loadChildren,
+                        style:
+                            OutlinedButton.styleFrom(minimumSize: buttonSize),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(l10n.adminRefreshTooltip),
                       ),
-                      onSubmitted: (_) {
-                        setState(() => _page = 1);
-                        _loadChildren();
-                      },
-                    ),
+                    ],
                   ),
-                  SizedBox(
-                    width: 120,
-                    child: TextField(
-                      controller: _ageController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminChildrenAgeFilter,
-                        prefixIcon: const Icon(Icons.cake_outlined, size: 18),
-                        border: outlineBorder,
-                        enabledBorder: outlineBorder,
-                        focusedBorder: focusedBorder,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                      ),
-                      onSubmitted: (_) {
-                        setState(() => _page = 1);
-                        _loadChildren();
-                      },
-                    ),
+                  const SizedBox(height: 20),
+                  _FilterCard(
+                    compact: compact,
+                    parentIdController: _parentIdController,
+                    ageController: _ageController,
+                    active: _active,
+                    onActiveChanged: _setActive,
+                    onApply: _applyFilters,
                   ),
-                  SizedBox(
-                    width: 160,
-                    child: DropdownButtonFormFieldCompat<bool?>(
-                      initialValue: _active,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminChildrenStatusFilter,
-                        prefixIcon:
-                            const Icon(Icons.toggle_on_outlined, size: 18),
-                        border: outlineBorder,
-                        enabledBorder: outlineBorder,
-                        focusedBorder: focusedBorder,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                      ),
-                      items: [
-                        DropdownMenuItem(
-                          value: null,
-                          child: Text(l10n.adminUsersStatusAll),
-                        ),
-                        DropdownMenuItem(
-                          value: true,
-                          child: Text(l10n.adminUsersStatusActive),
-                        ),
-                        DropdownMenuItem(
-                          value: false,
-                          child: Text(l10n.adminUsersStatusDisabled),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        setState(() {
-                          _active = v;
-                          _page = 1;
-                        });
-                        _loadChildren();
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // â”€â”€ Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              if (_loading)
-                const AdminLoadingState()
-              else if (_error != null)
-                AdminErrorState(message: _error!, onRetry: _loadChildren)
-              else if (_children.isEmpty)
-                AdminEmptyState(
-                  message: l10n.adminChildrenNoChildren,
-                  icon: Icons.child_care_outlined,
-                )
-              else
-                AdminDataTableCard(
-                  mobileBreakpoint: 860,
-                  mobileBuilder: (context) => Column(
-                    children: _children
-                        .map(
-                          (child) => Card(
-                            elevation: 0,
-                            margin: const EdgeInsets.only(bottom: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(
-                                color: colorScheme.outlineVariant
-                                    .withValuesCompat(alpha: 0.5),
-                              ),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 18,
-                                        backgroundColor:
-                                            colorScheme.primaryContainer,
-                                        child: Text(
-                                          child.name.isNotEmpty
-                                              ? child.name[0].toUpperCase()
-                                              : '?',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: colorScheme.primary,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              child.name,
-                                              style: theme.textTheme.titleSmall
-                                                  ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w700),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              child.parent?['name']
-                                                      as String? ??
-                                                  '#${child.parentId}',
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                color: colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      _ChildStatusChip(
-                                        isActive: child.isActive,
-                                        activeLabel:
-                                            l10n.adminUsersStatusActive,
-                                        inactiveLabel:
-                                            l10n.adminUsersStatusDisabled,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      Chip(
-                                        label: Text(
-                                          '${l10n.adminChildrenAgeColumn}: ${child.age?.toString() ?? '-'}',
-                                        ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                      Chip(
-                                        label: Text('#${child.id}'),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                    ],
-                                  ),
-                                  if (canWrite || canDelete) ...[
-                                    const Divider(height: 20),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: [
-                                        if (canWrite)
-                                          TextButton.icon(
-                                            onPressed: () => _edit(child),
-                                            icon: const Icon(
-                                                Icons.edit_outlined,
-                                                size: 16),
-                                            label: Text(l10n.edit),
-                                          ),
-                                        if (canDelete)
-                                          TextButton.icon(
-                                            onPressed: child.isActive
-                                                ? () => _deactivate(child)
-                                                : null,
-                                            icon: const Icon(
-                                                Icons.block_outlined,
-                                                size: 16),
-                                            label: Text(l10n
-                                                .adminChildrenDeactivateAction),
-                                            style: TextButton.styleFrom(
-                                              foregroundColor: child.isActive
-                                                  ? colorScheme.error
-                                                  : colorScheme
-                                                      .onSurfaceVariant,
-                                            ),
-                                          ),
-                                        if (canDelete)
-                                          TextButton.icon(
-                                            onPressed: () => _delete(child),
-                                            icon: Icon(Icons.delete_outline,
-                                                size: 16,
-                                                color: colorScheme.error),
-                                            label: Text(
-                                              l10n.adminChildrenDeleteAction,
-                                              style: TextStyle(
-                                                color: colorScheme.error,
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ],
-                                ],
-                              ),
+                  const SizedBox(height: 16),
+                  if (_loading)
+                    const AdminLoadingState()
+                  else if (_error != null)
+                    AdminErrorState(message: _error!, onRetry: _loadChildren)
+                  else if (_children.isEmpty)
+                    AdminEmptyState(
+                      message: l10n.adminChildrenNoChildren,
+                      icon: Icons.child_care_outlined,
+                    )
+                  else if (compact)
+                    Column(
+                      children: [
+                        for (final child in _children)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _ChildCard(
+                              child: child,
+                              onOpen: () => _openChild(child),
+                              actions: _actionsFor(child, canEdit, canDelete),
                             ),
                           ),
-                        )
-                        .toList(),
-                  ),
-                  columns: [
-                    DataColumn(
-                      label: Text(
-                        l10n.adminChildrenNameColumn,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        l10n.adminChildrenParentColumn,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        l10n.adminChildrenAgeColumn,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        l10n.adminChildrenStatusColumn,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    DataColumn(
-                      label: Text(
-                        l10n.adminChildrenActionsColumn,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                  rows: _children
-                      .map(
-                        (child) => DataRow(
-                          cells: [
-                            // Name cell with avatar initial
-                            DataCell(
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 14,
-                                    backgroundColor:
-                                        colorScheme.primaryContainer,
-                                    child: Text(
-                                      child.name.isNotEmpty
-                                          ? child.name[0].toUpperCase()
-                                          : '?',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: colorScheme.primary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    child.name,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w500),
-                                  ),
-                                ],
+                      ],
+                    )
+                  else
+                    AdminDataTableCard(
+                      // Fill the card; scroll sideways only below this.
+                      minTableWidth:
+                          (constraints.maxWidth - pad * 2).clamp(0.0, 1100.0),
+                      columns: [
+                        DataColumn(label: Text(l10n.adminChildrenNameColumn)),
+                        DataColumn(
+                          label: Text(l10n.adminChildrenParentColumn),
+                        ),
+                        DataColumn(
+                          label: Text(l10n.adminChildrenAgeColumn),
+                          numeric: true,
+                        ),
+                        DataColumn(
+                          label: Text(l10n.adminChildrenStatusColumn),
+                        ),
+                        DataColumn(
+                          label: Text(l10n.adminChildrenActionsColumn),
+                        ),
+                      ],
+                      rows: [
+                        for (final child in _children)
+                          DataRow(
+                            cells: [
+                              DataCell(
+                                _NameBlock(child: child),
+                                onTap: () => _openChild(child),
                               ),
-                            ),
-                            // Parent cell
-                            DataCell(
-                              Text(
-                                child.parent?['name'] as String? ??
-                                    '#${child.parentId}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurface
-                                      .withValuesCompat(alpha: 0.7),
+                              DataCell(_ParentBlock(child: child)),
+                              DataCell(
+                                Text(
+                                  child.age?.toString() ?? '–',
+                                  style: theme.textTheme.titleSmall,
                                 ),
                               ),
-                            ),
-                            // Age cell
-                            DataCell(
-                              Text(
-                                child.age?.toString() ?? '-',
-                                style: theme.textTheme.bodySmall,
+                              DataCell(
+                                AdminUserStatusPill(isActive: child.isActive),
                               ),
-                            ),
-                            // Status chip
-                            DataCell(
-                              _ChildStatusChip(
-                                isActive: child.isActive,
-                                activeLabel: l10n.adminUsersStatusActive,
-                                inactiveLabel: l10n.adminUsersStatusDisabled,
-                              ),
-                            ),
-                            // Actions
-                            DataCell(
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(Icons.edit_outlined,
-                                        size: 18),
-                                    tooltip: l10n.edit,
-                                    color: colorScheme.primary,
-                                    onPressed:
-                                        canWrite ? () => _edit(child) : null,
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  if (canDelete)
-                                    IconButton(
-                                      icon: const Icon(Icons.block_outlined,
-                                          size: 18),
-                                      tooltip:
-                                          l10n.adminChildrenDeactivateAction,
-                                      color: child.isActive
-                                          ? colorScheme.error
-                                          : colorScheme.onSurface
-                                              .withValuesCompat(alpha: 0.3),
-                                      onPressed: child.isActive
-                                          ? () => _deactivate(child)
-                                          : null,
-                                      visualDensity: VisualDensity.compact,
+                              DataCell(
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    TextButton.icon(
+                                      onPressed: () => _openChild(child),
+                                      icon: const Icon(
+                                        Icons.visibility_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(l10n.adminUsersViewAction),
                                     ),
-                                  if (canDelete)
-                                    IconButton(
-                                      icon: Icon(Icons.delete_outline,
-                                          size: 18, color: colorScheme.error),
-                                      tooltip: l10n.adminChildrenDeleteAction,
-                                      onPressed: () => _delete(child),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                ],
+                                    if (_actionsFor(child, canEdit, canDelete)
+                                        case final menu?)
+                                      menu,
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      )
-                      .toList(),
-                ),
-
-              // â”€â”€ Pagination â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              if (!_loading && _error == null && _children.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                AdminPaginationBar(
-                  summary: l10n.adminPaginationSummary(
-                    (_pagination['page'] as int?) ?? _page,
-                    (_pagination['total_pages'] as int?) ?? 1,
-                    (_pagination['total'] as int?) ?? _children.length,
-                  ),
-                  hasPrevious: (_pagination['has_previous'] as bool?) ?? false,
-                  hasNext: (_pagination['has_next'] as bool?) ?? false,
-                  previousLabel: l10n.adminPaginationPrevious,
-                  nextLabel: l10n.adminPaginationNext,
-                  onPrevious: () {
-                    setState(() => _page -= 1);
-                    _loadChildren();
-                  },
-                  onNext: () {
-                    setState(() => _page += 1);
-                    _loadChildren();
-                  },
-                ),
-              ],
-            ],
+                            ],
+                          ),
+                      ],
+                    ),
+                  if (!_loading &&
+                      _error == null &&
+                      (_children.isNotEmpty || _page > 1)) ...[
+                    const SizedBox(height: 16),
+                    AdminPaginationBar(
+                      summary: l10n.adminPaginationSummary(
+                        (_pagination['page'] as int?) ?? _page,
+                        (_pagination['total_pages'] as int?) ?? 1,
+                        (_pagination['total'] as int?) ?? _children.length,
+                      ),
+                      hasPrevious:
+                          (_pagination['has_previous'] as bool?) ?? false,
+                      hasNext: (_pagination['has_next'] as bool?) ?? false,
+                      previousLabel: l10n.adminPaginationPrevious,
+                      nextLabel: l10n.adminPaginationNext,
+                      onPrevious: () {
+                        setState(() => _page -= 1);
+                        _loadChildren();
+                      },
+                      onNext: () {
+                        setState(() => _page += 1);
+                        _loadChildren();
+                      },
+                    ),
+                  ],
+                  // Keeps the last card clear of the bottom edge.
+                  SizedBox(height: pad),
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -678,36 +415,346 @@ class _AdminChildrenScreenState extends ConsumerState<AdminChildrenScreen> {
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Status Chip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-class _ChildStatusChip extends StatelessWidget {
-  const _ChildStatusChip({
-    required this.isActive,
-    required this.activeLabel,
-    required this.inactiveLabel,
+/// Parent id and age as two short fields, status as chips, one apply button.
+class _FilterCard extends StatelessWidget {
+  const _FilterCard({
+    required this.compact,
+    required this.parentIdController,
+    required this.ageController,
+    required this.active,
+    required this.onActiveChanged,
+    required this.onApply,
   });
 
-  final bool isActive;
-  final String activeLabel;
-  final String inactiveLabel;
+  final bool compact;
+  final TextEditingController parentIdController;
+  final TextEditingController ageController;
+  final bool? active;
+  final ValueChanged<bool?> onActiveChanged;
+  final VoidCallback onApply;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: isActive ? scheme.primaryContainer : scheme.errorContainer,
-        borderRadius: BorderRadius.circular(999),
+    final l10n = AppLocalizations.of(context)!;
+
+    Widget field(
+      TextEditingController controller,
+      String hint,
+      IconData icon,
+    ) {
+      return TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: hint,
+          prefixIcon: Icon(icon, size: 20),
+          isDense: true,
+        ),
+        onSubmitted: (_) => onApply(),
+      );
+    }
+
+    final parentField = field(
+      parentIdController,
+      l10n.adminChildrenParentFilter,
+      Icons.person_search_outlined,
+    );
+    final ageField = field(
+      ageController,
+      l10n.adminChildrenAgeFilter,
+      Icons.cake_outlined,
+    );
+    final chips = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (value, label) in [
+          (null, l10n.adminUsersStatusAll),
+          (true, l10n.adminUsersStatusActive),
+          (false, l10n.adminUsersStatusDisabled),
+        ])
+          ChoiceChip(
+            label: Text(label),
+            selected: active == value,
+            onSelected: (_) => onActiveChanged(value),
+          ),
+      ],
+    );
+    final apply = FilledButton.icon(
+      onPressed: onApply,
+      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+      icon: const Icon(Icons.search_rounded, size: 18),
+      label: Text(l10n.adminAuditApplyFilters),
+    );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(flex: 3, child: parentField),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 2, child: ageField),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  chips,
+                  const SizedBox(height: 12),
+                  apply,
+                ],
+              )
+            : Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(width: 220, child: parentField),
+                  SizedBox(width: 140, child: ageField),
+                  chips,
+                  apply,
+                ],
+              ),
       ),
-      child: Text(
-        isActive ? activeLabel : inactiveLabel,
-        style: TextStyle(
-          color: isActive ? scheme.primary : scheme.error,
-          fontWeight: FontWeight.w600,
-          fontSize: 12,
+    );
+  }
+}
+
+/// Avatar and name; the parent sits under the name on a phone.
+class _NameBlock extends StatelessWidget {
+  const _NameBlock({required this.child, this.showParent = false});
+
+  final AdminChildRecord child;
+  final bool showParent;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final hasName = child.name.trim().isNotEmpty;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AdminChildAvatar(name: child.name),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                hasName ? child.name : l10n.notAvailable,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: hasName
+                      ? null
+                      : theme.colorScheme.onSurface
+                          .withValuesCompat(alpha: 0.5),
+                ),
+              ),
+              if (showParent)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.family_restroom_rounded,
+                      size: 14,
+                      color: theme.colorScheme.onSurface
+                          .withValuesCompat(alpha: 0.55),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        adminChildParentLabel(child, l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurface
+                              .withValuesCompat(alpha: 0.6),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Parent name over e-mail. The address reads left to right on an Arabic
+/// page.
+class _ParentBlock extends StatelessWidget {
+  const _ParentBlock({required this.child});
+
+  final AdminChildRecord child;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final email = adminChildParentEmail(child);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          adminChildParentLabel(child, l10n),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyMedium,
+        ),
+        if (email != null)
+          Text(
+            email,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textDirection: TextDirection.ltr,
+            textAlign: rtl ? TextAlign.right : TextAlign.left,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValuesCompat(alpha: 0.6),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Phone layout: one tappable card per child.
+class _ChildCard extends StatelessWidget {
+  const _ChildCard({
+    required this.child,
+    required this.onOpen,
+    required this.actions,
+  });
+
+  final AdminChildRecord child;
+  final VoidCallback onOpen;
+  final Widget? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            14,
+            12,
+            actions == null ? 14 : 4,
+            14,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _NameBlock(child: child, showParent: true)),
+                  if (actions != null) actions!,
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  AdminUserStatusPill(isActive: child.isActive),
+                  if (child.age != null)
+                    AdminUserPill(
+                      icon: Icons.cake_outlined,
+                      label: '${l10n.adminChildrenAgeColumn} ${child.age}',
+                      foreground: colorScheme.onSurfaceVariant,
+                      background: colorScheme.surfaceContainerHighest,
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Edit, deactivate and delete behind one labelled menu.
+class _ChildActionsMenu extends StatelessWidget {
+  const _ChildActionsMenu({
+    required this.child,
+    required this.canEdit,
+    required this.canDelete,
+    required this.onEdit,
+    required this.onDeactivate,
+    required this.onDelete,
+  });
+
+  final AdminChildRecord child;
+  final bool canEdit;
+  final bool canDelete;
+  final VoidCallback onEdit;
+  final VoidCallback onDeactivate;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    PopupMenuItem<VoidCallback> item(
+      VoidCallback action,
+      IconData icon,
+      String label, {
+      Color? color,
+      bool enabled = true,
+    }) {
+      return PopupMenuItem<VoidCallback>(
+        value: action,
+        enabled: enabled,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: enabled ? color : null),
+            const SizedBox(width: 12),
+            Text(label, style: TextStyle(color: enabled ? color : null)),
+          ],
+        ),
+      );
+    }
+
+    return PopupMenuButton<VoidCallback>(
+      tooltip: l10n.moreActions,
+      icon: const Icon(Icons.more_vert_rounded),
+      onSelected: (action) => action(),
+      itemBuilder: (context) => [
+        if (canEdit) item(onEdit, Icons.edit_outlined, l10n.edit),
+        if (canDelete) ...[
+          // Deactivating is one way here; the API has no re-activate.
+          item(
+            onDeactivate,
+            Icons.block_outlined,
+            l10n.adminChildrenDeactivateAction,
+            color: colorScheme.error,
+            enabled: child.isActive,
+          ),
+          item(
+            onDelete,
+            Icons.delete_outline,
+            l10n.adminChildrenDeleteAction,
+            color: colorScheme.error,
+          ),
+        ],
+      ],
     );
   }
 }

@@ -516,6 +516,26 @@ commit, then show in the browser.
     `adminUsersEmpty`, `adminUsersNoChildren`, `adminUsersJoined`.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/admin_users_design_test.dart`.
+- Admin children list and child details (2026-11-21):
+  - The list follows the users list: capped at 1100, a filter card with
+    parent id, age, all / active / disabled chips and one apply button.
+    Phone shows one tappable card per child (name, parent, status and age
+    pills); wide shows a table with parent name over e-mail, a status pill,
+    "View" and one labelled "More" menu (edit, deactivate, delete).
+  - Tapping a child now opens `/admin/children/<id>` (asked first; the route
+    already existed but nothing linked to it).
+  - Details: profile card (name, parent, status / age / birthday / joined /
+    id pills), four stat tiles (days since created, chat sessions, messages,
+    audit events), AI buddy card (parent summary, answered / redirected /
+    refused counts, last chat, recent safety flags with readable topics,
+    privacy note) and an activity card with readable actions. Dates read in
+    the app language; no raw keys like `child.edit` or `personal_data`.
+  - Data fix (Flutter only): the models read the shape the API really sends
+    (`items`, `summary.audit_count`, `recent_activity`, `created_at`), so the
+    activity and counts were always empty before. Old names still parse.
+  - New: `admin_child_badges.dart`, 21 `adminChildren*` keys.
+  - Seen by eye: phone 390 and 1280, Arabic, light and dark.
+    `test/admin_children_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
