@@ -4432,6 +4432,12 @@ class AppLocalizationsEn extends AppLocalizations {
       count == 1 ? '1 question' : '$count questions';
 
   @override
+  String get adminSupportUnassigned => 'Not assigned yet';
+
+  @override
+  String get adminSupportTeam => 'Support team';
+
+  @override
   String get adminChildrenDeactivateTitle => 'Deactivate child';
 
   @override

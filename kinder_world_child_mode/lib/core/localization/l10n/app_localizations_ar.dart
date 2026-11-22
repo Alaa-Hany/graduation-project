@@ -2007,6 +2007,12 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String adminCmsQuestionCount(int count) =>
       _counted(count, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا');
+
+  @override
+  String get adminSupportUnassigned => 'لم تُسنَد بعد';
+
+  @override
+  String get adminSupportTeam => 'فريق الدعم';
   @override
   String get adminCmsAddCategory => 'إضافة فئة';
   @override

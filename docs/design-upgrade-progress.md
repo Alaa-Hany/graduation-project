@@ -574,6 +574,20 @@ commit, then show in the browser.
     ("Open", "In progress"); the garbled "آ·" separator is gone.
   - Usage left, subscriptions and tickets right from 900 px; page capped at
     1100 px. Test: 	est/admin_analytics_design_test.dart.
+- Admin support (2026-11-22):
+  - Removed the repeated "Admin dashboard" panel (item 46) and the content
+    catalog request it needed; "Retry" is now "Refresh".
+  - Ticket rows are cards with a two-line subject, status pill, category and
+    requester, a preview, the message count and the date; the open one is
+    outlined. On a phone, tapping a ticket scrolls to its details.
+  - Details show labelled facts (requester name and email, assignee or "Not
+    assigned yet", category, last update) instead of "Label: -" text; dates
+    follow the page language instead of a fixed English format. Close is a
+    red text button apart from Reply / Assign / Resolve.
+  - The thread is chat bubbles: requester on the reading side, team on the
+    other; a team reply without an email reads "Support team".
+  - Empty list shows one empty state and no pager. Phone filters no longer
+    overflow. Test: `test/admin_support_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

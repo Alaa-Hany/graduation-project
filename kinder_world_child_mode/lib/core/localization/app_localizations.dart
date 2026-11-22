@@ -1692,6 +1692,8 @@ abstract class AppLocalizations {
   String adminCmsContentCount(int count);
   String adminCmsQuizCount(int count);
   String adminCmsQuestionCount(int count);
+  String get adminSupportUnassigned;
+  String get adminSupportTeam;
   String get adminChildrenDeactivateTitle;
   String get adminChildrenDeactivateConfirm;
   String get adminChildrenDeactivateAction;
