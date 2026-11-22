@@ -4245,6 +4245,127 @@ class AppLocalizationsEn extends AppLocalizations {
       'Action failed: $reason';
 
   @override
+  String get adminSubscriptionsStatusPastDue => 'Payment overdue';
+
+  @override
+  String get adminSubscriptionsStatusCanceled => 'Canceled';
+
+  @override
+  String get adminSubscriptionsStatusExpired => 'Expired';
+
+  @override
+  String get adminSubscriptionsStatusPending => 'Awaiting activation';
+
+  @override
+  String get adminSubscriptionsStartedAt => 'Started';
+
+  @override
+  String get adminSubscriptionsRenewsOn => 'Renews on';
+
+  @override
+  String get adminSubscriptionsEndsOn => 'Ends on';
+
+  @override
+  String get adminSubscriptionsLastPayment => 'Last payment';
+
+  @override
+  String get adminSubscriptionsProvider => 'Paid through';
+
+  @override
+  String get adminSubscriptionsMemberSince => 'Member since';
+
+  @override
+  String get adminSubscriptionsProviderInternal => 'The app';
+
+  @override
+  String get adminSubscriptionsByAdmin => 'By an admin';
+
+  @override
+  String get adminSubscriptionsPaymentSucceeded => 'Paid';
+
+  @override
+  String get adminSubscriptionsPaymentFailed => 'Failed';
+
+  @override
+  String get adminSubscriptionsPaymentPending => 'Pending';
+
+  @override
+  String get adminSubscriptionsPaymentActionRequired => 'Needs action';
+
+  @override
+  String get adminSubscriptionsPaymentNone => 'No payments';
+
+  @override
+  String get adminSubscriptionsEventRenewed => 'Renewed';
+
+  @override
+  String get adminSubscriptionsEventPlanChanged => 'Plan changed';
+
+  @override
+  String get adminSubscriptionsEventSubscribed => 'Subscribed';
+
+  @override
+  String get adminSubscriptionsEventPaymentFailed => 'Payment failed';
+
+  @override
+  String get adminSubscriptionsEventRefunded => 'Refunded';
+
+  @override
+  String get adminSubscriptionsEventRefundFailed => 'Refund failed';
+
+  @override
+  String get adminSubscriptionsEventOther => 'Subscription update';
+
+  @override
+  String get adminSubscriptionsCharge => 'Payment';
+
+  @override
+  String get adminSubscriptionsHistoryEvents => 'Subscription activity';
+
+  @override
+  String get adminSubscriptionsHistoryBilling => 'Billing';
+
+  @override
+  String get adminSubscriptionsHistoryAttempts => 'Payment attempts';
+
+  @override
+  String get adminSubscriptionsHistoryEmpty => 'No billing activity yet.';
+
+  @override
+  String get adminSubscriptionsFeatureBasicReports => 'Basic reports';
+
+  @override
+  String get adminSubscriptionsFeatureNotifications => 'Notifications';
+
+  @override
+  String get adminSubscriptionsFeatureParentalControls => 'Parental controls';
+
+  @override
+  String get adminSubscriptionsFeatureAdvancedReports => 'Advanced reports';
+
+  @override
+  String get adminSubscriptionsFeatureAiInsights => 'AI insights';
+
+  @override
+  String get adminSubscriptionsFeatureSmartNotifications => 'Smart notifications';
+
+  @override
+  String get adminSubscriptionsFeatureOffline => 'Offline downloads';
+
+  @override
+  String get adminSubscriptionsFeatureUnlimitedChildren => 'Unlimited children';
+
+  @override
+  String get adminSubscriptionsFeatureFamilyDashboard => 'Family dashboard';
+
+  @override
+  String get adminSubscriptionsFeaturePrioritySupport => 'Priority support';
+
+  @override
+  String adminSubscriptionsChildrenCount(int count) =>
+      count == 1 ? '1 child' : '$count children';
+
+  @override
   String get adminUsersDisableTitle => 'Disable user';
 
   @override

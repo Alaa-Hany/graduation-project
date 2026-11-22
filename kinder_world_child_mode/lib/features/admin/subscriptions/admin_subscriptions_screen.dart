@@ -1,17 +1,19 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/models/admin_subscription_models.dart';
+import 'package:kinder_world/core/utils/color_compat.dart';
+import 'package:kinder_world/core/widgets/material_compat.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
 import 'package:kinder_world/features/admin/shared/admin_filter_bar.dart';
+import 'package:kinder_world/features/admin/shared/admin_labels.dart';
 import 'package:kinder_world/features/admin/shared/admin_permission_placeholder.dart';
 import 'package:kinder_world/features/admin/shared/admin_state_widgets.dart';
 import 'package:kinder_world/features/admin/shared/admin_table_widgets.dart';
-import 'package:kinder_world/core/utils/color_compat.dart';
-import 'package:kinder_world/core/widgets/material_compat.dart';
+import 'package:kinder_world/features/admin/users/admin_user_badges.dart';
 
 class AdminSubscriptionsScreen extends ConsumerStatefulWidget {
   const AdminSubscriptionsScreen({super.key});
@@ -34,14 +36,20 @@ class _AdminSubscriptionsScreenState
   String _status = '';
   String _plan = '';
   int _page = 1;
+  bool _compact = false;
 
   final _searchController = TextEditingController();
+  final _detailsKey = GlobalKey();
+
+  // Buttons take the theme's full width; let them keep their own size.
+  static final _naturalSize =
+      ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 44)));
 
   List<DropdownMenuItem<String>> _planItems(AppLocalizations l10n) => [
         DropdownMenuItem(value: 'FREE', child: Text(l10n.adminPlanFree)),
         DropdownMenuItem(value: 'PREMIUM', child: Text(l10n.adminPlanPremium)),
         DropdownMenuItem(
-            value: 'FAMILY_PLUS', child: Text(l10n.familyPlanLabel)),
+            value: 'FAMILY_PLUS', child: Text(l10n.adminPlanFamilyPlus)),
       ];
 
   @override
@@ -54,26 +62,6 @@ class _AdminSubscriptionsScreenState
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  String _formatDate(String? value) {
-    if (value == null || value.isEmpty) return '-';
-    final parsed = DateTime.tryParse(value)?.toLocal();
-    if (parsed == null) return value;
-    return DateFormat('MMM d, y \u2022 h:mm a').format(parsed);
-  }
-
-  String _formatAmount(int amountCents, String currency) {
-    return '${(amountCents / 100).toStringAsFixed(2)} ${currency.toUpperCase()}';
-  }
-
-  String _displayStatus(String raw) {
-    return raw
-        .replaceAll('_', ' ')
-        .split(' ')
-        .where((part) => part.isNotEmpty)
-        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-        .join(' ');
   }
 
   String _describeError(Object error) {
@@ -169,6 +157,20 @@ class _AdminSubscriptionsScreenState
         _detailError = e.toString();
         _detailLoading = false;
       });
+    }
+  }
+
+  /// On a phone the details sit under the list, so bring them into view.
+  Future<void> _openSubscription(int subscriptionId) async {
+    await _selectSubscription(subscriptionId);
+    if (!mounted || !_compact) return;
+    final target = _detailsKey.currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
@@ -296,745 +298,912 @@ class _AdminSubscriptionsScreenState
     if (!(admin?.hasPermission('admin.subscription.view') ?? false)) {
       return const AdminPermissionPlaceholder();
     }
+    final canOverride =
+        admin?.hasPermission('admin.subscription.override') ?? false;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1100;
+        _compact = constraints.maxWidth < 760;
+        // On a phone the bar stacks its fields; let each take the bar's width.
+        final searchWidth = _compact ? double.infinity : 260.0;
+        final fieldWidth = _compact ? double.infinity : 200.0;
+        final fieldDecoration = InputDecoration(
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        );
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // â”€â”€ Page header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              AdminPageHeader(
-                title: l10n.adminSubscriptionsTitle,
-                subtitle: l10n.adminSubscriptionsSubtitle,
-                actions: [
-                  FilledButton.icon(
-                    onPressed: _load,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.retry),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // â”€â”€ Filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              AdminFilterBar(
+          padding: EdgeInsets.all(_compact ? 16 : 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: 240,
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: l10n.adminSubscriptionsSearchLabel,
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                  AdminPageHeader(
+                    title: l10n.adminSubscriptionsTitle,
+                    subtitle: l10n.adminSubscriptionsSubtitle,
+                    actions: [
+                      OutlinedButton.icon(
+                        onPressed: _loading ? null : _load,
+                        style: _naturalSize,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(l10n.adminRefreshTooltip),
                       ),
-                      onSubmitted: (value) {
-                        setState(() {
-                          _search = value.trim();
-                          _page = 1;
-                        });
-                        _load();
-                      },
-                    ),
+                    ],
                   ),
-                  SizedBox(
-                    width: 180,
-                    child: DropdownButtonFormFieldCompat<String>(
-                      initialValue: _status,
-                      isExpanded: true,
-                      isDense: true,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminSubscriptionsStatusFilter,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                  const SizedBox(height: 20),
+                  AdminFilterBar(
+                    children: [
+                      SizedBox(
+                        width: searchWidth,
+                        child: TextField(
+                          controller: _searchController,
+                          textInputAction: TextInputAction.search,
+                          decoration: fieldDecoration.copyWith(
+                            hintText: l10n.adminSubscriptionsSearchLabel,
+                            prefixIcon:
+                                const Icon(Icons.search_rounded, size: 20),
+                          ),
+                          onSubmitted: (value) {
+                            setState(() {
+                              _search = value.trim();
+                              _page = 1;
+                            });
+                            _load();
+                          },
+                        ),
                       ),
-                      items: [
-                        DropdownMenuItem(
-                            value: '',
-                            child: Text(l10n.adminSubscriptionsStatusAll)),
-                        DropdownMenuItem(
-                            value: 'active',
-                            child: Text(l10n.adminSubscriptionsStatusActive)),
-                        DropdownMenuItem(
-                            value: 'free',
-                            child: Text(l10n.adminSubscriptionsStatusFree)),
-                        DropdownMenuItem(
-                            value: 'disabled',
-                            child: Text(l10n.adminSubscriptionsStatusDisabled)),
+                      SizedBox(
+                        width: fieldWidth,
+                        child: DropdownButtonFormFieldCompat<String>(
+                          initialValue: _status,
+                          isExpanded: true,
+                          isDense: true,
+                          decoration: fieldDecoration.copyWith(
+                            labelText: l10n.adminSubscriptionsStatusFilter,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                                value: '',
+                                child: Text(l10n.adminSubscriptionsStatusAll)),
+                            DropdownMenuItem(
+                                value: 'active',
+                                child:
+                                    Text(l10n.adminSubscriptionsStatusActive)),
+                            DropdownMenuItem(
+                                value: 'free',
+                                child: Text(l10n.adminSubscriptionsStatusFree)),
+                            DropdownMenuItem(
+                                value: 'disabled',
+                                child: Text(
+                                    l10n.adminSubscriptionsStatusDisabled)),
+                          ],
+                          onChanged: (value) {
+                            setState(() {
+                              _status = value ?? '';
+                              _page = 1;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
+                      SizedBox(
+                        width: fieldWidth,
+                        child: DropdownButtonFormFieldCompat<String>(
+                          initialValue: _plan,
+                          isExpanded: true,
+                          isDense: true,
+                          decoration: fieldDecoration.copyWith(
+                            labelText: l10n.adminSubscriptionsPlanFilter,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                                value: '',
+                                child: Text(l10n.adminSubscriptionsPlanAll)),
+                            ..._planItems(l10n),
+                          ],
+                          onChanged: (value) {
+                            setState(() {
+                              _plan = value ?? '';
+                              _page = 1;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (_loading)
+                    const AdminLoadingState()
+                  else if (_error != null)
+                    AdminErrorState(message: _error!, onRetry: _load)
+                  else if (_items.isEmpty)
+                    AdminEmptyState(
+                      message: l10n.adminSubscriptionsNoItems,
+                      icon: Icons.subscriptions_outlined,
+                    )
+                  else if (constraints.maxWidth >= 900)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 5, child: _buildList(l10n)),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 6,
+                          child: _buildDetail(context, l10n, canOverride),
+                        ),
                       ],
-                      onChanged: (value) {
-                        setState(() {
-                          _status = value ?? '';
-                          _page = 1;
-                        });
-                        _load();
-                      },
-                    ),
-                  ),
-                  SizedBox(
-                    width: 180,
-                    child: DropdownButtonFormFieldCompat<String>(
-                      initialValue: _plan,
-                      isExpanded: true,
-                      isDense: true,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminSubscriptionsPlanFilter,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                    )
+                  else ...[
+                    _buildList(l10n),
+                    const SizedBox(height: 16),
+                    _buildDetail(context, l10n, canOverride),
+                  ],
+                  if (!_loading && _error == null && _items.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    AdminPaginationBar(
+                      summary: l10n.adminPaginationSummary(
+                        (_pagination['page'] as int?) ?? _page,
+                        (_pagination['total_pages'] as int?) ?? 1,
+                        (_pagination['total'] as int?) ?? _items.length,
                       ),
-                      items: [
-                        DropdownMenuItem(
-                            value: '',
-                            child: Text(l10n.adminSubscriptionsPlanAll)),
-                        ..._planItems(l10n),
-                      ],
-                      onChanged: (value) {
-                        setState(() {
-                          _plan = value ?? '';
-                          _page = 1;
-                        });
+                      hasPrevious:
+                          (_pagination['has_previous'] as bool?) ?? false,
+                      hasNext: (_pagination['has_next'] as bool?) ?? false,
+                      previousLabel: l10n.adminPaginationPrevious,
+                      nextLabel: l10n.adminPaginationNext,
+                      onPrevious: () {
+                        setState(() => _page -= 1);
+                        _load();
+                      },
+                      onNext: () {
+                        setState(() => _page += 1);
                         _load();
                       },
                     ),
-                  ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 20),
-
-              // â”€â”€ Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              if (_loading)
-                const AdminLoadingState()
-              else if (_error != null)
-                AdminErrorState(message: _error!, onRetry: _load)
-              else if (_items.isEmpty)
-                AdminEmptyState(
-                  message: l10n.adminSubscriptionsNoItems,
-                  icon: Icons.subscriptions_outlined,
-                )
-              else if (wide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 5, child: _buildList(context, l10n)),
-                    const SizedBox(width: 16),
-                    Expanded(
-                        flex: 4, child: _buildDetail(context, l10n, admin)),
-                  ],
-                )
-              else ...[
-                _buildList(context, l10n),
-                const SizedBox(height: 16),
-                _buildDetail(context, l10n, admin),
-              ],
-              const SizedBox(height: 16),
-
-              // â”€â”€ Pagination â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-              AdminPaginationBar(
-                summary: l10n.adminPaginationSummary(
-                  (_pagination['page'] as int?) ?? _page,
-                  (_pagination['total_pages'] as int?) ?? 1,
-                  (_pagination['total'] as int?) ?? _items.length,
-                ),
-                hasPrevious: (_pagination['has_previous'] as bool?) ?? false,
-                hasNext: (_pagination['has_next'] as bool?) ?? false,
-                previousLabel: l10n.adminPaginationPrevious,
-                nextLabel: l10n.adminPaginationNext,
-                onPrevious: () {
-                  setState(() => _page -= 1);
-                  _load();
-                },
-                onNext: () {
-                  setState(() => _page += 1);
-                  _load();
-                },
-              ),
-            ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildList(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+  Widget _buildList(AppLocalizations l10n) {
     return Column(
-      children: _items.map((item) {
-        final isSelected = _selected?.id == item.id;
-        return Card(
-          elevation: isSelected ? 2 : 0,
-          color: isSelected
-              ? colorScheme.primaryContainer.withValuesCompat(alpha: 0.35)
-              : colorScheme.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: isSelected
-                ? BorderSide(
-                    color: colorScheme.primary.withValuesCompat(alpha: 0.4),
-                    width: 1.5)
-                : BorderSide.none,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, item) in _items.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          _SubscriptionRow(
+            item: item,
+            selected: _selected?.id == item.id,
+            onTap: () => _openSubscription(item.id),
           ),
-          child: ListTile(
-            onTap: () => _selectSubscription(item.id),
-            leading: CircleAvatar(
-              backgroundColor: colorScheme.secondaryContainer,
-              child: Text(
-                item.email.isNotEmpty ? item.email[0].toUpperCase() : '?',
-                style: TextStyle(
-                  color: colorScheme.onSecondaryContainer,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-            title: Text(
-              item.email,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              item.name.isEmpty
-                  ? item.status
-                  : '${item.name} \u2022 ${item.status}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurface.withValuesCompat(alpha: 0.6),
-              ),
-            ),
-            trailing: _PlanChip(plan: item.plan),
-          ),
-        );
-      }).toList(),
+        ],
+      ],
     );
   }
 
-  Widget _buildDetail(BuildContext context, AppLocalizations l10n, admin) {
+  Widget _buildDetail(
+      BuildContext context, AppLocalizations l10n, bool canOverride) {
     final item = _selected;
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
+    final scheme = theme.colorScheme;
+    final Widget body;
     if (item == null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: AdminEmptyState(
-            message: l10n.adminSubscriptionsNoSelection,
-            icon: Icons.subscriptions_outlined,
-          ),
-        ),
+      body = AdminEmptyState(
+        message: l10n.adminSubscriptionsNoSelection,
+        icon: Icons.subscriptions_outlined,
       );
-    }
-
-    if (_detailLoading) {
-      return const Card(
-        child: AdminLoadingState(padding: EdgeInsets.all(24)),
+    } else if (_detailLoading) {
+      body = const AdminLoadingState(padding: EdgeInsets.all(24));
+    } else if (_detailError != null) {
+      body = AdminErrorState(
+        message: _detailError!,
+        onRetry: () => _selectSubscription(item.id),
       );
-    }
-
-    if (_detailError != null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: AdminErrorState(
-            message: _detailError!,
-            onRetry: () => _selectSubscription(item.id),
-          ),
-        ),
-      );
-    }
-
-    final canOverride =
-        admin?.hasPermission('admin.subscription.override') ?? false;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    item.email,
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
+    } else {
+      final life = item.lifecycle;
+      final status = _effectiveStatus(item);
+      final endsAt = life.cancelAt ?? life.expiresAt;
+      final renews = life.willRenew && life.cancelAt == null;
+      final paid = life.lastPaymentStatus != 'not_applicable';
+      final features = [
+        for (final entry in item.features.entries)
+          if (entry.value == true ||
+              entry.value.toString().toLowerCase() == 'true')
+            _featureLabel(entry.key, l10n),
+      ];
+      final hasHistory = item.recentEvents.isNotEmpty ||
+          item.billingHistory.isNotEmpty ||
+          item.paymentAttempts.isNotEmpty;
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _Avatar(name: item.name, email: item.email, radius: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name.trim().isNotEmpty ? item.name : item.email,
+                      style: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (item.name.trim().isNotEmpty)
+                      Text(
+                        item.email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                  ],
                 ),
-                _PlanChip(plan: item.plan),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              item.name.isEmpty ? '-' : item.name,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurface.withValuesCompat(alpha: 0.6),
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              AdminUserPlanPill(plan: item.plan),
+              // "Free" already reads on the plan pill.
+              if (status != 'free') _StatusPill(status: status),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _InfoGrid(entries: [
+            (
+              l10n.adminSubscriptionsChildrenMetric,
+              l10n.adminSubscriptionsChildrenCount(item.childCount),
             ),
-            const Divider(height: 24),
-
-            // â”€â”€ Info rows â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            _InfoRow(
-              icon: Icons.info_outline_rounded,
-              label: l10n.adminSubscriptionsStatusLabel,
-              value: item.status,
+            (
+              l10n.adminSubscriptionsPaymentMethodsMetric,
+              '${item.paymentMethodCount}',
             ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              icon: Icons.child_care_outlined,
-              label: l10n.adminSubscriptionsChildrenMetric,
-              value: '${item.childCount}',
-            ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              icon: Icons.payment_outlined,
-              label: l10n.adminSubscriptionsPaymentMethodsMetric,
-              value: '${item.paymentMethodCount}',
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Icon(Icons.sync_alt_rounded,
-                    size: 18, color: colorScheme.primary),
-                const SizedBox(width: 6),
-                Text(
-                  'Lifecycle',
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
+            if (life.startedAt != null)
+              (
+                l10n.adminSubscriptionsStartedAt,
+                adminDateLabel(context, life.startedAt!, withTime: false),
+              ),
+            if (endsAt != null)
+              (
+                renews
+                    ? l10n.adminSubscriptionsRenewsOn
+                    : l10n.adminSubscriptionsEndsOn,
+                adminDateLabel(context, endsAt, withTime: false),
+              ),
+            if (paid)
+              (
+                l10n.adminSubscriptionsLastPayment,
+                _paymentStatusLabel(life.lastPaymentStatus, l10n),
+              ),
+            if (paid)
+              (
+                l10n.adminSubscriptionsProvider,
+                _sourceLabel(life.provider, l10n),
+              ),
+            if (item.createdAt != null)
+              (
+                l10n.adminSubscriptionsMemberSince,
+                adminDateLabel(context, item.createdAt!, withTime: false),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: canOverride ? _overridePlan : null,
+                style: _naturalSize,
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: Text(l10n.adminSubscriptionsOverrideAction),
+              ),
+              OutlinedButton.icon(
+                onPressed: canOverride ? _refundSubscription : null,
+                style: _naturalSize,
+                icon: const Icon(Icons.undo_rounded, size: 18),
+                label: Text(l10n.adminSubscriptionsRefundAction),
+              ),
+              TextButton.icon(
+                onPressed: canOverride ? _cancelSubscription : null,
+                style: _naturalSize.merge(
+                  TextButton.styleFrom(foregroundColor: scheme.error),
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _InfoRow(
-              icon: Icons.flag_circle_outlined,
-              label: 'Current status',
-              value: _displayStatus(item.lifecycle.status),
-            ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              icon: Icons.play_circle_outline_rounded,
-              label: 'Started at',
-              value: _formatDate(item.lifecycle.startedAt),
-            ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              icon: Icons.credit_score_rounded,
-              label: 'Last payment',
-              value: _displayStatus(item.lifecycle.lastPaymentStatus),
-            ),
-            const SizedBox(height: 8),
-            _InfoRow(
-              icon: Icons.cloud_done_outlined,
-              label: 'Provider',
-              value: item.lifecycle.provider,
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _MetricChip(
-                  icon: Icons.timeline_rounded,
-                  label: 'Events',
-                  value: '${item.historySummary.eventCount}',
-                ),
-                _MetricChip(
-                  icon: Icons.receipt_long_rounded,
-                  label: 'Transactions',
-                  value: '${item.historySummary.billingTransactionCount}',
-                ),
-                _MetricChip(
-                  icon: Icons.credit_card_rounded,
-                  label: 'Attempts',
-                  value: '${item.historySummary.paymentAttemptCount}',
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // â”€â”€ Features â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            Row(
-              children: [
-                Icon(Icons.featured_play_list_outlined,
-                    size: 18, color: colorScheme.primary),
-                const SizedBox(width: 6),
-                Text(
-                  l10n.adminSubscriptionsFeaturesTitle,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
+                icon: const Icon(Icons.cancel_outlined, size: 18),
+                label: Text(l10n.adminSubscriptionsCancelAction),
+              ),
+            ],
+          ),
+          if (features.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _SectionTitle(title: l10n.adminSubscriptionsFeaturesTitle),
             const SizedBox(height: 10),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: item.features.entries.take(8).map((entry) {
-                final isEnabled = entry.value == true ||
-                    entry.value.toString().toLowerCase() == 'true';
-                return Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isEnabled
-                        ? colorScheme.primaryContainer
-                        : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isEnabled
-                            ? Icons.check_circle_outline_rounded
-                            : Icons.cancel_outlined,
-                        size: 13,
-                        color: isEnabled
-                            ? colorScheme.primary
-                            : colorScheme.onSurface
-                                .withValuesCompat(alpha: 0.4),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        entry.key,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: isEnabled
-                              ? colorScheme.primary
-                              : colorScheme.onSurface
-                                  .withValuesCompat(alpha: 0.5),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            _TimelineSection(
-              title: 'Recent Events',
-              icon: Icons.event_note_rounded,
-              children: item.recentEvents
-                  .take(8)
-                  .map((event) => _TimelineEntry(
-                        title:
-                            '${_displayStatus(event.eventType)} \u2022 ${event.planId}',
-                        subtitle:
-                            '${_displayStatus(event.status)} \u2022 ${event.source}',
-                        trailing: _formatDate(event.occurredAt),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 16),
-            _TimelineSection(
-              title: 'Billing History',
-              icon: Icons.receipt_rounded,
-              children: item.billingHistory
-                  .take(8)
-                  .map((entry) => _TimelineEntry(
-                        title:
-                            '${_displayStatus(entry.transactionType)} \u2022 ${entry.planId}',
-                        subtitle:
-                            '${_formatAmount(entry.amountCents, entry.currency)} \u2022 ${_displayStatus(entry.status)}',
-                        trailing: _formatDate(entry.effectiveAt),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 16),
-            _TimelineSection(
-              title: 'Payment Attempts',
-              icon: Icons.payments_outlined,
-              children: item.paymentAttempts
-                  .take(8)
-                  .map((entry) => _TimelineEntry(
-                        title:
-                            '${_displayStatus(entry.attemptType)} \u2022 ${entry.planId}',
-                        subtitle: [
-                          _formatAmount(entry.amountCents, entry.currency),
-                          _displayStatus(entry.status),
-                          if ((entry.failureCode ?? '').isNotEmpty)
-                            entry.failureCode!,
-                        ].join(' \u2022 '),
-                        trailing:
-                            _formatDate(entry.completedAt ?? entry.requestedAt),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 16),
-
-            // â”€â”€ Actions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
               children: [
-                FilledButton.icon(
-                  onPressed: canOverride ? _overridePlan : null,
-                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                  label: Text(l10n.adminSubscriptionsOverrideAction),
-                ),
-                OutlinedButton.icon(
-                  onPressed: canOverride ? _cancelSubscription : null,
-                  icon: Icon(Icons.cancel_outlined,
-                      size: 18, color: colorScheme.error),
-                  label: Text(
-                    l10n.adminSubscriptionsCancelAction,
-                    style: TextStyle(color: colorScheme.error),
+                for (final feature in features)
+                  AdminUserPill(
+                    icon: Icons.check_circle_rounded,
+                    label: feature,
+                    foreground: scheme.primary,
+                    background: scheme.primary.withValuesCompat(alpha: 0.1),
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: canOverride ? _refundSubscription : null,
-                  icon: const Icon(Icons.undo_rounded, size: 18),
-                  label: Text(l10n.adminSubscriptionsRefundAction),
-                ),
               ],
             ),
           ],
+          const SizedBox(height: 20),
+          if (!hasHistory)
+            Text(
+              l10n.adminSubscriptionsHistoryEmpty,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          if (item.recentEvents.isNotEmpty)
+            _HistorySection(
+              title: l10n.adminSubscriptionsHistoryEvents,
+              count: item.historySummary.eventCount,
+              entries: [
+                for (final event in item.recentEvents.take(8))
+                  _HistoryEntry(
+                    title: _eventLabel(event.eventType, l10n),
+                    detail: _planChange(
+                        context, event.previousPlanId, event.planId, l10n),
+                    status: _sourceLabel(event.source, l10n),
+                    date: event.occurredAt,
+                  ),
+              ],
+            ),
+          if (item.billingHistory.isNotEmpty)
+            _HistorySection(
+              title: l10n.adminSubscriptionsHistoryBilling,
+              count: item.historySummary.billingTransactionCount,
+              entries: [
+                for (final entry in item.billingHistory.take(8))
+                  _HistoryEntry(
+                    title: entry.transactionType == 'refund'
+                        ? l10n.adminSubscriptionsEventRefunded
+                        : l10n.adminSubscriptionsCharge,
+                    detail: adminPlanLabel(entry.planId, l10n),
+                    amount: _formatAmount(entry.amountCents, entry.currency),
+                    status: _paymentStatusLabel(entry.status, l10n),
+                    failed: entry.status == 'failed',
+                    date: entry.effectiveAt,
+                  ),
+              ],
+            ),
+          if (item.paymentAttempts.isNotEmpty)
+            _HistorySection(
+              title: l10n.adminSubscriptionsHistoryAttempts,
+              count: item.historySummary.paymentAttemptCount,
+              entries: [
+                for (final entry in item.paymentAttempts.take(8))
+                  _HistoryEntry(
+                    title: entry.attemptType == 'renewal'
+                        ? l10n.adminSubscriptionsEventRenewed
+                        : l10n.adminSubscriptionsCharge,
+                    detail: adminPlanLabel(entry.planId, l10n),
+                    amount: _formatAmount(entry.amountCents, entry.currency),
+                    status: _paymentStatusLabel(entry.status, l10n),
+                    failed: entry.status == 'failed',
+                    date: entry.completedAt ?? entry.requestedAt,
+                  ),
+              ],
+            ),
+        ],
+      );
+    }
+    return Container(
+      key: _detailsKey,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: body,
+    );
+  }
+
+  static String _formatAmount(int amountCents, String currency) {
+    // Western digits and a symbol in both languages, like the rest of admin.
+    return NumberFormat.simpleCurrency(
+      locale: 'en',
+      name: currency.toUpperCase(),
+    ).format(amountCents / 100);
+  }
+
+  /// "Free → Premium", with the arrow following the reading direction.
+  String _planChange(
+      BuildContext context, String? from, String to, AppLocalizations l10n) {
+    final target = adminPlanLabel(to, l10n);
+    if (from == null || from.toUpperCase() == to.toUpperCase()) return target;
+    final arrow = Directionality.of(context) == TextDirection.rtl ? '←' : '→';
+    return '${adminPlanLabel(from, l10n)} $arrow $target';
+  }
+
+  String _eventLabel(String type, AppLocalizations l10n) {
+    switch (type) {
+      case 'renewal':
+        return l10n.adminSubscriptionsEventRenewed;
+      case 'upgraded':
+      case 'select':
+      case 'subscription_updated':
+        return l10n.adminSubscriptionsEventPlanChanged;
+      case 'checkout_completed':
+        return l10n.adminSubscriptionsEventSubscribed;
+      case 'cancel_requested':
+      case 'subscription_canceled':
+      case 'access_revoked':
+        return l10n.adminSubscriptionsStatusCanceled;
+      case 'payment_failed':
+      case 'checkout_failed':
+      case 'checkout_payment_failed':
+      case 'checkout_expired':
+      case 'activation_failed':
+      case 'failure':
+        return l10n.adminSubscriptionsEventPaymentFailed;
+      case 'refund':
+        return l10n.adminSubscriptionsEventRefunded;
+      case 'refund_failed':
+        return l10n.adminSubscriptionsEventRefundFailed;
+      default:
+        return l10n.adminSubscriptionsEventOther;
+    }
+  }
+
+  String _paymentStatusLabel(String status, AppLocalizations l10n) {
+    switch (status) {
+      case 'succeeded':
+        return l10n.adminSubscriptionsPaymentSucceeded;
+      case 'failed':
+        return l10n.adminSubscriptionsPaymentFailed;
+      case 'pending':
+        return l10n.adminSubscriptionsPaymentPending;
+      case 'canceled':
+        return l10n.adminSubscriptionsStatusCanceled;
+      case 'action_required':
+        return l10n.adminSubscriptionsPaymentActionRequired;
+      case 'not_applicable':
+        return l10n.adminSubscriptionsPaymentNone;
+      default:
+        return status;
+    }
+  }
+
+  String _sourceLabel(String source, AppLocalizations l10n) {
+    if (source.startsWith('admin')) return l10n.adminSubscriptionsByAdmin;
+    switch (source) {
+      case 'stripe':
+        return 'Stripe';
+      case 'internal':
+        return l10n.adminSubscriptionsProviderInternal;
+      default:
+        return source;
+    }
+  }
+
+  String _featureLabel(String key, AppLocalizations l10n) {
+    switch (key) {
+      case 'basic_reports':
+        return l10n.adminSubscriptionsFeatureBasicReports;
+      case 'basic_notifications':
+        return l10n.adminSubscriptionsFeatureNotifications;
+      case 'basic_parental_controls':
+        return l10n.adminSubscriptionsFeatureParentalControls;
+      case 'advanced_reports':
+        return l10n.adminSubscriptionsFeatureAdvancedReports;
+      case 'ai_insights':
+        return l10n.adminSubscriptionsFeatureAiInsights;
+      case 'smart_notifications':
+        return l10n.adminSubscriptionsFeatureSmartNotifications;
+      case 'offline_downloads':
+        return l10n.adminSubscriptionsFeatureOffline;
+      case 'multiple_children':
+        return l10n.adminSubscriptionsFeatureUnlimitedChildren;
+      case 'family_dashboard':
+        return l10n.adminSubscriptionsFeatureFamilyDashboard;
+      case 'priority_support':
+        return l10n.adminSubscriptionsFeaturePrioritySupport;
+      default:
+        return key.replaceAll('_', ' ');
+    }
+  }
+}
+
+/// A disabled account reads "Disabled" whatever its billing state.
+String _effectiveStatus(AdminSubscriptionRecord item) {
+  final status = item.status.trim().toLowerCase();
+  if (!item.isActive && (status == 'active' || status == 'free')) {
+    return 'disabled';
+  }
+  return status;
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.name, required this.email, this.radius = 20});
+
+  final String name;
+  final String email;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final source = name.trim().isNotEmpty ? name.trim() : email;
+    final initial = source.isEmpty ? '?' : source.characters.first;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: scheme.primaryContainer,
+      child: Text(
+        initial.toUpperCase(),
+        style: TextStyle(
+          color: scheme.onPrimaryContainer,
+          fontWeight: FontWeight.bold,
+          fontSize: radius * 0.75,
         ),
       ),
     );
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Info Row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
+class _SubscriptionRow extends StatelessWidget {
+  const _SubscriptionRow({
+    required this.item,
+    required this.selected,
+    required this.onTap,
   });
 
-  final IconData icon;
-  final String label;
-  final String value;
+  final AdminSubscriptionRecord item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
+    final hasName = item.name.trim().isNotEmpty;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected
+            ? scheme.primaryContainer.withValuesCompat(alpha: 0.45)
+            : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Avatar(name: item.name, email: item.email),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        hasName ? item.name : item.email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      if (hasName)
+                        Text(
+                          item.email,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              theme.textTheme.bodySmall?.copyWith(color: muted),
+                        ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AdminUserPlanPill(plan: item.plan),
+                          if (_effectiveStatus(item) != 'free')
+                            _StatusPill(status: _effectiveStatus(item)),
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 4),
+                            child: Text(
+                              l10n.adminSubscriptionsChildrenCount(
+                                  item.childCount),
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final (String label, Color tone, IconData icon) = switch (status) {
+      'active' => (
+          l10n.adminSubscriptionsStatusActive,
+          scheme.primary,
+          Icons.check_circle_rounded,
+        ),
+      'free' => (
+          l10n.adminSubscriptionsStatusFree,
+          scheme.onSurfaceVariant,
+          Icons.card_membership_rounded,
+        ),
+      'past_due' => (
+          l10n.adminSubscriptionsStatusPastDue,
+          scheme.error,
+          Icons.error_outline_rounded,
+        ),
+      'canceled' => (
+          l10n.adminSubscriptionsStatusCanceled,
+          scheme.outline,
+          Icons.cancel_outlined,
+        ),
+      'expired' => (
+          l10n.adminSubscriptionsStatusExpired,
+          scheme.outline,
+          Icons.history_toggle_off_rounded,
+        ),
+      'pending_activation' => (
+          l10n.adminSubscriptionsStatusPending,
+          scheme.tertiary,
+          Icons.hourglass_top_rounded,
+        ),
+      'disabled' => (
+          l10n.adminSubscriptionsStatusDisabled,
+          scheme.error,
+          Icons.block_rounded,
+        ),
+      _ => (status, scheme.outline, Icons.info_outline_rounded),
+    };
+    return AdminUserPill(
+      icon: icon,
+      label: label,
+      foreground: tone,
+      background: tone.withValuesCompat(alpha: 0.12),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.count});
+
+  final String title;
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final scheme = theme.colorScheme;
     return Row(
       children: [
-        Icon(icon,
-            size: 16,
-            color: colorScheme.onSurface.withValuesCompat(alpha: 0.5)),
-        const SizedBox(width: 8),
-        Text(
-          '$label: ',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurface.withValuesCompat(alpha: 0.6),
+        Flexible(
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
-        Text(
-          value,
-          style:
-              theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-        ),
+        if (count != null) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$count',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Plan Chip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+/// Labelled facts, two per row when there is room.
+class _InfoGrid extends StatelessWidget {
+  const _InfoGrid({required this.entries});
 
-class _PlanChip extends StatelessWidget {
-  const _PlanChip({required this.plan});
-
-  final String plan;
+  final List<(String, String)> entries;
 
   @override
   Widget build(BuildContext context) {
-    final normalized = plan.trim().toUpperCase();
-    final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-
-    final isFree = normalized == 'FREE';
-    final isFamily = normalized == 'FAMILY_PLUS';
-    final display = isFree
-        ? l10n.adminPlanFree
-        : isFamily
-            ? l10n.familyPlanLabel
-            : l10n.planPremium;
-    final background = isFree
-        ? scheme.secondaryContainer
-        : isFamily
-            ? scheme.primaryContainer
-            : scheme.tertiaryContainer;
-    final foreground = isFree
-        ? scheme.secondary
-        : isFamily
-            ? scheme.primary
-            : scheme.tertiary;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        display,
-        style: TextStyle(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
-      ),
-    );
+    final theme = Theme.of(context);
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 12.0;
+      final columns = constraints.maxWidth >= 300 ? 2 : 1;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: 12,
+        children: [
+          for (final (label, value) in entries)
+            SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    });
   }
 }
 
-class _MetricChip extends StatelessWidget {
-  const _MetricChip({
-    required this.icon,
-    required this.label,
-    required this.value,
+class _HistorySection extends StatelessWidget {
+  const _HistorySection({
+    required this.title,
+    required this.count,
+    required this.entries,
   });
 
-  final IconData icon;
-  final String label;
-  final String value;
+  final String title;
+  final int count;
+  final List<Widget> entries;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(icon, size: 16, color: scheme.primary),
-          const SizedBox(width: 6),
-          Text(
-            '$label: ',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+          _SectionTitle(
+            title: title,
+            count: count > entries.length ? count : entries.length,
           ),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-          ),
+          const SizedBox(height: 10),
+          ...entries,
         ],
       ),
     );
   }
 }
 
-class _TimelineSection extends StatelessWidget {
-  const _TimelineSection({
+class _HistoryEntry extends StatelessWidget {
+  const _HistoryEntry({
     required this.title,
-    required this.icon,
-    required this.children,
+    required this.detail,
+    required this.status,
+    this.amount,
+    this.failed = false,
+    this.date,
   });
 
   final String title;
-  final IconData icon;
-  final List<Widget> children;
+  final String detail;
+  final String status;
+  final String? amount;
+  final bool failed;
+  final String? date;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: scheme.primary),
-            const SizedBox(width: 6),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (children.isEmpty)
-          Text(
-            'No records yet.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-          )
-        else
-          Column(children: children),
-      ],
-    );
-  }
-}
-
-class _TimelineEntry extends StatelessWidget {
-  const _TimelineEntry({
-    required this.title,
-    required this.subtitle,
-    required this.trailing,
-  });
-
-  final String title;
-  final String subtitle;
-  final String trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
     return Container(
-      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
+        color: scheme.surfaceContainerHighest.withValuesCompat(alpha: 0.6),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
                   title,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 4),
+              ),
+              if (amount != null) ...[
+                const SizedBox(width: 8),
                 Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  amount!,
+                  textDirection: TextDirection.ltr,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              trailing,
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-            ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 2,
+            children: [
+              Text(
+                detail,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              Text('•',
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+              Text(
+                status,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: failed ? scheme.error : muted,
+                  fontWeight: failed ? FontWeight.w700 : null,
+                ),
+              ),
+              if (date != null) ...[
+                Text('•',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                Text(
+                  adminDateLabel(context, date!),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ],
+            ],
           ),
         ],
       ),

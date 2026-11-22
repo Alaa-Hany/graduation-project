@@ -588,6 +588,21 @@ commit, then show in the browser.
     other; a team reply without an email reads "Support team".
   - Empty list shows one empty state and no pager. Phone filters no longer
     overflow. Test: `test/admin_support_design_test.dart`.
+- Admin subscriptions (2026-11-22):
+  - "Retry" is now "Refresh". Page capped at 1100 px; list left and details
+    right from 900 px; on a phone, tapping a row scrolls to its details.
+  - Rows are cards with an initial, the name and email, the plan pill, a
+    status pill ("Payment overdue", "Canceled", ...; none for free accounts)
+    and the number of children.
+  - Details: labelled facts (started, renews on / ends on, last payment,
+    paid through, member since) instead of the English "Lifecycle" block and
+    raw statuses; dates follow the page language. Override / Refund / Cancel
+    sit right under the facts, Cancel as a red text button.
+  - Enabled features are named ("Advanced reports"), not keys. History is
+    "Subscription activity", "Billing" and "Payment attempts" with a count,
+    readable event names ("Plan changed: Free → Premium", "By an admin"),
+    amounts as $9.99, failed payments in red; one "No billing activity yet."
+    when there is none. Test: `test/admin_subscriptions_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

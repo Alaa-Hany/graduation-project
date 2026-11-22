@@ -1707,6 +1707,91 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String adminAdminsActionFailedMessage(String reason) =>
       'فشلت العملية: $reason';
   @override
+  String get adminSubscriptionsStatusPastDue => 'متأخر في الدفع';
+  @override
+  String get adminSubscriptionsStatusCanceled => 'ملغي';
+  @override
+  String get adminSubscriptionsStatusExpired => 'منتهي';
+  @override
+  String get adminSubscriptionsStatusPending => 'بانتظار التفعيل';
+  @override
+  String get adminSubscriptionsStartedAt => 'بدأ في';
+  @override
+  String get adminSubscriptionsRenewsOn => 'يتجدد في';
+  @override
+  String get adminSubscriptionsEndsOn => 'ينتهي في';
+  @override
+  String get adminSubscriptionsLastPayment => 'آخر دفعة';
+  @override
+  String get adminSubscriptionsProvider => 'الدفع عبر';
+  @override
+  String get adminSubscriptionsMemberSince => 'مشترك منذ';
+  @override
+  String get adminSubscriptionsProviderInternal => 'التطبيق';
+  @override
+  String get adminSubscriptionsByAdmin => 'بواسطة مسؤول';
+  @override
+  String get adminSubscriptionsPaymentSucceeded => 'تم الدفع';
+  @override
+  String get adminSubscriptionsPaymentFailed => 'فشل الدفع';
+  @override
+  String get adminSubscriptionsPaymentPending => 'قيد الانتظار';
+  @override
+  String get adminSubscriptionsPaymentActionRequired => 'يحتاج إجراء';
+  @override
+  String get adminSubscriptionsPaymentNone => 'لا توجد مدفوعات';
+  @override
+  String get adminSubscriptionsEventRenewed => 'تجديد';
+  @override
+  String get adminSubscriptionsEventPlanChanged => 'تغيير الخطة';
+  @override
+  String get adminSubscriptionsEventSubscribed => 'اشتراك جديد';
+  @override
+  String get adminSubscriptionsEventPaymentFailed => 'فشل الدفع';
+  @override
+  String get adminSubscriptionsEventRefunded => 'استرداد';
+  @override
+  String get adminSubscriptionsEventRefundFailed => 'فشل الاسترداد';
+  @override
+  String get adminSubscriptionsEventOther => 'تحديث على الاشتراك';
+  @override
+  String get adminSubscriptionsCharge => 'دفعة';
+  @override
+  String get adminSubscriptionsHistoryEvents => 'نشاط الاشتراك';
+  @override
+  String get adminSubscriptionsHistoryBilling => 'الفواتير';
+  @override
+  String get adminSubscriptionsHistoryAttempts => 'محاولات الدفع';
+  @override
+  String get adminSubscriptionsHistoryEmpty => 'لا يوجد نشاط مالي بعد.';
+  @override
+  String get adminSubscriptionsFeatureBasicReports => 'التقارير الأساسية';
+  @override
+  String get adminSubscriptionsFeatureNotifications => 'الإشعارات';
+  @override
+  String get adminSubscriptionsFeatureParentalControls => 'الرقابة الأبوية';
+  @override
+  String get adminSubscriptionsFeatureAdvancedReports => 'التقارير المتقدمة';
+  @override
+  String get adminSubscriptionsFeatureAiInsights => 'رؤى الذكاء الاصطناعي';
+  @override
+  String get adminSubscriptionsFeatureSmartNotifications => 'الإشعارات الذكية';
+  @override
+  String get adminSubscriptionsFeatureOffline => 'التحميل بدون إنترنت';
+  @override
+  String get adminSubscriptionsFeatureUnlimitedChildren => 'أطفال بلا حد';
+  @override
+  String get adminSubscriptionsFeatureFamilyDashboard => 'لوحة العائلة';
+  @override
+  String get adminSubscriptionsFeaturePrioritySupport => 'دعم بأولوية';
+  @override
+  String adminSubscriptionsChildrenCount(int count) => switch (count) {
+        1 => 'طفل واحد',
+        2 => 'طفلان',
+        > 10 => '$count طفلًا',
+        _ => '$count أطفال',
+      };
+  @override
   String get adminAdminsAssignRoleAction => 'تعيين دور';
   @override
   String get adminAdminsAssignRoleTitle => 'تعيين دور';
