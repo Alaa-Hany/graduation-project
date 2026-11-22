@@ -536,6 +536,15 @@ commit, then show in the browser.
   - New: `admin_child_badges.dart`, 21 `adminChildren*` keys.
   - Seen by eye: phone 390 and 1280, Arabic, light and dark.
     `test/admin_children_design_test.dart`.
+- Admin frame: the empty band above short pages on wide screens (2026-11-22):
+  - The sidebar + page `Row` centred its children in the height, so any page
+    shorter than the window sat in the middle (about 120 to 330 px of empty
+    space above it, more on shorter pages). It now stretches, so every admin
+    page starts right under the app bar. One line in
+    `admin_dashboard_screen.dart`; a test in
+    `test/admin_children_design_test.dart` fails without it.
+  - Seen by eye: children and users at 1280, light and dark; the desktop
+    "after" shots for both were retaken.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

@@ -14,6 +14,7 @@ import 'package:kinder_world/core/theme/theme_palette.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/children/admin_child_details_screen.dart';
 import 'package:kinder_world/features/admin/children/admin_children_screen.dart';
+import 'package:kinder_world/features/admin/dashboard/admin_dashboard_screen.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
 import 'package:kinder_world/router.dart';
 import 'package:logger/logger.dart';
@@ -157,7 +158,24 @@ const _admin = AdminUser(
   ],
 );
 
+/// A signed-in admin for the dashboard frame.
+class _SignedIn extends StateNotifier<AdminAuthState>
+    implements AdminAuthNotifier {
+  _SignedIn()
+      : super(const AdminAuthState(
+          status: AdminAuthStatus.authenticated,
+          admin: _admin,
+        ));
+
+  @override
+  Future<void> refreshProfile() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 List<Override> _overrides(List<AdminChildRecord> children) => [
+      adminAuthProvider.overrideWith((ref) => _SignedIn()),
       currentAdminProvider.overrideWithValue(_admin),
       adminManagementRepositoryProvider
           .overrideWithValue(_Repo(children: children)),
@@ -236,6 +254,26 @@ void main() {
     await tester.tap(find.text('عمر'));
     await tester.pumpAndSettle();
     expect(find.text('details 27'), findsOneWidget);
+  });
+
+  testWidgets('a short page starts at the top of the wide frame',
+      (tester) async {
+    _size(tester, 1280, 1200);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _overrides(const []),
+        child: const MaterialApp(
+          locale: Locale('ar'),
+          localizationsDelegates: _delegates,
+          supportedLocales: [Locale('en'), Locale('ar')],
+          home: AdminDashboardScreen(activePath: Routes.adminChildren),
+        ),
+      ),
+    );
+    await _settle(tester);
+
+    // App bar (~64) + page padding (24); centred it sat hundreds lower.
+    expect(tester.getTopLeft(find.text('إدارة الأطفال')).dy, lessThan(120));
   });
 
   testWidgets('list: parent by name, row actions behind one menu',
