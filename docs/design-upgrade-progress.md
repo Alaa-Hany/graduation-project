@@ -560,6 +560,20 @@ commit, then show in the browser.
   - Dialogs and the video player are untouched. Test:
     	est/admin_content_design_test.dart. Shots show the categories tab; the
     other two tabs are covered by the fit test.
+- Admin analytics (plan items 50 and 46, 2026-11-22):
+  - Chart axis no longer reads "...Nov": the server's English "Nov 16" labels
+    are replaced by the day number from date, and the span ("16 – 22
+    November") sits under the card title. Bars now spread across the card
+    instead of bunching at one side; a month scrolls on a phone. Each day has
+    a tooltip with its numbers.
+  - Removed the repeated "Admin dashboard" quick-links/axes panel (item 46)
+    from this page; the week/month switch moved into the header next to
+    Refresh.
+  - KPI cards: 2 per row on a phone (were 4 tall cards with empty space),
+    4 on desktop. Plans read "Free"/"Premium", ticket statuses are pills
+    ("Open", "In progress"); the garbled "آ·" separator is gone.
+  - Usage left, subscriptions and tickets right from 900 px; page capped at
+    1100 px. Test: 	est/admin_analytics_design_test.dart.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

@@ -2,17 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/models/admin_analytics_overview.dart';
-import 'package:kinder_world/core/models/admin_cms_models.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
-import 'package:kinder_world/features/admin/shared/admin_control_center_panel.dart';
+import 'package:kinder_world/features/admin/shared/admin_labels.dart';
 import 'package:kinder_world/features/admin/shared/admin_permission_placeholder.dart';
 import 'package:kinder_world/features/admin/shared/admin_state_widgets.dart';
-import 'package:kinder_world/core/utils/color_compat.dart';
-import 'package:kinder_world/router.dart';
+import 'package:kinder_world/features/admin/users/admin_user_badges.dart';
 
 class AdminAnalyticsScreen extends ConsumerStatefulWidget {
   const AdminAnalyticsScreen({super.key});
@@ -28,7 +26,6 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
   String? _error;
   AdminAnalyticsOverview? _overview;
   AdminAnalyticsUsage? _usage;
-  List<AdminCmsAxisSummary> _axes = const [];
 
   @override
   void initState() {
@@ -46,16 +43,11 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
       final results = await Future.wait<dynamic>([
         repo.fetchAnalyticsOverview(),
         repo.fetchAnalyticsUsage(_range),
-        repo.fetchCmsCatalog(),
       ]);
-      final overview = results[0] as AdminAnalyticsOverview;
-      final usage = results[1] as AdminAnalyticsUsage;
-      final catalog = results[2] as AdminCmsCatalogResponse;
       if (!mounted) return;
       setState(() {
-        _overview = overview;
-        _usage = usage;
-        _axes = catalog.axes;
+        _overview = results[0] as AdminAnalyticsOverview;
+        _usage = results[1] as AdminAnalyticsUsage;
         _loading = false;
       });
     } catch (e) {
@@ -67,6 +59,9 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
     }
   }
 
+  static final ButtonStyle _naturalSize =
+      ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 44)));
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -74,441 +69,520 @@ class _AdminAnalyticsScreenState extends ConsumerState<AdminAnalyticsScreen> {
     if (!(admin?.hasPermission('admin.analytics.view') ?? false)) {
       return const AdminPermissionPlaceholder();
     }
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final contextActions = [
-      AdminControlCenterAction(
-        icon: Icons.auto_stories_outlined,
-        label: l10n.adminSidebarContent,
-        route: Routes.adminContent,
-        accent: cs.tertiaryContainer,
-      ),
-      AdminControlCenterAction(
-        icon: Icons.people_outline,
-        label: l10n.adminSidebarUsers,
-        route: Routes.adminUsers,
-        accent: cs.primaryContainer,
-      ),
-      AdminControlCenterAction(
-        icon: Icons.support_agent_outlined,
-        label: l10n.adminSidebarSupport,
-        route: Routes.adminSupport,
-        accent: cs.errorContainer,
-      ),
-      AdminControlCenterAction(
-        icon: Icons.tune_outlined,
-        label: l10n.adminSidebarSettings,
-        route: Routes.adminSettings,
-        accent: cs.surfaceContainerHigh,
-      ),
-    ];
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 760;
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(compact ? 16 : 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1100),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AdminPageHeader(
+                  title: l10n.adminAnalyticsTitle,
+                  subtitle: l10n.adminAnalyticsSubtitle,
+                  actions: [
+                    SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                          value: 'week',
+                          label: Text(l10n.adminAnalyticsRangeWeek),
+                        ),
+                        ButtonSegment(
+                          value: 'month',
+                          label: Text(l10n.adminAnalyticsRangeMonth),
+                        ),
+                      ],
+                      selected: {_range},
+                      onSelectionChanged: _loading
+                          ? null
+                          : (selection) {
+                              setState(() => _range = selection.first);
+                              _loadAnalytics();
+                            },
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _loading ? null : _loadAnalytics,
+                      style: _naturalSize,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: Text(l10n.adminRefreshTooltip),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                if (_loading)
+                  const AdminLoadingState()
+                else if (_error != null)
+                  AdminErrorState(message: _error!, onRetry: _loadAnalytics)
+                else if (_overview == null || _usage == null)
+                  AdminEmptyState(
+                    message: l10n.adminAnalyticsNoData,
+                    icon: Icons.analytics_outlined,
+                  )
+                else ...[
+                  _KpiGrid(overview: _overview!),
+                  const SizedBox(height: 16),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final usage = _UsageCard(usage: _usage!);
+                    final side = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SubscriptionsCard(overview: _overview!),
+                        const SizedBox(height: 16),
+                        _TicketsCard(tickets: _overview!.recentTickets),
+                      ],
+                    );
+                    if (constraints.maxWidth < 900) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [usage, const SizedBox(height: 16), side],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: usage),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 2, child: side),
+                      ],
+                    );
+                  }),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+/// A bordered panel with an icon and a title, like the other admin cards.
+class _Panel extends StatelessWidget {
+  const _Panel({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-          AdminPageHeader(
-            title: l10n.adminAnalyticsTitle,
-            subtitle: l10n.adminAnalyticsSubtitle,
-            actions: [
-              OutlinedButton.icon(
-                onPressed: _loading ? null : _loadAnalytics,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(l10n.adminRefreshTooltip),
+          Row(
+            children: [
+              Icon(icon, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-
-          // â”€â”€ Range selector â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-          AdminControlCenterPanel(
-            title: l10n.adminDashboard,
-            actions: contextActions,
-            axes: _axes,
-            categoriesLabel: l10n.adminCmsCategoriesTab,
-            contentsLabel: l10n.adminCmsContentsTab,
-            quizzesLabel: l10n.adminCmsQuizzesTab,
-            onAxisTap: (_) => context.go(Routes.adminContent),
-          ),
-          if (contextActions.isNotEmpty || _axes.isNotEmpty)
-            const SizedBox(height: 20),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                  value: 'week',
-                  icon: const Icon(Icons.calendar_view_week_rounded, size: 16),
-                  label: Text(l10n.adminAnalyticsRangeWeek),
-                ),
-                ButtonSegment(
-                  value: 'month',
-                  icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                  label: Text(l10n.adminAnalyticsRangeMonth),
-                ),
-              ],
-              selected: {_range},
-              onSelectionChanged: (s) {
-                setState(() => _range = s.first);
-                _loadAnalytics();
-              },
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 28),
+              child: Text(
+                subtitle!,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-
-          if (_loading)
-            const AdminLoadingState()
-          else if (_error != null)
-            AdminErrorState(message: _error!, onRetry: _loadAnalytics)
-          else if (_overview == null && _usage == null)
-            AdminEmptyState(
-              message: l10n.adminAnalyticsNoData,
-              icon: Icons.analytics_outlined,
-            )
-          else if (_overview != null && _usage != null) ...[
-            // â”€â”€ KPI Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            LayoutBuilder(builder: (context, constraints) {
-              final cols = constraints.maxWidth >= 900
-                  ? 4
-                  : constraints.maxWidth >= 600
-                      ? 2
-                      : 1;
-              return GridView.count(
-                crossAxisCount: cols,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.8,
-                children: [
-                  _KpiCard(
-                    title: l10n.adminAnalyticsTotalUsers,
-                    value: '${_overview!.kpis['total_users'] ?? 0}',
-                    icon: Icons.people_outline,
-                    bgColor: cs.primaryContainer,
-                    iconColor: cs.primary,
-                  ),
-                  _KpiCard(
-                    title: l10n.adminAnalyticsActiveChildren,
-                    value: '${_overview!.kpis['active_children'] ?? 0}',
-                    icon: Icons.child_care_outlined,
-                    bgColor: cs.secondaryContainer,
-                    iconColor: cs.secondary,
-                  ),
-                  _KpiCard(
-                    title: l10n.adminAnalyticsActivitiesToday,
-                    value: '${_overview!.kpis['activities_today'] ?? 0}',
-                    icon: Icons.bolt_outlined,
-                    bgColor: cs.tertiaryContainer,
-                    iconColor: cs.tertiary,
-                  ),
-                  _KpiCard(
-                    title: l10n.adminAnalyticsOpenTickets,
-                    value: '${_overview!.kpis['open_tickets'] ?? 0}',
-                    icon: Icons.support_agent_outlined,
-                    bgColor: cs.errorContainer,
-                    iconColor: cs.error,
-                  ),
-                ],
-              );
-            }),
-            const SizedBox(height: 20),
-
-            // â”€â”€ Charts + Summary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            LayoutBuilder(builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 1100;
-              if (isWide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 8, child: _buildUsageCard(context, l10n)),
-                    const SizedBox(width: 16),
-                    Expanded(flex: 5, child: _buildSummaryCards(context, l10n)),
-                  ],
-                );
-              }
-              return Column(children: [
-                _buildUsageCard(context, l10n),
-                const SizedBox(height: 16),
-                _buildSummaryCards(context, l10n),
-              ]);
-            }),
           ],
+          const SizedBox(height: 16),
+          child,
         ],
       ),
     );
   }
+}
 
-  Widget _buildUsageCard(BuildContext context, AppLocalizations l10n) {
-    final usage = _usage!;
+class _KpiGrid extends StatelessWidget {
+  const _KpiGrid({required this.overview});
+
+  final AdminAnalyticsOverview overview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final number = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
+    final items = [
+      (
+        l10n.adminAnalyticsTotalUsers,
+        overview.kpis['total_users'] ?? 0,
+        Icons.people_outline,
+        scheme.primary,
+      ),
+      (
+        l10n.adminAnalyticsActiveChildren,
+        overview.kpis['active_children'] ?? 0,
+        Icons.child_care_outlined,
+        scheme.secondary,
+      ),
+      (
+        l10n.adminAnalyticsActivitiesToday,
+        overview.kpis['activities_today'] ?? 0,
+        Icons.bolt_outlined,
+        scheme.tertiary,
+      ),
+      (
+        l10n.adminAnalyticsOpenTickets,
+        overview.kpis['open_tickets'] ?? 0,
+        Icons.support_agent_outlined,
+        scheme.error,
+      ),
+    ];
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 12.0;
+      final columns = constraints.maxWidth >= 720 ? 4 : 2;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final (label, value, icon, tone) in items)
+            SizedBox(
+              width: width,
+              child: _KpiCard(
+                label: label,
+                value: number.format(value),
+                icon: icon,
+                tone: tone,
+              ),
+            ),
+        ],
+      );
+    });
+  }
+}
+
+class _KpiCard extends StatelessWidget {
+  const _KpiCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.tone,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+    final scheme = theme.colorScheme;
+    return Semantics(
+      container: true,
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Icon(Icons.bar_chart_rounded, size: 18, color: cs.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.adminAnalyticsUsageTitle,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: tone.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
               ),
-            ]),
-            const SizedBox(height: 16),
-            _UsageChart(points: usage.points),
-            const SizedBox(height: 16),
-            Wrap(spacing: 16, runSpacing: 8, children: [
-              _LegendDot(color: cs.primary, label: l10n.adminAnalyticsNewUsers),
-              _LegendDot(
-                  color: cs.secondary, label: l10n.adminAnalyticsNewChildren),
-              _LegendDot(
-                  color: cs.tertiary, label: l10n.adminAnalyticsActivities),
-              _LegendDot(color: cs.error, label: l10n.adminAnalyticsTickets),
-            ]),
+              child: Icon(icon, size: 22, color: tone),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              value,
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildSummaryCards(BuildContext context, AppLocalizations l10n) {
-    final overview = _overview!;
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final planTotal = overview.subscriptionsByPlan.values
-        .fold<int>(0, (a, b) => a + (b as int? ?? 0));
-    return Column(children: [
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+/// "24 Oct" / "24 أكتوبر" with Western digits, like every other number on
+/// the admin pages (intl would switch Arabic to ٢٤).
+String _dayMonth(DateTime date, String locale) => locale.startsWith('ar')
+    ? '${date.day} ${DateFormat.MMMM(locale).format(date)}'
+    : DateFormat.MMMd(locale).format(date);
+
+class _UsageCard extends StatelessWidget {
+  const _UsageCard({required this.usage});
+
+  final AdminAnalyticsUsage usage;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final dates = [
+      for (final point in usage.points) DateTime.tryParse(point.date),
+    ];
+    final span = dates.isNotEmpty && dates.first != null && dates.last != null
+        ? '${_dayMonth(dates.first!, locale)} – ${_dayMonth(dates.last!, locale)}'
+        : null;
+    final series = [
+      (l10n.adminAnalyticsNewUsers, scheme.primary),
+      (l10n.adminAnalyticsNewChildren, scheme.secondary),
+      (l10n.adminAnalyticsActivities, scheme.tertiary),
+      (l10n.adminAnalyticsTickets, scheme.error),
+    ];
+    return _Panel(
+      icon: Icons.bar_chart_rounded,
+      title: l10n.adminAnalyticsUsageTitle,
+      subtitle: span,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (usage.points.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                l10n.adminAnalyticsNoData,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            )
+          else
+            _UsageChart(
+              points: usage.points,
+              dates: dates,
+              series: series,
+            ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
             children: [
-              Row(children: [
-                Icon(Icons.pie_chart_outline_rounded,
-                    size: 18, color: cs.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.adminAnalyticsSubscriptionsTitle,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              ...overview.subscriptionsByPlan.entries.map((entry) {
-                final count = entry.value as int? ?? 0;
-                final fraction =
-                    planTotal > 0 ? (count / planTotal).clamp(0.0, 1.0) : 0.0;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(entry.key, style: theme.textTheme.bodySmall),
-                          Text(
-                            '$count',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                                color: cs.primary, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: fraction,
-                          minHeight: 6,
-                          backgroundColor:
-                              cs.primaryContainer.withValuesCompat(alpha: 0.4),
-                          valueColor: AlwaysStoppedAnimation<Color>(cs.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-              const Divider(height: 20),
-              _summaryRow(context, l10n.adminAnalyticsPaidSubscriptions,
-                  '${overview.paidSubscriptions}', cs.tertiary),
-              const SizedBox(height: 8),
-              _summaryRow(context, l10n.adminAnalyticsFreeSubscriptions,
-                  '${overview.freeSubscriptions}', cs.secondary),
+              for (final (label, color) in series)
+                _LegendDot(color: color, label: label),
             ],
           ),
-        ),
+        ],
       ),
-      const SizedBox(height: 16),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Icon(Icons.confirmation_num_outlined,
-                    size: 18, color: cs.error),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.adminAnalyticsRecentTickets,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              if (overview.recentTickets.isEmpty)
-                Text(l10n.adminAnalyticsNoData,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurface.withValuesCompat(alpha: 0.5)))
-              else
-                ...overview.recentTickets.map((ticket) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Builder(builder: (_) {
-                            final s =
-                                ticket['status']?.toString().toLowerCase();
-                            final dotColor = s == 'open'
-                                ? cs.error
-                                : s == 'in_progress'
-                                    ? cs.tertiary
-                                    : s == 'resolved'
-                                        ? cs.secondary
-                                        : cs.outline;
-                            return Container(
-                              width: 8,
-                              height: 8,
-                              margin: const EdgeInsets.only(top: 5, right: 8),
-                              decoration: BoxDecoration(
-                                  color: dotColor, shape: BoxShape.circle),
-                            );
-                          }),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(ticket['subject']?.toString() ?? '-',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                        fontWeight: FontWeight.w600)),
-                                const SizedBox(height: 2),
-                                Text(
-                                    '${ticket['status'] ?? '-'} آ· ${ticket['email'] ?? '-'}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                        color: cs.onSurface
-                                            .withValuesCompat(alpha: 0.55))),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    )),
-            ],
-          ),
-        ),
-      ),
-    ]);
+    );
   }
+}
 
-  Widget _summaryRow(
-      BuildContext context, String label, String value, Color valueColor) {
+class _SubscriptionsCard extends StatelessWidget {
+  const _SubscriptionsCard({required this.overview});
+
+  final AdminAnalyticsOverview overview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final total =
+        overview.subscriptionsByPlan.values.fold<int>(0, (a, b) => a + b);
+    return _Panel(
+      icon: Icons.pie_chart_outline_rounded,
+      title: l10n.adminAnalyticsSubscriptionsTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final entry in overview.subscriptionsByPlan.entries) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    adminPlanLabel(entry.key, l10n),
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Text(
+                  '${entry.value}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: total > 0 ? (entry.value / total).clamp(0.0, 1.0) : 0,
+                minHeight: 8,
+                backgroundColor: scheme.primary.withValues(alpha: 0.12),
+                valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          const Divider(height: 8),
+          const SizedBox(height: 8),
+          _SummaryRow(
+            label: l10n.adminAnalyticsPaidSubscriptions,
+            value: '${overview.paidSubscriptions}',
+          ),
+          const SizedBox(height: 6),
+          _SummaryRow(
+            label: l10n.adminAnalyticsFreeSubscriptions,
+            value: '${overview.freeSubscriptions}',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
+        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
         const SizedBox(width: 12),
-        Text(value,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(fontWeight: FontWeight.bold, color: valueColor)),
+        Text(
+          value,
+          style:
+              theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
       ],
     );
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ KPI Card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+class _TicketsCard extends StatelessWidget {
+  const _TicketsCard({required this.tickets});
 
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.bgColor,
-    required this.iconColor,
-  });
-
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color bgColor;
-  final Color iconColor;
+  final List<Map<String, dynamic>> tickets;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side:
-            BorderSide(color: bgColor.withValuesCompat(alpha: 0.7), width: 1.5),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                  color: bgColor, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 22, color: iconColor),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(value,
-                      style: theme.textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 2),
-                  Text(title,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValuesCompat(alpha: 0.6)),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
+    final scheme = theme.colorScheme;
+    return _Panel(
+      icon: Icons.confirmation_num_outlined,
+      title: l10n.adminAnalyticsRecentTickets,
+      child: tickets.isEmpty
+          ? Text(
+              l10n.adminAnalyticsNoData,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, ticket) in tickets.indexed) ...[
+                  if (i > 0) const Divider(height: 20),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ticket['subject']?.toString() ?? '—',
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            if ((ticket['email']?.toString() ?? '')
+                                .isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                ticket['email'].toString(),
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _TicketStatusPill(
+                        status: ticket['status']?.toString() ?? '',
+                      ),
+                    ],
+                  ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
     );
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Legend Dot â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+class _TicketStatusPill extends StatelessWidget {
+  const _TicketStatusPill({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final (String label, Color tone) = switch (status.toLowerCase()) {
+      'open' => (l10n.adminSupportStatusOpen, scheme.error),
+      'in_progress' => (l10n.adminSupportStatusInProgress, scheme.tertiary),
+      'resolved' => (l10n.adminSupportStatusResolved, scheme.secondary),
+      'closed' => (l10n.adminSupportStatusClosed, scheme.outline),
+      _ => (status, scheme.outline),
+    };
+    return AdminUserPill(
+      label: label,
+      foreground: tone,
+      background: tone.withValues(alpha: 0.12),
+    );
+  }
+}
 
 class _LegendDot extends StatelessWidget {
   const _LegendDot({required this.color, required this.label});
@@ -522,9 +596,10 @@ class _LegendDot extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
         Text(label, style: Theme.of(context).textTheme.bodySmall),
       ],
@@ -532,90 +607,130 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Usage Chart â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
+/// Grouped bars per day. The axis shows the day number only (the month
+/// range is in the card subtitle), so labels never get cut to "..Nov".
 class _UsageChart extends StatelessWidget {
-  const _UsageChart({required this.points});
+  const _UsageChart({
+    required this.points,
+    required this.dates,
+    required this.series,
+  });
 
   final List<AdminAnalyticsUsagePoint> points;
+  final List<DateTime?> dates;
+  final List<(String, Color)> series;
+
+  static const double _minSlot = 36;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final maxVal = points.fold<int>(
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final maxValue = points.fold<int>(
       1,
-      (cur, p) => math.max(
-          cur,
-          math.max(math.max(p.users, p.children),
-              math.max(p.activities, p.tickets))),
+      (current, p) => math.max(
+        current,
+        math.max(
+            math.max(p.users, p.children), math.max(p.activities, p.tickets)),
+      ),
     );
 
     return LayoutBuilder(builder: (context, constraints) {
-      const pw = 42.0;
-      final chartW = math.max(constraints.maxWidth, points.length * pw);
+      final fits = points.length * _minSlot <= constraints.maxWidth;
+      final slot = fits ? constraints.maxWidth / points.length : _minSlot;
+      final row = Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (final (i, point) in points.indexed)
+            SizedBox(
+              width: slot,
+              child: _bar(context, point, dates[i], locale, maxValue, theme),
+            ),
+        ],
+      );
       return SizedBox(
         height: 220,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: chartW,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: points.map((point) {
-                return SizedBox(
-                  width: pw,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _buildBar(scheme.primary, point.users, maxVal),
-                              const SizedBox(width: 2),
-                              _buildBar(
-                                  scheme.secondary, point.children, maxVal),
-                              const SizedBox(width: 2),
-                              _buildBar(
-                                  scheme.tertiary, point.activities, maxVal),
-                              const SizedBox(width: 2),
-                              _buildBar(scheme.error, point.tickets, maxVal),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(point.label,
-                            style: Theme.of(context).textTheme.bodySmall,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ),
+        child: fits
+            ? row
+            : SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: row,
+              ),
       );
     });
   }
 
-  Widget _buildBar(Color color, int value, int maxVal) {
-    final hf =
-        (value == 0 || maxVal == 0) ? 0.0 : (value / maxVal).clamp(0.04, 1.0);
-    return Expanded(
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: FractionallySizedBox(
-          heightFactor: hf,
-          child: Container(
-            decoration: BoxDecoration(
-                color: color, borderRadius: BorderRadius.circular(6)),
+  Widget _bar(
+    BuildContext context,
+    AdminAnalyticsUsagePoint point,
+    DateTime? date,
+    String locale,
+    int maxValue,
+    ThemeData theme,
+  ) {
+    final values = [
+      point.users,
+      point.children,
+      point.activities,
+      point.tickets
+    ];
+    final dayLabel = date == null ? point.label : '${date.day}';
+    final fullDate = date == null
+        ? point.label
+        : '${DateFormat.EEEE(locale).format(date)} ${_dayMonth(date, locale)}';
+    final details = [
+      fullDate,
+      for (final (i, (label, _)) in series.indexed) '$label: ${values[i]}',
+    ].join('\n');
+    return Tooltip(
+      message: details,
+      child: Semantics(
+        label: details,
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Column(
+            children: [
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (final (i, (_, color)) in series.indexed) ...[
+                      if (i > 0) const SizedBox(width: 2),
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 10),
+                          child: _segment(color, values[i], maxValue),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                dayLabel,
+                maxLines: 1,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _segment(Color color, int value, int maxValue) {
+    final factor = value == 0 ? 0.0 : (value / maxValue).clamp(0.04, 1.0);
+    return FractionallySizedBox(
+      heightFactor: factor,
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(4),
         ),
       ),
     );
