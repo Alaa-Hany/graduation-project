@@ -1973,6 +1973,40 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get adminChildrenActionDeleted => 'تم حذف الملف';
   @override
   String get adminChildrenNoActivity => 'لا يوجد نشاط بعد.';
+
+  @override
+  String get adminCmsNoCategories => 'لا توجد فئات في هذا المحور بعد.';
+
+  @override
+  String get adminCmsNoContents => 'لا يوجد محتوى يطابق هذه الفلاتر.';
+
+  @override
+  String get adminCmsNoQuizzes => 'لا توجد اختبارات تطابق هذه الفلاتر.';
+
+  /// Arabic counted nouns: 1, 2, 3-10 and 11+ take different forms.
+  String _counted(int n, String one, String two, String few, String many) {
+    if (n == 1) return one;
+    if (n == 2) return two;
+    final tail = n % 100;
+    if (tail >= 3 && tail <= 10) return '$n $few';
+    return '$n $many';
+  }
+
+  @override
+  String adminCmsCategoryCount(int count) =>
+      _counted(count, 'فئة واحدة', 'فئتان', 'فئات', 'فئة');
+
+  @override
+  String adminCmsContentCount(int count) =>
+      _counted(count, 'محتوى واحد', 'محتويان', 'محتويات', 'محتوى');
+
+  @override
+  String adminCmsQuizCount(int count) =>
+      _counted(count, 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا');
+
+  @override
+  String adminCmsQuestionCount(int count) =>
+      _counted(count, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا');
   @override
   String get adminCmsAddCategory => 'إضافة فئة';
   @override

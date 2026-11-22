@@ -4407,6 +4407,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminChildrenNoActivity => 'No activity yet.';
 
   @override
+  String get adminCmsNoCategories => 'No categories in this area yet.';
+
+  @override
+  String get adminCmsNoContents => 'No content matches these filters.';
+
+  @override
+  String get adminCmsNoQuizzes => 'No quizzes match these filters.';
+
+  @override
+  String adminCmsCategoryCount(int count) =>
+      count == 1 ? '1 category' : '$count categories';
+
+  @override
+  String adminCmsContentCount(int count) =>
+      count == 1 ? '1 item' : '$count items';
+
+  @override
+  String adminCmsQuizCount(int count) =>
+      count == 1 ? '1 quiz' : '$count quizzes';
+
+  @override
+  String adminCmsQuestionCount(int count) =>
+      count == 1 ? '1 question' : '$count questions';
+
+  @override
   String get adminChildrenDeactivateTitle => 'Deactivate child';
 
   @override

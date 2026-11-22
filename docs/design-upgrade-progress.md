@@ -545,6 +545,21 @@ commit, then show in the browser.
     `test/admin_children_design_test.dart` fails without it.
   - Seen by eye: children and users at 1280, light and dark; the desktop
     "after" shots for both were retaken.
+- Admin content (plan item 49, 2026-11-22):
+  - Area cards now say what the numbers are ("6 categories • 84 items •
+    12 quizzes", proper Arabic counted forms) instead of "6 / 84 / 12", show
+    titles in the page language, and mark the chosen one with a tick.
+  - Removed the duplicate add buttons, type buttons and filter chips above the
+    tabs; each tab has one toolbar with a count and its own add button (content
+    add opens a type menu). Refresh says "Refresh", not "Retry".
+  - Category, content and quiz rows are cards with an icon, the localized
+    title, a status pill and a labelled meta line; edit/publish/delete sit in
+    one "More" menu. Empty tabs say so. The fixed 860/980 px tab height is gone,
+    so the page scrolls as one. Page capped at 1100 px like users/children.
+  - Fixed two filter dropdowns that overflowed with long labels.
+  - Dialogs and the video player are untouched. Test:
+    	est/admin_content_design_test.dart. Shots show the categories tab; the
+    other two tabs are covered by the fit test.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
