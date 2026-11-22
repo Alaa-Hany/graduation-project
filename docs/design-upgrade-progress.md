@@ -603,6 +603,19 @@ commit, then show in the browser.
     readable event names ("Plan changed: Free → Premium", "By an admin"),
     amounts as $9.99, failed payments in red; one "No billing activity yet."
     when there is none. Test: `test/admin_subscriptions_design_test.dart`.
+- Admin audit log (2026-11-22):
+  - Every action key the API writes (46 of them: "user.disable",
+    "content.publish", "admin_auth.login_failed", ...) reads as a sentence
+    ("Disabled a user", "Failed sign-in"); entities read "User #42". Unknown
+    keys still show as they are. "Retry" is now "Refresh".
+  - The action filter is a list of those names instead of a free text box
+    (the API matches the key exactly, so typed text rarely matched). A
+    "Clear" button appears once any filter is set.
+  - Entries are one card list at every width (the 5-column table is gone):
+    an icon by area, red for risky actions (delete, disable, failed sign-in),
+    who did it ("By System" when no admin), IP and device only when present,
+    and the date in the page language instead of ISO text. Page capped at
+    1100 px. Test: `test/admin_audit_design_test.dart`.
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

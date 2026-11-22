@@ -1954,6 +1954,85 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminAuditNoLogs => 'لا توجد سجلات تدقيق للفلاتر المحددة.';
   @override
+  String get adminAuditActionAll => 'كل الإجراءات';
+  @override
+  String get adminAuditClearFilters => 'مسح';
+  @override
+  String get adminAuditSystem => 'النظام';
+  @override
+  String get adminAuditDevice => 'الجهاز';
+  @override
+  String? adminAuditActionName(String action) => switch (action) {
+        'admin_auth.login' => 'تسجيل دخول',
+        'admin_auth.login_disabled' => 'محاولة دخول لحساب معطّل',
+        'admin_auth.login_failed' => 'محاولة دخول فاشلة',
+        'admin_auth.login_locked' => 'قفل الحساب بعد محاولات فاشلة',
+        'admin_auth.logout' => 'تسجيل خروج',
+        'admin_auth.suspicious_ip_change' => 'دخول من عنوان IP جديد',
+        'admin_user.assign_role' => 'إسناد دور لمسؤول',
+        'admin_user.create' => 'إضافة مسؤول',
+        'admin_user.disable' => 'تعطيل مسؤول',
+        'admin_user.enable' => 'تفعيل مسؤول',
+        'admin_user.remove_role' => 'إزالة دور من مسؤول',
+        'admin_user.update' => 'تعديل مسؤول',
+        'category.create' => 'إضافة فئة',
+        'category.delete' => 'حذف فئة',
+        'category.edit' => 'تعديل فئة',
+        'child.deactivate' => 'إيقاف حساب طفل',
+        'child.delete' => 'حذف طفل',
+        'child.edit' => 'تعديل بيانات طفل',
+        'content.create' => 'إضافة محتوى',
+        'content.delete' => 'حذف محتوى',
+        'content.edit' => 'تعديل محتوى',
+        'content.media.upload' => 'رفع وسائط',
+        'content.publish' => 'نشر محتوى',
+        'content.unpublish' => 'إلغاء نشر محتوى',
+        'quiz.create' => 'إضافة اختبار',
+        'quiz.delete' => 'حذف اختبار',
+        'quiz.edit' => 'تعديل اختبار',
+        'role.create' => 'إضافة دور',
+        'role.update' => 'تعديل دور',
+        'role.update_permissions' => 'تعديل صلاحيات دور',
+        'settings.update' => 'تعديل الإعدادات',
+        'subscription.cancel' => 'إلغاء اشتراك',
+        'subscription.override_plan' => 'تغيير خطة اشتراك',
+        'subscription.reconcile' => 'مزامنة اشتراك',
+        'subscription.refund' => 'استرداد اشتراك',
+        'support.assign' => 'استلام تذكرة',
+        'support.close' => 'إغلاق تذكرة',
+        'support.reply' => 'الرد على تذكرة',
+        'support.resolve' => 'حل تذكرة',
+        'user.create' => 'إضافة مستخدم',
+        'user.delete' => 'حذف مستخدم',
+        'user.disable' => 'تعطيل مستخدم',
+        'user.edit' => 'تعديل مستخدم',
+        'user.enable' => 'تفعيل مستخدم',
+        'user.override_plan' => 'تغيير خطة مستخدم',
+        'user.reset_password' => 'إعادة تعيين كلمة مرور',
+        _ => null,
+      };
+  @override
+  String? adminAuditEntityName(String type) => switch (type) {
+        'admin_auth' => 'دخول المسؤول',
+        'admin_user' => 'مسؤول',
+        'category' => 'فئة',
+        'child' => 'طفل',
+        'content' => 'محتوى',
+        'content_media' => 'وسائط',
+        'quiz' => 'اختبار',
+        'role' => 'دور',
+        'subscription' => 'اشتراك',
+        'support_ticket' => 'تذكرة',
+        'system_settings' => 'الإعدادات',
+        'settings' => 'الإعدادات',
+        'user' => 'مستخدم',
+        _ => null,
+      };
+  @override
+  String adminAuditEntityRef(String entity, String id) => '$entity رقم $id';
+  @override
+  String adminAuditBy(String who) => 'بواسطة $who';
+  @override
   String get adminChildrenNoChildren => 'لا يوجد أطفال للفلاتر المحددة.';
   @override
   String get adminSubscriptionsNoItems => 'لا توجد اشتراكات للفلاتر المحددة.';

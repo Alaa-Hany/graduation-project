@@ -4647,6 +4647,93 @@ class AppLocalizationsEn extends AppLocalizations {
       'No audit logs found for the selected filters.';
 
   @override
+  String get adminAuditActionAll => 'All actions';
+
+  @override
+  String get adminAuditClearFilters => 'Clear';
+
+  @override
+  String get adminAuditSystem => 'System';
+
+  @override
+  String get adminAuditDevice => 'Device';
+
+  @override
+  String? adminAuditActionName(String action) => switch (action) {
+        'admin_auth.login' => 'Signed in',
+        'admin_auth.login_disabled' => 'Sign-in to a disabled account',
+        'admin_auth.login_failed' => 'Failed sign-in',
+        'admin_auth.login_locked' => 'Locked after failed sign-ins',
+        'admin_auth.logout' => 'Signed out',
+        'admin_auth.suspicious_ip_change' => 'Sign-in from a new IP',
+        'admin_user.assign_role' => 'Gave an admin a role',
+        'admin_user.create' => 'Added an admin',
+        'admin_user.disable' => 'Disabled an admin',
+        'admin_user.enable' => 'Enabled an admin',
+        'admin_user.remove_role' => 'Removed an admin role',
+        'admin_user.update' => 'Edited an admin',
+        'category.create' => 'Added a category',
+        'category.delete' => 'Deleted a category',
+        'category.edit' => 'Edited a category',
+        'child.deactivate' => 'Deactivated a child',
+        'child.delete' => 'Deleted a child',
+        'child.edit' => 'Edited a child',
+        'content.create' => 'Added content',
+        'content.delete' => 'Deleted content',
+        'content.edit' => 'Edited content',
+        'content.media.upload' => 'Uploaded media',
+        'content.publish' => 'Published content',
+        'content.unpublish' => 'Unpublished content',
+        'quiz.create' => 'Added a quiz',
+        'quiz.delete' => 'Deleted a quiz',
+        'quiz.edit' => 'Edited a quiz',
+        'role.create' => 'Added a role',
+        'role.update' => 'Edited a role',
+        'role.update_permissions' => 'Changed role permissions',
+        'settings.update' => 'Changed settings',
+        'subscription.cancel' => 'Canceled a subscription',
+        'subscription.override_plan' => 'Changed a subscription plan',
+        'subscription.reconcile' => 'Synced a subscription',
+        'subscription.refund' => 'Refunded a subscription',
+        'support.assign' => 'Took a ticket',
+        'support.close' => 'Closed a ticket',
+        'support.reply' => 'Replied to a ticket',
+        'support.resolve' => 'Resolved a ticket',
+        'user.create' => 'Added a user',
+        'user.delete' => 'Deleted a user',
+        'user.disable' => 'Disabled a user',
+        'user.edit' => 'Edited a user',
+        'user.enable' => 'Enabled a user',
+        'user.override_plan' => 'Changed a user\'s plan',
+        'user.reset_password' => 'Reset a password',
+        _ => null,
+      };
+
+  @override
+  String? adminAuditEntityName(String type) => switch (type) {
+        'admin_auth' => 'Admin sign-in',
+        'admin_user' => 'Admin',
+        'category' => 'Category',
+        'child' => 'Child',
+        'content' => 'Content',
+        'content_media' => 'Media',
+        'quiz' => 'Quiz',
+        'role' => 'Role',
+        'subscription' => 'Subscription',
+        'support_ticket' => 'Ticket',
+        'system_settings' => 'Settings',
+        'settings' => 'Settings',
+        'user' => 'User',
+        _ => null,
+      };
+
+  @override
+  String adminAuditEntityRef(String entity, String id) => '$entity #$id';
+
+  @override
+  String adminAuditBy(String who) => 'By $who';
+
+  @override
   String adminPaginationSummary(int page, int totalPages, int total) =>
       'Page $page of $totalPages • $total records';
 

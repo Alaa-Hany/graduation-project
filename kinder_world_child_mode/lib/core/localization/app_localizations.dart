@@ -1764,6 +1764,14 @@ abstract class AppLocalizations {
   String get adminAuditTimeColumn;
   String get adminAuditNetworkColumn;
   String get adminAuditNoLogs;
+  String get adminAuditActionAll;
+  String get adminAuditClearFilters;
+  String get adminAuditSystem;
+  String get adminAuditDevice;
+  String? adminAuditActionName(String action);
+  String? adminAuditEntityName(String type);
+  String adminAuditEntityRef(String entity, String id);
+  String adminAuditBy(String who);
 
   // Support Tickets
   String get adminSupportReply;
