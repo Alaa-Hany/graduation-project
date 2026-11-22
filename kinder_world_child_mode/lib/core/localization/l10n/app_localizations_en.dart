@@ -5576,6 +5576,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminAdminsEditAction => 'Edit admin';
 
   @override
+  String get adminAdminsAllPermissions => 'All permissions';
+
+  @override
+  String get adminAdminsNoRoles => 'No role yet';
+
+  @override
+  String get adminAdminsNoPermissions => 'No permissions yet';
+
+  @override
+  String get adminAdminsNoItems => 'No admins match this search';
+
+  @override
+  String get adminAdminsYou => 'You';
+
+  @override
+  String get adminAdminsAddedOn => 'Added on';
+
+  @override
+  String get adminAdminsUpdatedOn => 'Last change';
+
+  @override
+  String? adminPermissionArea(String area) => switch (area) {
+        'content' => 'Content',
+        'users' => 'Users',
+        'children' => 'Children',
+        'reports' => 'Reports',
+        'analytics' => 'Analytics',
+        'support' => 'Support',
+        'subscription' => 'Subscriptions',
+        'settings' => 'Settings',
+        'diagnostics' => 'System health',
+        'audit' => 'Audit log',
+        'admins' => 'Admins',
+        _ => null,
+      };
+
+  @override
+  String? adminPermissionAction(String action) => switch (action) {
+        'view' => 'View',
+        'create' => 'Add',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'publish' => 'Publish',
+        'ban' => 'Ban and unban',
+        'reply' => 'Reply',
+        'close' => 'Close',
+        'override' => 'Change plan',
+        'manage' => 'Manage',
+        _ => null,
+      };
+
+  @override
+  String? adminRoleDescription(String role) => switch (role) {
+        'super_admin' => 'Full access to everything',
+        'content_admin' => 'Adds, edits and publishes content',
+        'support_admin' => 'Answers support tickets',
+        'analytics_admin' => 'Reads analytics and the audit log',
+        'finance_admin' => 'Looks after subscriptions',
+        _ => null,
+      };
+
+  @override
+  String adminAdminsPermissionsPicked(int picked, int total) =>
+      '$picked of $total on';
+
+  @override
   String get inactiveLabel => 'Inactive';
 
   @override

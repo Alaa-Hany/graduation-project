@@ -616,6 +616,25 @@ commit, then show in the browser.
     who did it ("By System" when no admin), IP and device only when present,
     and the date in the page language instead of ISO text. Page capped at
     1100 px. Test: `test/admin_audit_design_test.dart`.
+- Admin admins (2026-11-22):
+  - Roles read as names ("Content Admin", not "content_admin") everywhere:
+    list rows, details, the assign dialog, the create dialog and the remove
+    confirm. Known roles get a one-line description.
+  - Permissions are grouped by area with short actions ("Content: View,
+    Add, Edit, Publish, Delete") instead of 24 raw "admin.x.y" chips. An
+    admin who holds every permission shows one "All permissions" pill.
+    The API groups every permission under "admin", so the screen groups by
+    the middle part of the name itself.
+  - Role permissions are chips per area with an "n of 24 on" count; Save
+    only lights up after a change, and the ticks no longer reset on rebuild.
+  - Admin rows are cards (avatar, name, email, role pills); "Disabled" and
+    "You" show only when they apply. Details use labelled dates (added on,
+    last change) instead of "Name: / ID:" lines and "-" for no name.
+  - One page scroll, max width 1100, details beside the list from 900 px;
+    on a phone tapping a row scrolls to its details. The three "Retry"
+    buttons became one "Refresh" (reloads both tabs); "Create admin" /
+    "Create role" sit in the header for the open tab.
+  - Test: `test/admin_admins_design_test.dart` (13 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

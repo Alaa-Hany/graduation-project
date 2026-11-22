@@ -1560,6 +1560,17 @@ abstract class AppLocalizations {
   String get adminAdminsNoRoleSelection;
   String get adminAdminsCurrentAdminHint;
   String get adminAdminsEditAction;
+  String get adminAdminsAllPermissions;
+  String get adminAdminsNoRoles;
+  String get adminAdminsNoPermissions;
+  String get adminAdminsNoItems;
+  String get adminAdminsYou;
+  String get adminAdminsAddedOn;
+  String get adminAdminsUpdatedOn;
+  String? adminPermissionArea(String area);
+  String? adminPermissionAction(String action);
+  String? adminRoleDescription(String role);
+  String adminAdminsPermissionsPicked(int picked, int total);
 
   // User Status
   String get adminUsersStatusAll;

@@ -1819,6 +1819,61 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminAdminsEditAction => 'تعديل المسؤول';
   @override
+  String get adminAdminsAllPermissions => 'كل الصلاحيات';
+  @override
+  String get adminAdminsNoRoles => 'لا يوجد دور بعد';
+  @override
+  String get adminAdminsNoPermissions => 'لا توجد صلاحيات بعد';
+  @override
+  String get adminAdminsNoItems => 'لا يوجد مسؤولون مطابقون للبحث';
+  @override
+  String get adminAdminsYou => 'أنت';
+  @override
+  String get adminAdminsAddedOn => 'تاريخ الإضافة';
+  @override
+  String get adminAdminsUpdatedOn => 'آخر تعديل';
+  @override
+  String? adminPermissionArea(String area) => switch (area) {
+        'content' => 'المحتوى',
+        'users' => 'المستخدمون',
+        'children' => 'الأطفال',
+        'reports' => 'التقارير',
+        'analytics' => 'التحليلات',
+        'support' => 'الدعم',
+        'subscription' => 'الاشتراكات',
+        'settings' => 'الإعدادات',
+        'diagnostics' => 'حالة النظام',
+        'audit' => 'سجل التدقيق',
+        'admins' => 'المسؤولون',
+        _ => null,
+      };
+  @override
+  String? adminPermissionAction(String action) => switch (action) {
+        'view' => 'عرض',
+        'create' => 'إضافة',
+        'edit' => 'تعديل',
+        'delete' => 'حذف',
+        'publish' => 'نشر',
+        'ban' => 'حظر وفك الحظر',
+        'reply' => 'الرد',
+        'close' => 'إغلاق',
+        'override' => 'تغيير الخطة',
+        'manage' => 'إدارة',
+        _ => null,
+      };
+  @override
+  String? adminRoleDescription(String role) => switch (role) {
+        'super_admin' => 'صلاحية كاملة على كل شيء',
+        'content_admin' => 'يضيف المحتوى ويعدّله وينشره',
+        'support_admin' => 'يرد على تذاكر الدعم',
+        'analytics_admin' => 'يطّلع على التحليلات وسجل التدقيق',
+        'finance_admin' => 'يتابع الاشتراكات',
+        _ => null,
+      };
+  @override
+  String adminAdminsPermissionsPicked(int picked, int total) =>
+      'مفعّل $picked من $total';
+  @override
   String get adminAdminsEditRoleAction => 'تعديل الدور';
   @override
   String get adminAdminsEditRoleTitle => 'تعديل الدور';
