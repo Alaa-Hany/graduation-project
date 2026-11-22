@@ -1584,8 +1584,9 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
         unawaited(_audio.playEffect('sounds/games/puzzle_lose.mp3',
             fallback: SystemSoundType.click));
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false))
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
             _showLostDialog();
+          }
         });
         return;
       }
@@ -1611,8 +1612,9 @@ class _PuzzleGameScreenState extends ConsumerState<PuzzleGameScreen>
       unawaited(_audio.playEffect('sounds/games/puzzle_win.mp3',
           fallback: SystemSoundType.alert));
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && (ModalRoute.of(context)?.isCurrent ?? false))
+        if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
           _showSolvedDialog();
+        }
       });
     }
   }

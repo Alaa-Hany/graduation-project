@@ -14,9 +14,7 @@ import 'package:kinder_world/features/child_mode/learn/subject_screen.dart';
 
 /// The child has finished the first math lesson.
 class _FakeProgress implements ProgressRepository {
-  _FakeProgress({this.done = const ['lesson_math_01']});
-
-  final List<String> done;
+  final List<String> done = const ['lesson_math_01'];
 
   @override
   Future<List<ProgressRecord>> getProgressForChild(String childId) async => [
