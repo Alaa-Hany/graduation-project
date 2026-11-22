@@ -2479,6 +2479,24 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminSettingsSaveFailed => 'تعذّر حفظ الإعدادات. حاول مرة أخرى.';
   @override
+  String get adminSettingsAccessTitle =>
+      'الوصول للتطبيق';
+  @override
+  String get adminSettingsMaintenanceOn =>
+      'وضع الصيانة مفعّل، ولن تتمكن الأسر من استخدام التطبيق حتى توقفه.';
+  @override
+  String get adminSettingsChildLimitHint =>
+      'عدد الأطفال الذي تستطيع الأسرة الجديدة إضافته';
+  @override
+  String? adminSettingsFlagName(String key) => switch (key) {
+        'support_center' => 'مركز الدعم',
+        'analytics_dashboard' => 'لوحة التحليلات',
+        'cms' => 'إدارة المحتوى',
+        _ => null,
+      };
+  @override
+  String adminSettingsLastChange(String date) => 'آخر تعديل: $date';
+  @override
   String get adminSettingsDefaultPlanLabel => 'الخطة الافتراضية';
   @override
   String get adminSettingsDefaultsTitle => 'الإعدادات الافتراضية';

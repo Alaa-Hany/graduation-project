@@ -5417,6 +5417,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save settings. Please try again.';
 
   @override
+  String get adminSettingsAccessTitle =>
+      'App access';
+
+  @override
+  String get adminSettingsMaintenanceOn =>
+      'Maintenance mode is on. Families can\'t use the app until you turn it off.';
+
+  @override
+  String get adminSettingsChildLimitHint =>
+      'How many children a new family can add';
+
+  @override
+  String? adminSettingsFlagName(String key) => switch (key) {
+        'support_center' => 'Support center',
+        'analytics_dashboard' => 'Analytics dashboard',
+        'cms' => 'Content management',
+        _ => null,
+      };
+
+  @override
+  String adminSettingsLastChange(String date) => 'Last changed $date';
+
+  @override
   String get adminAdminsTitle => 'Admin management';
 
   @override

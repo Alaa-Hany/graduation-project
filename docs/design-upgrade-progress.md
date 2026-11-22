@@ -635,6 +635,21 @@ commit, then show in the browser.
     buttons became one "Refresh" (reloads both tabs); "Create admin" /
     "Create role" sit in the header for the open tab.
   - Test: `test/admin_admins_design_test.dart` (13 tests).
+- Admin settings (2026-11-22):
+  - The "Admin dashboard" control panel is gone (item 46); it repeated the
+    sidebar. The screen no longer loads the content catalog for it.
+  - The two sections were both titled "Feature flags"; the first is now
+    "App access". Flags read as names ("Support center", not
+    "support_center"); unknown flags still show their key.
+  - Default plan is a list of plans instead of free text ("FREE"); the
+    child limit takes digits only and says what it means. Save lights up
+    only after a change.
+  - A red note shows while maintenance mode is on, and "Last changed" shows
+    the newest setting change. "Retry" is now "Refresh".
+  - Max width 1100; switches and defaults side by side from 900 px.
+  - `AdminControlCenterPanel` is no longer used by any screen; its file
+    stays because three design tests check it is absent.
+  - Test: `test/admin_settings_design_test.dart` (12 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

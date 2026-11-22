@@ -1985,6 +1985,11 @@ abstract class AppLocalizations {
   String get adminSettingsDefaultChildLimitLabel;
   String get adminSettingsSaved;
   String get adminSettingsSaveFailed;
+  String get adminSettingsAccessTitle;
+  String get adminSettingsMaintenanceOn;
+  String get adminSettingsChildLimitHint;
+  String? adminSettingsFlagName(String key);
+  String adminSettingsLastChange(String date);
 
   // Generic labels
   String get labelId;
