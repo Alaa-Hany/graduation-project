@@ -2425,6 +2425,15 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminLoginFooter => 'بوابة إدارة عالم كيندر — دخول للمصرح لهم فقط';
   @override
+  String get adminBootstrapTitle =>
+      'لا يوجد حساب مسؤول بعد';
+  @override
+  String get adminBootstrapBody =>
+      'أنشئ أول حساب مسؤول لتبدأ إدارة عالم كيندر.';
+  @override
+  String get adminBootstrapAction =>
+      'إنشاء أول مسؤول';
+  @override
   String get adminLoginSubtitle => 'سجّل الدخول لإدارة عالم كيندر';
   @override
   String get adminLogout => 'تسجيل الخروج';

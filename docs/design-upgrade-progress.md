@@ -650,6 +650,18 @@ commit, then show in the browser.
   - `AdminControlCenterPanel` is no longer used by any screen; its file
     stays because three design tests check it is absent.
   - Test: `test/admin_settings_design_test.dart` (12 tests).
+- Admin login (2026-11-28):
+  - Same layout as parent login: `AuthTopBar` with an "Admin Portal" badge,
+    a "Sign In" heading, fields on the page (no faint card), max width 480.
+  - The "Create admin" button under sign in looked like anyone could make
+    an admin. It now sits in a note that says no admin exists yet, and
+    reads "Create the first admin" (the dialog title too).
+  - Fields join one autofill group (username/password; new password in the
+    first-admin dialog). Enter no longer sends twice while signing in.
+  - The spinner is no longer hard-coded white; the footer has a lock icon
+    and readable contrast; the error banner is announced to screen readers.
+  - `admin_flow_test` now expects "Sign In" twice (heading and button).
+  - Test: `test/admin_login_design_test.dart` (13 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

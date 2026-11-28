@@ -188,12 +188,13 @@ void main() {
 
     expect(find.byType(AdminLoginScreen), findsOneWidget);
     expect(find.text('Admin Portal'), findsOneWidget);
-    expect(find.text('Sign In'), findsOneWidget);
+    // The page heading and the button both say it.
+    expect(find.text('Sign In'), findsNWidgets(2));
 
     await tester.enterText(
         find.byType(TextFormField).at(0), 'admin@kinderworld.app');
     await tester.enterText(find.byType(TextFormField).at(1), 'Admin@123456');
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
     await _pumpRouter(tester, const Duration(milliseconds: 600));
 
     expect(repo.lastLoginEmail, 'admin@kinderworld.app');

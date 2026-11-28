@@ -4035,6 +4035,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Kinder World Admin Portal — authorised access only';
 
   @override
+  String get adminBootstrapTitle =>
+      'No admin account yet';
+
+  @override
+  String get adminBootstrapBody =>
+      'Create the first admin to start managing Kinder World.';
+
+  @override
+  String get adminBootstrapAction =>
+      'Create the first admin';
+
+  @override
   String get adminDashboard => 'Admin Dashboard';
 
   @override

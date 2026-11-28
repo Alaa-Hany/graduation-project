@@ -1467,6 +1467,9 @@ abstract class AppLocalizations {
   String get adminPasswordRequired;
   String get adminSignIn;
   String get adminLoginFooter;
+  String get adminBootstrapTitle;
+  String get adminBootstrapBody;
+  String get adminBootstrapAction;
 
   // Dashboard / shell
   String get adminDashboard;
