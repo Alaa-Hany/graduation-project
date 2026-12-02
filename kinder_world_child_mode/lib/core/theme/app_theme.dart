@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_page_transitions.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/theme/theme_palette.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
@@ -491,15 +492,7 @@ class AppTheme {
       ],
     );
 
-    return base.copyWith(
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: <TargetPlatform, PageTransitionsBuilder>{
-          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        },
-      ),
-    );
+    return base.copyWith(pageTransitionsTheme: kwPageTransitionsTheme);
   }
 
   static ThemeData _highContrastThemeFromScheme({
@@ -521,6 +514,7 @@ class AppTheme {
       fontFamily: 'Cairo',
       fontFamilyFallback: const ['Poppins'],
       colorScheme: scheme,
+      pageTransitionsTheme: kwPageTransitionsTheme,
       scaffoldBackgroundColor: background,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(

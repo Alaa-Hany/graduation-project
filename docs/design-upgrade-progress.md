@@ -675,6 +675,21 @@ commit, then show in the browser.
   - Navigation unchanged: retry reloads the same address, "Go back" pops
     or goes to /child/home as before.
   - Test: `test/system_error_design_test.dart` (20 tests).
+- Page transitions and Hero (2026-12-02):
+  - Before, each platform moved differently: zoom on desktop and desktop
+    web, fade-up on Android, slide on iPhone. None turned around for
+    Arabic.
+  - `KwPageTransitionsBuilder` (`core/theme/app_page_transitions.dart`):
+    the new page fades in and slides 6% forward in the reading direction
+    (from the left in Arabic), 280 ms (`AppDurations.medium`). With
+    reduce motion on, pages just appear. Used by all four themes on
+    Android, Windows, Linux and the web. iOS and macOS keep the platform
+    slide for swipe-back.
+  - Hero: in Play, a card's picture grows into the detail header. Tags
+    name the strip ("featured" or "list") because the same item can show
+    in both. Off with reduce motion.
+  - No screenshots: motion does not show in a still. Test:
+    `test/page_transitions_design_test.dart` (5 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

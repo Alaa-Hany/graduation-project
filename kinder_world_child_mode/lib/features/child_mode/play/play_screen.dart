@@ -32,9 +32,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   @override
   void initState() {
     super.initState();
-    _itemsFuture = ref
-        .read(publicContentRepositoryProvider)
-        .fetchItems(age: _childAge);
+    _itemsFuture =
+        ref.read(publicContentRepositoryProvider).fetchItems(age: _childAge);
   }
 
   @override
@@ -313,10 +312,13 @@ class _FeaturedContentCard extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _Thumbnail(
-                    url: item.effectiveThumbnailUrl,
-                    icon: _contentIcon(item.contentType),
-                    color: accent,
+                  _PlayHero(
+                    tag: _playHeroTag('featured', item),
+                    child: _Thumbnail(
+                      url: item.effectiveThumbnailUrl,
+                      icon: _contentIcon(item.contentType),
+                      color: accent,
+                    ),
                   ),
                   Positioned(
                     top: 8,
@@ -371,7 +373,10 @@ class _FeaturedContentCard extends ConsumerWidget {
     _openPlayItemAndRefresh(
       context,
       ref,
-      _PlayContentDetailScreen(initialItem: item),
+      _PlayContentDetailScreen(
+        initialItem: item,
+        heroTag: _playHeroTag('featured', item),
+      ),
     );
   }
 }
@@ -395,17 +400,23 @@ class _PlayableContentCard extends ConsumerWidget {
       onTap: () => _openPlayItemAndRefresh(
         context,
         ref,
-        _PlayContentDetailScreen(initialItem: item),
+        _PlayContentDetailScreen(
+          initialItem: item,
+          heroTag: _playHeroTag('list', item),
+        ),
       ),
       child: Row(
         children: [
           Stack(
             clipBehavior: Clip.none,
             children: [
-              _Thumbnail(
-                url: item.effectiveThumbnailUrl,
-                icon: _contentIcon(item.contentType),
-                color: tagColor,
+              _PlayHero(
+                tag: _playHeroTag('list', item),
+                child: _Thumbnail(
+                  url: item.effectiveThumbnailUrl,
+                  icon: _contentIcon(item.contentType),
+                  color: tagColor,
+                ),
               ),
               if (isCompleted)
                 const Positioned(
@@ -471,9 +482,14 @@ class _PlayableContentCard extends ConsumerWidget {
 class _PlayContentDetailScreen extends ConsumerStatefulWidget {
   const _PlayContentDetailScreen({
     required this.initialItem,
+    this.heroTag,
   });
 
   final PublicContentItem initialItem;
+
+  /// Matches the card that opened this page, so its picture grows into the
+  /// header instead of the page appearing from nowhere.
+  final String? heroTag;
 
   @override
   ConsumerState<_PlayContentDetailScreen> createState() =>
@@ -513,7 +529,10 @@ class _PlayContentDetailScreenState
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              _PlayDetailHero(item: item),
+              if (widget.heroTag case final tag?)
+                _PlayHero(tag: tag, child: _PlayDetailHero(item: item))
+              else
+                _PlayDetailHero(item: item),
               const SizedBox(height: 20),
               Text(
                 _localized(item.titleEn, item.titleAr, context),
@@ -805,6 +824,30 @@ class _Thumbnail extends StatelessWidget {
   }
 }
 
+/// The featured strip and the list can show the same item, so the tag
+/// names where the card sits.
+String _playHeroTag(String place, PublicContentItem item) =>
+    'play-$place-${item.id}';
+
+/// A [Hero] that stays still when the system asks to reduce motion.
+class _PlayHero extends StatelessWidget {
+  const _PlayHero({required this.tag, required this.child});
+
+  final String tag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return HeroMode(
+      enabled: !(MediaQuery.maybeDisableAnimationsOf(context) ?? false),
+      child: Hero(
+        tag: tag,
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
+    );
+  }
+}
+
 /// Pushes [screen] and, once the child returns, refreshes
 /// [completedActivityIdsProvider] so a newly-finished video/quiz shows its
 /// green "done" badge immediately — without a pull-to-refresh.
@@ -859,8 +902,8 @@ class _PlayCompletedBadge extends StatelessWidget {
           ),
         ],
       ),
-      child:
-          const Icon(Icons.check_rounded, color: Colors.white, size: size * 0.65),
+      child: const Icon(Icons.check_rounded,
+          color: Colors.white, size: size * 0.65),
     );
   }
 }
