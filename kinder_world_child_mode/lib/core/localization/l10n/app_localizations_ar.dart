@@ -3202,6 +3202,12 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get oopsSomethingWentWrong => 'عذرًا! حدث خطأ ما';
   @override
+  String get notFoundSubtitle =>
+      'قد يكون الرابط قديمًا، أو أن الصفحة نُقلت.';
+  @override
+  String get errorScreenSubtitle =>
+      'لم تُحمَّل هذه الصفحة. حاول مرة أخرى، أو ارجع للخلف.';
+  @override
   String get pageNotFound => 'الصفحة غير موجودة';
   @override
   String get paletteDefault => 'الافتراضي';

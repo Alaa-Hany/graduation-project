@@ -662,6 +662,19 @@ commit, then show in the browser.
     and readable contrast; the error banner is announced to screen readers.
   - `admin_flow_test` now expects "Sign In" twice (heading and button).
   - Test: `test/admin_login_design_test.dart` (13 tests).
+- System error / 404 (2026-12-02):
+  - A wrong address showed "Something went wrong" with the router's raw
+    text ("GoException: no routes for location: ..."). The router now
+    passes `notFound: true`: the page says "Page not found", explains
+    the link may be old, and offers one "Go back" button.
+  - The English-only subtitle is now translated. A reason passed by a
+    caller shows in a small note; the generic "unexpected error" text is
+    not repeated there.
+  - "Report issue" is gone: it only showed "Error reported" and sent
+    nothing. The entry shake is gone too.
+  - Navigation unchanged: retry reloads the same address, "Go back" pops
+    or goes to /child/home as before.
+  - Test: `test/system_error_design_test.dart` (20 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

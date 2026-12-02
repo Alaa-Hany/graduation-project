@@ -1088,6 +1088,8 @@ abstract class AppLocalizations {
 
   // ── Error Screen ──
   String get oopsSomethingWentWrong;
+  String get notFoundSubtitle;
+  String get errorScreenSubtitle;
 
   // ── Maintenance Screen ──
   String get estimatedCompletion;

@@ -3132,6 +3132,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get oopsSomethingWentWrong => 'Oops! Something went wrong';
 
+  @override
+  String get notFoundSubtitle =>
+      'The link may be old, or the page has moved.';
+
+  @override
+  String get errorScreenSubtitle =>
+      'This page didn\'t load. Try again, or go back.';
+
   // ── Maintenance Screen ──
   @override
   String get estimatedCompletion => 'Estimated Completion';

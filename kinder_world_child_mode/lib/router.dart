@@ -39,6 +39,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     errorBuilder: (context, state) => ErrorScreen(
       error:
           state.error?.toString() ?? AppLocalizations.of(context)!.pageNotFound,
+      notFound: true,
     ),
   );
 });
