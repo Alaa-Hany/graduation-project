@@ -690,6 +690,18 @@ commit, then show in the browser.
     in both. Off with reduce motion.
   - No screenshots: motion does not show in a still. Test:
     `test/page_transitions_design_test.dart` (5 tests).
+- Reduce motion (2026-12-04):
+  - New `loopUnlessReduced` on `AnimationController` (`app_tokens.dart`):
+    loops normally; with reduce motion it stops and rests at its normal
+    look, and picks up again if the setting changes.
+  - Used by every looping decoration: typing dots, streak flame, level-up
+    stars, splash float, AI buddy pulse, no-internet pulse, maintenance
+    gear. The data-sync icon no longer spins (its progress bar still
+    moves). The level-up pop and no-internet fade-in jump to the end.
+  - `dart format` also re-wrapped two unrelated spots in
+    `ai_buddy_screen.dart`.
+  - No screenshots: motion does not show in a still. Test:
+    `test/reduce_motion_loops_test.dart` (5 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one

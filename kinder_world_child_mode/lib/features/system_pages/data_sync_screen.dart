@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinder_world/core/constants/app_constants.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
@@ -91,7 +92,8 @@ class _DataSyncScreenState extends ConsumerState<DataSyncScreen>
       _syncStatusKey = 'syncStarting';
     });
 
-    unawaited(_controller.repeat());
+    // The spinning icon is decoration; the progress bar still moves.
+    if (!reduceMotionOf(context)) unawaited(_controller.repeat());
     final queue = ref.read(deferredOperationsQueueProvider);
     final network = ref.read(networkServiceProvider);
     final progressController = ref.read(progressControllerProvider.notifier);

@@ -7,6 +7,7 @@ import 'package:app_settings/app_settings.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:intl/intl.dart';
@@ -80,7 +81,7 @@ class _AiBuddyScreenState extends ConsumerState<AiBuddyScreen>
     _pulseCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..repeat(reverse: true);
+    );
 
     _pulseScale = Tween<double>(begin: 1.0, end: 1.06).animate(
       CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
@@ -99,6 +100,12 @@ class _AiBuddyScreenState extends ConsumerState<AiBuddyScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadConversation();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pulseCtrl.loopUnlessReduced(context, reverse: true);
   }
 
   void _initTts() {
@@ -497,16 +504,15 @@ class _AiBuddyScreenState extends ConsumerState<AiBuddyScreen>
         final currentChild = ref.read(currentChildProvider);
         if (currentChild != null) {
           final today = DateTime.now();
-          final dayKey =
-              'ai_buddy_${today.year}_${today.month}_${today.day}';
+          final dayKey = 'ai_buddy_${today.year}_${today.month}_${today.day}';
           final reward =
               await ref.read(gamificationStateProvider.notifier).recordActivity(
-                childId: currentChild.id,
-                type: ActivityType.aiBuddy,
-                category: 'educational',
-                awardXp: true,
-                activityId: dayKey,
-              );
+                    childId: currentChild.id,
+                    type: ActivityType.aiBuddy,
+                    category: 'educational',
+                    awardXp: true,
+                    activityId: dayKey,
+                  );
           if (mounted && reward.xpAwarded > 0) {
             showXpGainPopup(context, xp: reward.xpAwarded);
           }
@@ -976,8 +982,8 @@ class _AiBuddyScreenState extends ConsumerState<AiBuddyScreen>
                     color: _isListening
                         ? Colors.red
                         : disabled
-                            ? colors.onSurfaceVariant.withValuesCompat(
-                                alpha: 0.4)
+                            ? colors.onSurfaceVariant
+                                .withValuesCompat(alpha: 0.4)
                             : colors.onSurfaceVariant,
                   ),
                 ),

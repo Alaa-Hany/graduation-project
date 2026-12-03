@@ -539,7 +539,13 @@ class _TypingDotsIndicatorState extends State<TypingDotsIndicator>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctrl.loopUnlessReduced(context);
   }
 
   @override

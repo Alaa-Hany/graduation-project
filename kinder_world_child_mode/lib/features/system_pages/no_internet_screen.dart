@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/constants/app_constants.dart';
@@ -31,7 +32,7 @@ class _NoInternetScreenState extends ConsumerState<NoInternetScreen>
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
+    );
 
     _fadeAnimation = CurvedAnimation(
       parent: _fadeController,
@@ -45,6 +46,13 @@ class _NoInternetScreenState extends ConsumerState<NoInternetScreen>
     );
 
     _fadeController.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotionOf(context)) _fadeController.value = 1;
+    _pulseController.loopUnlessReduced(context, reverse: true, rest: 1);
   }
 
   @override

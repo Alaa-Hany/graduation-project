@@ -6,6 +6,7 @@
 //           GamificationSummaryBar, BadgesRow.
 
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 // Import gamification models with alias to avoid conflict with Flutter's Badge
@@ -348,10 +349,16 @@ class _StreakCounterState extends State<StreakCounter>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
+    );
     _scaleAnim = Tween<double>(begin: 0.95, end: 1.05).animate(
       CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctrl.loopUnlessReduced(context, reverse: true, rest: 0.5);
   }
 
   @override
@@ -954,13 +961,20 @@ class _LevelUpDialogState extends State<LevelUpDialog>
     _starCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
+    );
 
     _scaleAnim = CurvedAnimation(parent: _scaleCtrl, curve: Curves.elasticOut);
     _starAnim = Tween<double>(begin: 0.8, end: 1.2).animate(
       CurvedAnimation(parent: _starCtrl, curve: Curves.easeInOut),
     );
     _scaleCtrl.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotionOf(context)) _scaleCtrl.value = 1;
+    _starCtrl.loopUnlessReduced(context, reverse: true, rest: 0.5);
   }
 
   @override

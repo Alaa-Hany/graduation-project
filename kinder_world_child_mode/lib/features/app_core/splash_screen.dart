@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -448,11 +449,18 @@ class _AnimatedAssetState extends State<_AnimatedAsset>
     _controller = AnimationController(
       vsync: this,
       duration: widget.animation.duration,
-    )..repeat(reverse: true);
+    );
     _curvedAnimation = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeInOut,
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 0.5 is the middle of the float: the picture sits where it belongs.
+    _controller.loopUnlessReduced(context, reverse: true, rest: 0.5);
   }
 
   @override

@@ -70,6 +70,26 @@ bool reduceMotionOf(BuildContext context) {
   return MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 }
 
+/// Looping decoration (pulse, float, spin) that stops for reduce motion.
+extension ReduceMotionLoop on AnimationController {
+  /// Call from `didChangeDependencies` instead of `..repeat()` in
+  /// `initState`: loops normally, but parks at [rest] (the resting look,
+  /// e.g. 0.5 for a tween that swings around its normal size) while the
+  /// user asks for less motion. Picks up again if the setting changes.
+  void loopUnlessReduced(
+    BuildContext context, {
+    bool reverse = false,
+    double rest = 0,
+  }) {
+    if (reduceMotionOf(context)) {
+      if (isAnimating) stop();
+      value = rest;
+    } else if (!isAnimating) {
+      repeat(reverse: reverse);
+    }
+  }
+}
+
 /// Fixed child-mode palette. Each accent has a darker "edge" used for the
 /// solid bottom edge of sticker cards and buttons, and an ink color that
 /// keeps text on the accent at WCAG AA.
