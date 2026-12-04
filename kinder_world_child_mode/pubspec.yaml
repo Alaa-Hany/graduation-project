@@ -90,6 +90,7 @@ flutter:
     - assets/animations/
     - assets/sounds/
     - assets/sounds/games/
+    - assets/sounds/ui/
     # TODO: add real video files before release
     # - assets/videos/
 

@@ -68,28 +68,33 @@ class SoundEffectsService {
   static final SoundEffectsService instance = SoundEffectsService._();
 
   /// Maps each semantic effect to the bundled clip(s) and a sensible volume.
-  /// Reuses the short clips already shipped for the games rather than adding
-  /// new assets, so the whole app shares one consistent palette.
+  /// UI clips live in `sounds/ui/` (CC0, Kenney.nl, see CREDITS.md there);
+  /// losing a game keeps the games' own clip.
   static const Map<SoundEffect, _EffectSpec> _specs = {
     SoundEffect.tap: _EffectSpec(
-      ['sounds/games/memory_tap.mp3', 'sounds/games/puzzle_tap.mp3'],
+      ['sounds/ui/tap_1.mp3', 'sounds/ui/tap_2.mp3'],
       0.5,
     ),
-    SoundEffect.select: _EffectSpec(['sounds/games/puzzle_tap.mp3'], 0.55),
-    SoundEffect.navigate: _EffectSpec(['sounds/games/memory_tap.mp3'], 0.45),
-    SoundEffect.pop: _EffectSpec(['sounds/games/memory_tap.mp3'], 0.35),
-    SoundEffect.whoosh: _EffectSpec(['sounds/games/puzzle_tap.mp3'], 0.4),
-    SoundEffect.reward: _EffectSpec(['sounds/games/memory_match.mp3'], 0.6),
-    SoundEffect.coin: _EffectSpec(['sounds/games/memory_match.mp3'], 0.5),
-    SoundEffect.correct: _EffectSpec(['sounds/games/memory_match.mp3'], 0.6),
+    SoundEffect.select: _EffectSpec(['sounds/ui/select.mp3'], 0.55),
+    SoundEffect.navigate: _EffectSpec(['sounds/ui/navigate.mp3'], 0.45),
+    SoundEffect.pop: _EffectSpec(['sounds/ui/pop.mp3'], 0.45),
+    SoundEffect.whoosh: _EffectSpec(['sounds/ui/whoosh.mp3'], 0.4),
+    SoundEffect.reward: _EffectSpec(['sounds/ui/reward.mp3'], 0.6),
+    SoundEffect.coin: _EffectSpec(['sounds/ui/coin.mp3'], 0.5),
+    SoundEffect.correct: _EffectSpec(['sounds/ui/correct.mp3'], 0.6),
     SoundEffect.success: _EffectSpec(
-      ['sounds/games/memory_win.mp3', 'sounds/games/puzzle_win.mp3'],
+      ['sounds/ui/success_1.mp3', 'sounds/ui/success_2.mp3'],
       0.7,
     ),
-    SoundEffect.levelUp: _EffectSpec(['sounds/games/puzzle_win.mp3'], 0.8),
-    SoundEffect.wrong: _EffectSpec(['sounds/games/puzzle_lose.mp3'], 0.55),
+    SoundEffect.levelUp: _EffectSpec(['sounds/ui/level_up.mp3'], 0.8),
+    SoundEffect.wrong: _EffectSpec(['sounds/ui/wrong.mp3'], 0.5),
     SoundEffect.lose: _EffectSpec(['sounds/games/memory_lose.mp3'], 0.6),
   };
+
+  /// Every clip the effects use, for tests and asset checks.
+  static Set<String> get allAssets => {
+        for (final spec in _specs.values) ...spec.assets,
+      };
 
   /// One preloaded low-latency player per asset path, reused across plays.
   final Map<String, AudioPlayer> _players = {};

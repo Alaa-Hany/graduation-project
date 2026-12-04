@@ -702,6 +702,18 @@ commit, then show in the browser.
     `ai_buddy_screen.dart`.
   - No screenshots: motion does not show in a still. Test:
     `test/reduce_motion_loops_test.dart` (5 tests).
+- Sounds (2026-12-04):
+  - 13 short UI clips from three Kenney packs (CC0): Interface Sounds,
+    Digital Audio, Music Jingles. Converted from .ogg to mono mp3 so iOS
+    and Safari play them. About 50 KB in all, in `assets/sounds/ui/`,
+    with `CREDITS.md` naming each original file.
+  - `SoundEffectsService` now maps tap, select, navigate, pop, whoosh,
+    reward, coin, correct, wrong, success and level-up to these clips
+    instead of reusing the games' larger clips. Losing a game keeps
+    `memory_lose.mp3`. The existing mute toggle covers them all.
+  - Picked by file name: not listened to by Claude. Owner to listen and
+    swap any that feel wrong.
+  - Test: `test/sound_assets_test.dart` (4 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
