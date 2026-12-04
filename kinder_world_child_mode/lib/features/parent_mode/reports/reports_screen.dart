@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,11 +15,11 @@ import 'package:kinder_world/core/providers/gamification_provider.dart';
 import 'package:kinder_world/core/providers/plan_provider.dart';
 import 'package:kinder_world/core/services/children_cache_service.dart';
 import 'package:kinder_world/core/subscription/plan_info.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/app_connection_status.dart';
 import 'package:kinder_world/core/widgets/avatar_view.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
-import 'package:kinder_world/core/widgets/plan_status_banner.dart';
 import 'package:kinder_world/core/widgets/premium_section_upsell.dart';
 import 'package:kinder_world/features/parent_mode/reports/development_report_card.dart';
 import 'package:kinder_world/features/parent_mode/reports/report_interpreter.dart';
@@ -340,8 +341,20 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           final interpretation =
                               _reportInterpreter.interpret(report);
 
+                          // Cap the reading width on wide screens by growing
+                          // the side padding, so the scrollbar stays at the
+                          // window edge.
+                          final sidePadding = math.max(
+                            20.0,
+                            (MediaQuery.sizeOf(context).width -
+                                    AppBreakpoints.contentMaxWidth) /
+                                2,
+                          );
                           return SingleChildScrollView(
-                            padding: const EdgeInsets.all(20),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: sidePadding,
+                              vertical: 20,
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -362,7 +375,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 const AppConnectionStatusBanner.parent(),
-                                const PlanStatusBanner(),
                                 const SizedBox(height: 16),
                                 if (childrenResult != null &&
                                     _shouldShowChildrenCacheBanner(
@@ -849,7 +861,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           color: context.infoColor,
         ),
       ParentStatCard(
-        value: _formatMinutes(report.totalScreenTimeMinutes),
+        value: _formatMinutes(l10n, report.totalScreenTimeMinutes),
         label: l10n.screenTime,
         icon: Icons.timer_rounded,
         color: context.rewardColor,
@@ -863,26 +875,31 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       ),
     ];
 
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: cards
-          .map((card) => SizedBox(
-                width: (MediaQuery.sizeOf(context).width - 50) / 2,
-                child: card,
-              ))
-          .toList(),
+    // Two per row on phones, all four in one row once there is room.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        final columns = constraints.maxWidth >= 600 ? 4 : 2;
+        final cardWidth =
+            ((constraints.maxWidth - gap * (columns - 1)) / columns)
+                .floorToDouble();
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: cards
+              .map((card) => SizedBox(width: cardWidth, child: card))
+              .toList(),
+        );
+      },
     );
   }
 
   Widget _buildProgressCard(BuildContext context, ChildReportData report) {
     final l10n = AppLocalizations.of(context)!;
-    final totalDays = report.dailyPoints.isNotEmpty
-        ? report.dailyPoints.length
-        : report.period.days;
-    final activeDays = report.dailyPoints
-        .where((point) => point.activitiesCompleted > 0)
-        .length;
+    final parent = context.parentTheme;
+    final rate = report.completionRate.clamp(0.0, 1.0);
+    // Activities, active days and lessons are already in the stat cards
+    // above, so this card shows only the completion rate, large, on its bar.
     return ParentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -891,37 +908,27 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             title: l10n.learningProgress,
             subtitle: l10n.completionRateLabel,
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              _MetaPill(
-                icon: Icons.check_circle_rounded,
-                label: '${(report.completionRate * 100).round()}%',
+              Text(
+                '${(rate * 100).round()}%',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: parent.primary,
+                    ),
               ),
-              _MetaPill(
-                icon: Icons.task_alt_rounded,
-                label: '${report.totalActivitiesCompleted} ${l10n.activities}',
-              ),
-              _MetaPill(
-                icon: Icons.event_available_rounded,
-                label: '$activeDays/$totalDays ${l10n.activeDaysLabel}',
-              ),
-              // Only surface lessons when the child actually completed some.
-              if (report.totalLessonsCompleted > 0)
-                _MetaPill(
-                  icon: Icons.menu_book_rounded,
-                  label:
-                      '${report.totalLessonsCompleted} ${l10n.lessonsCompletedLabel}',
+              const SizedBox(width: 14),
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: rate,
+                  minHeight: 12,
+                  color: parent.primary,
+                  backgroundColor: parent.primary.withValuesCompat(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
                 ),
+              ),
             ],
-          ),
-          const SizedBox(height: 16),
-          LinearProgressIndicator(
-            value: report.completionRate.clamp(0.0, 1.0),
-            minHeight: 10,
-            borderRadius: BorderRadius.circular(999),
           ),
         ],
       ),
@@ -1012,65 +1019,112 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
   Widget _buildDailyTrendCard(BuildContext context, ChildReportData report) {
     final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final points = report.dailyPoints;
-    final info = context.infoColor;
-    final maxValue = points.fold<int>(
-      1,
-      (max, point) =>
-          point.activitiesCompleted > max ? point.activitiesCompleted : max,
-    );
+    // A year of daily bars is unreadable, so the year view sums by month.
+    final byMonth = _period == ReportPeriod.year;
+    final bars = byMonth
+        ? _monthlyTrendBars(l10n, locale, points)
+        : _dailyTrendBars(l10n, locale, points);
     return ParentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ParentSectionHeader(
-            title: l10n.dailyTrendLabel,
-            subtitle: _periodLabel(l10n),
+            title:
+                byMonth ? l10n.reportMonthlyTrendLabel : l10n.dailyTrendLabel,
+            subtitle: _trendRangeLabel(l10n, locale, points),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            height: 150,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: points.map((point) {
-                final heightFactor = point.activitiesCompleted / maxValue;
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: point.activitiesCompleted > 0
-                                    ? info
-                                    : Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              height: 18 + (92 * heightFactor),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${point.date.day}',
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
+          _TrendChart(bars: bars, emptyMessage: l10n.noRecordedActivityYet),
         ],
       ),
     );
+  }
+
+  /// "Nov 7 – Nov 13", so the day numbers under the bars have a month.
+  String _trendRangeLabel(
+    AppLocalizations l10n,
+    String locale,
+    List<ReportDailyPoint> points,
+  ) {
+    if (points.isEmpty) return _periodLabel(l10n);
+    final format = _period == ReportPeriod.year
+        ? DateFormat.yMMM(locale)
+        : DateFormat.MMMd(locale);
+    final first = _latinDigits(format.format(points.first.date));
+    final last = _latinDigits(format.format(points.last.date));
+    return first == last ? first : '$first – $last';
+  }
+
+  /// Arabic date formatting produces Arabic-Indic digits, while every other
+  /// number on this screen (bar values, day numbers, stats) uses 0-9.
+  static String _latinDigits(String text) {
+    return text.replaceAllMapped(
+      RegExp('[٠-٩]'),
+      (match) => '${match[0]!.codeUnitAt(0) - 0x0660}',
+    );
+  }
+
+  List<_TrendBar> _dailyTrendBars(
+    AppLocalizations l10n,
+    String locale,
+    List<ReportDailyPoint> points,
+  ) {
+    final weekday = DateFormat.E(locale);
+    final fullDate = DateFormat.MMMEd(locale);
+    final everyDayLabelled = points.length <= 7;
+    return [
+      for (var i = 0; i < points.length; i++)
+        _TrendBar(
+          // A week has room for the weekday; longer ranges label every
+          // fifth day, counted back from the last one so the most recent
+          // day always has its number.
+          label: everyDayLabelled
+              ? '${weekday.format(points[i].date)}\n${points[i].date.day}'
+              : ((points.length - 1 - i) % 5 == 0
+                  ? '${points[i].date.day}'
+                  : ''),
+          value: points[i].activitiesCompleted,
+          tooltip: l10n.reportTrendBarTooltip(
+            _latinDigits(fullDate.format(points[i].date)),
+            points[i].activitiesCompleted,
+          ),
+        ),
+    ];
+  }
+
+  List<_TrendBar> _monthlyTrendBars(
+    AppLocalizations l10n,
+    String locale,
+    List<ReportDailyPoint> points,
+  ) {
+    final monthName = DateFormat.MMM(locale);
+    final monthAndYear = DateFormat.yMMM(locale);
+    final totals = <int, int>{};
+    final firstDayOf = <int, DateTime>{};
+    for (final point in points) {
+      final key = point.date.year * 12 + point.date.month;
+      totals[key] = (totals[key] ?? 0) + point.activitiesCompleted;
+      firstDayOf.putIfAbsent(key, () => point.date);
+    }
+    // A year of days touches 13 calendar months, so the first bar and each
+    // January carry the year: two bars never read as the same month.
+    final firstKey = totals.keys.isEmpty ? null : totals.keys.first;
+    return [
+      for (final entry in totals.entries)
+        _TrendBar(
+          label: entry.key == firstKey || firstDayOf[entry.key]!.month == 1
+              ? '${monthName.format(firstDayOf[entry.key]!)}\n'
+                  '${firstDayOf[entry.key]!.year}'
+              : monthName.format(firstDayOf[entry.key]!),
+          value: entry.value,
+          tooltip: l10n.reportTrendBarTooltip(
+            _latinDigits(monthAndYear.format(firstDayOf[entry.key]!)),
+            entry.value,
+          ),
+        ),
+    ];
   }
 
   Widget _buildRecentSessionsCard(
@@ -1121,7 +1175,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${_contentTypeLabel(l10n, session.contentType)} \u2022 ${session.durationMinutes} min \u2022 ${session.score}%',
+                          [
+                            // An unknown type is left out, not shown as
+                            // "Not available".
+                            if (_knownContentTypeLabel(
+                                    l10n, session.contentType)
+                                case final type?)
+                              type,
+                            l10n.reportDurationMinutes(session.durationMinutes),
+                          ].join(' \u2022 '),
                           style: TextStyle(
                             fontSize: 12,
                             color:
@@ -1131,6 +1193,31 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  // The score sits at the end of the row, so a column of
+                  // scores can be read at a glance; green only when good.
+                  Builder(builder: (context) {
+                    final tone =
+                        session.score >= 70 ? parent.success : parent.warning;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tone.withValuesCompat(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${session.score}%',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: tone,
+                        ),
+                      ),
+                    );
+                  }),
                 ],
               ),
             );
@@ -1185,7 +1272,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ],
           const SizedBox(height: 12),
           Text(
-            summary.parentSummary,
+            _readableSummary(summary.parentSummary),
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
@@ -1195,23 +1282,28 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             children: [
               _MetaPill(
                 icon: Icons.analytics_outlined,
-                label:
-                    '${summary.usageMetrics.sessionsCount} ${l10n.analyticsTitle}',
+                label: l10n.aiBuddySessionsCount(
+                  summary.usageMetrics.sessionsCount,
+                ),
               ),
               _MetaPill(
                 icon: Icons.message_outlined,
-                label:
-                    '${summary.usageMetrics.messagesCount} ${l10n.recentActivities}',
+                label: l10n.aiBuddyMessagesCount(
+                  summary.usageMetrics.messagesCount,
+                ),
               ),
               _MetaPill(
                 icon: Icons.shield_outlined,
-                label:
-                    '${summary.usageMetrics.refusalCount + summary.usageMetrics.safeRedirectCount} ${l10n.safety}',
+                label: l10n.aiBuddySafetyCount(
+                  summary.usageMetrics.refusalCount +
+                      summary.usageMetrics.safeRedirectCount,
+                ),
               ),
               _MetaPill(
                 icon: Icons.schedule_rounded,
-                label:
-                    '${summary.retentionPolicy.messagesRetainedDays}d ${l10n.activityReports}',
+                label: l10n.aiBuddyRetentionDays(
+                  summary.retentionPolicy.messagesRetainedDays,
+                ),
               ),
             ],
           ),
@@ -1247,8 +1339,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final moodEntries = report.moodCounts.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final insightRows = <Widget>[];
+    // Only a type the app can name gets a row.
     final hasContentType =
-        report.topContentType != null && report.topContentType!.isNotEmpty;
+        _knownContentTypeLabel(l10n, report.topContentType) != null;
     final hasCurrentMood =
         report.currentMood != null && report.currentMood!.isNotEmpty;
     final moodSamples =
@@ -1343,23 +1436,49 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     return '${local.year}-$month-$day $hour:$minute';
   }
 
-  String _contentTypeLabel(AppLocalizations l10n, String? type) {
-    switch (type) {
+  /// Null when the type is missing or not one the app has a name for.
+  String? _knownContentTypeLabel(AppLocalizations l10n, String? type) {
+    switch (type?.trim().toLowerCase()) {
+      case 'lesson':
       case 'lessons':
         return l10n.lesson;
       case 'activity_of_day':
+      case 'activity_of_the_day':
         return l10n.activityOfTheDay;
+      case 'game':
       case 'games':
         return l10n.categoryGames;
+      case 'story':
       case 'stories':
         return l10n.categoryStories;
       case 'music':
+      case 'song':
+      case 'songs':
         return l10n.categoryMusic;
+      case 'video':
       case 'videos':
         return l10n.categoryVideos;
+      case 'quiz':
+      case 'quizzes':
+        return l10n.quiz;
       default:
-        return l10n.notAvailable;
+        return null;
     }
+  }
+
+  /// For sentences that need some word in the slot: falls back to the
+  /// general "Activities" instead of "Not available".
+  String _contentTypeLabel(AppLocalizations l10n, String? type) {
+    return _knownContentTypeLabel(l10n, type) ?? l10n.activities;
+  }
+
+  /// The summary is written by the server and can carry internal topic ids
+  /// such as `general_help`; show them as plain words.
+  String _readableSummary(String summary) {
+    return summary.replaceAllMapped(
+      RegExp(r'(?<=[A-Za-z])_(?=[A-Za-z])'),
+      (_) => ' ',
+    );
   }
 
   String _moodLabel(AppLocalizations l10n, String mood) {
@@ -1396,13 +1515,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     }
   }
 
-  String _formatMinutes(int totalMinutes) {
-    if (totalMinutes <= 0) return '0m';
-    if (totalMinutes < 60) return '${totalMinutes}m';
+  /// "45 د", "1 س", "1 س 30 د" in Arabic; "45 min", "1 h 30 min" in English.
+  String _formatMinutes(AppLocalizations l10n, int totalMinutes) {
+    if (totalMinutes < 60) return l10n.minutesShort(math.max(0, totalMinutes));
     final hours = totalMinutes ~/ 60;
     final minutes = totalMinutes % 60;
-    if (minutes == 0) return '${hours}h';
-    return '${hours}h ${minutes}m';
+    if (minutes == 0) return l10n.hoursShort(hours);
+    return '${l10n.hoursShort(hours)} ${l10n.minutesShort(minutes)}';
   }
 
   String _periodLabel(AppLocalizations l10n) {
@@ -1613,6 +1732,133 @@ class _PeriodChip extends StatelessWidget {
   }
 }
 
+class _TrendBar {
+  const _TrendBar({
+    required this.label,
+    required this.value,
+    required this.tooltip,
+  });
+
+  /// Text under the bar; empty when this bar is not labelled.
+  final String label;
+  final int value;
+  final String tooltip;
+}
+
+/// Bar chart on a baseline. Bars with no activity are a thin mark on the
+/// baseline rather than a short bar, so an empty period does not look like data.
+class _TrendChart extends StatelessWidget {
+  const _TrendChart({required this.bars, required this.emptyMessage});
+
+  final List<_TrendBar> bars;
+  final String emptyMessage;
+
+  static const double _plotHeight = 120;
+  static const double _valueLabelHeight = 18;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final labelStyle = Theme.of(context)
+        .textTheme
+        .labelSmall
+        ?.copyWith(color: colors.onSurfaceVariant);
+    final barColor = context.infoColor;
+    final maxValue =
+        bars.fold<int>(0, (max, bar) => bar.value > max ? bar.value : max);
+    // Numbers above the bars only while each bar is wide enough for them.
+    final showValues = bars.length <= 14;
+    final barGap = bars.length <= 14 ? 3.0 : 1.0;
+
+    return Column(
+      children: [
+        SizedBox(
+          height: _plotHeight + _valueLabelHeight,
+          child: Stack(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final bar in bars)
+                    Expanded(
+                      child: Tooltip(
+                        message: bar.tooltip,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            if (showValues && bar.value > 0)
+                              SizedBox(
+                                height: _valueLabelHeight,
+                                child: Text(
+                                  '${bar.value}',
+                                  style: labelStyle?.copyWith(
+                                    color: colors.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: barGap),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 40),
+                                child: Container(
+                                  width: double.infinity,
+                                  height: bar.value == 0
+                                      ? 3
+                                      : math.max(
+                                          6.0,
+                                          _plotHeight * bar.value / maxValue,
+                                        ),
+                                  decoration: BoxDecoration(
+                                    color: bar.value > 0
+                                        ? barColor
+                                        : colors.surfaceContainerHighest,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(6),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (maxValue == 0)
+                Center(
+                  child: Text(
+                    emptyMessage,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Container(height: 1, color: colors.outlineVariant),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final bar in bars)
+              Expanded(
+                child: Text(
+                  bar.label,
+                  textAlign: TextAlign.center,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: labelStyle,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _MetaPill extends StatelessWidget {
   const _MetaPill({
     required this.icon,
@@ -1636,9 +1882,12 @@ class _MetaPill extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: colors.primary),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w700),
+          // A long label wraps inside the pill on a narrow phone.
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),

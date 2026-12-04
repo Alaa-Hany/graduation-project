@@ -188,12 +188,13 @@ void main() {
 
     expect(find.byType(AdminLoginScreen), findsOneWidget);
     expect(find.text('Admin Portal'), findsOneWidget);
-    expect(find.text('Sign In'), findsOneWidget);
+    // The page heading and the button both say it.
+    expect(find.text('Sign In'), findsNWidgets(2));
 
     await tester.enterText(
         find.byType(TextFormField).at(0), 'admin@kinderworld.app');
     await tester.enterText(find.byType(TextFormField).at(1), 'Admin@123456');
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
     await _pumpRouter(tester, const Duration(milliseconds: 600));
 
     expect(repo.lastLoginEmail, 'admin@kinderworld.app');
@@ -328,6 +329,16 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    // Logout is the last row of the menu list, so a short window scrolls
+    // to it.
+    await tester.scrollUntilVisible(
+      find.text('Logout'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.tap(find.text('Logout'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

@@ -179,6 +179,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 top: false,
                 child: wide
                     ? Row(
+                        // Stretch, so a short page starts at the top instead
+                        // of being centred in the height.
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           AdminSidebar(
                             embedded: true,

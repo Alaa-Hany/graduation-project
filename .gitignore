@@ -75,6 +75,8 @@ build/
 __pycache__/
 *.pyc
 KinderWorld_Audit_Report.docx
+# "Before" screenshots of signed-in screens: they show account emails.
+/docs/design-upgrade-before/
 generate_audit_report.py
 
 # Scratch / local-only files
@@ -94,3 +96,7 @@ kinderbackend/debug_create_user.py
 # production DATABASE_URL in plaintext on the command line)
 kinderbackend/backups/
 kinderbackend/export_db_local.py
+
+# "After" screenshots from the local mock preview.
+/docs/design-upgrade-after/
+

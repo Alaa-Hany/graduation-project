@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/api/api_providers.dart';
@@ -129,7 +130,10 @@ class _ChildForgotPasswordScreenState
 
     return Scaffold(
       backgroundColor: auth.pageBackground,
-      body: Stack(
+      // Width-capped so the page is a centered column on wide screens.
+      body: KwMaxWidth(
+        maxWidth: 560,
+        child: Stack(
         children: [
           // â”€â”€ Playful gradient header â”€â”€
           Positioned(
@@ -291,6 +295,7 @@ class _ChildForgotPasswordScreenState
             ),
           ),
         ],
+        ),
       ),
     );
   }

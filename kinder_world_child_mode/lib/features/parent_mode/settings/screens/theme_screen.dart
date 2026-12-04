@@ -48,7 +48,10 @@ class ParentThemeScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          padding: EdgeInsets.symmetric(
+            horizontal: parentSidePadding(context),
+            vertical: 20,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -145,39 +148,46 @@ class _ModeButton extends StatelessWidget {
     final parent = context.parentTheme;
     final textTheme = Theme.of(context).textTheme;
 
+    // A button for screen readers, with its picked state; label size 12
+    // (11 was hard to read).
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? parent.primaryLight
-                : colors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected ? parent.primary : Colors.transparent,
-              width: 2,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                size: 22,
-                color: isSelected ? parent.primary : colors.onSurfaceVariant,
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? parent.primaryLight
+                  : colors.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected ? parent.primary : Colors.transparent,
+                width: 2,
               ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: textTheme.labelMedium?.copyWith(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  icon,
+                  size: 22,
                   color: isSelected ? parent.primary : colors.onSurfaceVariant,
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: textTheme.labelMedium?.copyWith(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color:
+                        isSelected ? parent.primary : colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -206,68 +216,72 @@ class _PaletteRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final parent = context.parentTheme;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? parent.primaryLight.withValuesCompat(alpha: 0.72)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
             color: isSelected
-                ? parent.primary
-                : colors.outlineVariant.withValuesCompat(alpha: 0.5),
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Row(
-              children: palette.previewColors.take(3).map((previewColor) {
-                return Container(
-                  width: 18,
-                  height: 18,
-                  margin: const EdgeInsetsDirectional.only(end: 4),
-                  decoration: BoxDecoration(
-                    color: previewColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: colors.surface,
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: previewColor.withValuesCompat(alpha: 0.28),
-                        blurRadius: 5,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
+                ? parent.primaryLight.withValuesCompat(alpha: 0.72)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? parent.primary
+                  : colors.outlineVariant.withValuesCompat(alpha: 0.5),
+              width: isSelected ? 2 : 1,
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                palette.name,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontSize: 14,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? parent.primary : colors.onSurface,
+          ),
+          child: Row(
+            children: [
+              Row(
+                children: palette.previewColors.take(3).map((previewColor) {
+                  return Container(
+                    width: 18,
+                    height: 18,
+                    margin: const EdgeInsetsDirectional.only(end: 4),
+                    decoration: BoxDecoration(
+                      color: previewColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: colors.surface,
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: previewColor.withValuesCompat(alpha: 0.28),
+                          blurRadius: 5,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  palette.name,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? parent.primary : colors.onSurface,
+                  ),
                 ),
               ),
-            ),
-            if (isSelected)
-              Icon(
-                Icons.check_circle_rounded,
-                size: 20,
-                color: parent.primary,
-              ),
-          ],
+              if (isSelected)
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 20,
+                  color: parent.primary,
+                ),
+            ],
+          ),
         ),
       ),
     );

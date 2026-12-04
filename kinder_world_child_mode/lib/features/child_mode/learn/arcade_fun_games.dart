@@ -48,6 +48,13 @@ const List<_ArcadeGameConfig> _arcadeGames = [
       kind: _ArcadeKind.fishFeeding),
 ];
 
+/// Opens one arcade game (0 = stars, 1 = animal, 2 = balloons, 3 = turtle,
+/// 4 = paint, 5 = fish), for tests and the design preview. In the app they
+/// open from the games page.
+@visibleForTesting
+Widget arcadeGameScreenForTesting(int index) =>
+    _FunArcadeGameScreen(config: _arcadeGames[index]);
+
 class _FunArcadeGameScreen extends StatefulWidget {
   final _ArcadeGameConfig config;
   const _FunArcadeGameScreen({required this.config});
@@ -236,53 +243,101 @@ class _FunArcadeGameScreenState extends State<_FunArcadeGameScreen> {
           fallback: SystemSoundType.click));
     }
     if (!mounted) return;
+    final kidAccent = _arcadeAccent(widget.config.kind);
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text(won
-            ? (_isArabic ? 'أحسنت!' : 'Well Done!')
-            : (_isArabic ? 'حاولي مرة أخرى' : 'Try Again')),
-        content: Text(won
-            ? (_isArabic
-                ? 'أنهيتِ المستوى بنجاح.'
-                : 'You cleared the level successfully.')
-            : (_isArabic
-                ? 'الجولة انتهت. أعيدي المحاولة.'
-                : 'The round is over. Give it another try.')),
-        actions: [
-          FilledButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              if (won && _levelIndex < 4) setState(() => _levelIndex++);
-              _startLevel();
-            },
-            style:
-                FilledButton.styleFrom(backgroundColor: widget.config.accent),
-            child: Text(won && _levelIndex < 4
-                ? (_isArabic ? 'التالي' : 'Next')
-                : (_isArabic ? 'إعادة' : 'Retry')),
+      builder: (dialogContext) {
+        final brightness = Theme.of(dialogContext).brightness;
+        return AlertDialog(
+          backgroundColor: ChildPalette.card(brightness),
+          surfaceTintColor: Colors.transparent,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (won)
+                const KwMascot(height: 110)
+              else
+                Icon(
+                  Icons.replay_circle_filled_rounded,
+                  size: 64,
+                  color: kidAccent.edge,
+                ),
+              const SizedBox(height: 12),
+              Text(
+                won
+                    ? (_isArabic ? 'أحسنت!' : 'Well Done!')
+                    : (_isArabic ? 'حاول مرة أخرى' : 'Try Again'),
+                textAlign: TextAlign.center,
+                style: AppFonts.childHeading(
+                  Theme.of(dialogContext).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: ChildPalette.text(brightness),
+                      ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                won
+                    ? (_isArabic
+                        ? 'أنهيتَ المستوى بنجاح.'
+                        : 'You cleared the level successfully.')
+                    : (_isArabic
+                        ? 'الجولة انتهت. أعد المحاولة.'
+                        : 'The round is over. Give it another try.'),
+                textAlign: TextAlign.center,
+                style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
+                      color: ChildPalette.textSoft(brightness),
+                    ),
+              ),
+              const SizedBox(height: 18),
+              StickerButton(
+                expand: false,
+                accent: kidAccent,
+                icon: won && _levelIndex < 4
+                    ? Icons.arrow_forward_rounded
+                    : Icons.refresh_rounded,
+                label: won && _levelIndex < 4
+                    ? (_isArabic ? 'التالي' : 'Next')
+                    : (_isArabic ? 'إعادة' : 'Retry'),
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  if (won && _levelIndex < 4) setState(() => _levelIndex++);
+                  _startLevel();
+                },
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
     return _GameScaffold(
       title: _title,
       subtitle: _subtitle,
       accent: widget.config.accent,
-      trailing: TextButton.icon(
-          onPressed: _startLevel,
+      trailing: Material(
+        color: ChildPalette.card(brightness),
+        shape: const CircleBorder(),
+        elevation: 1,
+        child: IconButton(
           icon: const Icon(Icons.refresh_rounded),
-          label: Text(_isArabic ? 'إعادة' : 'Reset')),
+          color: ChildPalette.text(brightness),
+          tooltip: _isArabic ? 'إعادة' : 'Reset',
+          onPressed: _startLevel,
+        ),
+      ),
+      // The header already shows the game name and the card under it the
+      // how-to line, so the old hero card (both again) is gone.
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _ArcadeHeroCard(config: widget.config, isArabic: _isArabic),
-        const SizedBox(height: 16),
         _ArcadeLevelStrip(
-            accent: widget.config.accent,
+            accent: _arcadeAccent(widget.config.kind),
+            isArabic: _isArabic,
             currentLevel: _levelIndex,
             unlockedLevel: _unlockedIndex,
             onSelect: (index) {
@@ -316,16 +371,12 @@ class _FunArcadeGameScreenState extends State<_FunArcadeGameScreen> {
         _buildArena(),
         if (widget.config.kind == _ArcadeKind.turtleRun) ...[
           const SizedBox(height: 14),
-          SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                  onPressed: _onActionTap,
-                  icon: const Icon(Icons.arrow_upward_rounded),
-                  label: Text(_isArabic ? 'اقفز' : 'Jump'),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: widget.config.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16)))),
+          StickerButton(
+            accent: _arcadeAccent(widget.config.kind),
+            icon: Icons.arrow_upward_rounded,
+            label: _isArabic ? 'اقفز' : 'Jump',
+            onPressed: _onActionTap,
+          ),
         ],
       ]),
     );
@@ -344,228 +395,292 @@ class _FunArcadeGameScreenState extends State<_FunArcadeGameScreen> {
             : widget.config.kind == _ArcadeKind.fishFeeding
                 ? (_) => _onActionTap()
                 : null,
-        child: Container(
-          width: constraints.maxWidth,
-          height: height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-                colors: _arenaColors(widget.config.kind),
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter),
-          ),
-          child: Stack(children: [
-            if (widget.config.kind == _ArcadeKind.catchStars) ...[
-              Positioned(
-                  left: _x * constraints.maxWidth,
-                  top: _y * height,
-                  child: const Icon(Icons.star_rounded,
-                      color: Color(0xFFFFD54F), size: 34)),
-              Positioned(
-                  left: (_basket * constraints.maxWidth) - 38,
-                  bottom: 18,
-                  child: Container(
-                      width: 76,
-                      height: 40,
-                      decoration: BoxDecoration(
-                          color: const Color(0xFFFFB300),
-                          borderRadius: BorderRadius.circular(16)),
-                      child: const Icon(Icons.shopping_basket_rounded,
-                          color: Colors.white))),
-            ],
-            if (widget.config.kind == _ArcadeKind.whackAnimal)
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(18),
-                itemCount: 6,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16),
-                itemBuilder: (context, index) => GestureDetector(
-                    onTap: index == _activeHole ? _onActionTap : null,
+        // The play area sits on a sticker card edge like the other games.
+        child: StickerCard(
+          padding: EdgeInsets.zero,
+          radius: 28,
+          clip: true,
+          child: Container(
+            width: constraints.maxWidth,
+            height: height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: LinearGradient(
+                  colors: _arenaColors(widget.config.kind),
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter),
+            ),
+            child: Stack(children: [
+              if (widget.config.kind == _ArcadeKind.catchStars) ...[
+                Positioned(
+                    left: _x * constraints.maxWidth,
+                    top: _y * height,
+                    child: const Icon(Icons.star_rounded,
+                        color: Color(0xFFFFD54F), size: 34)),
+                Positioned(
+                    left: (_basket * constraints.maxWidth) - 38,
+                    bottom: 18,
                     child: Container(
+                        width: 76,
+                        height: 40,
                         decoration: BoxDecoration(
-                            color: const Color(0xFF6D4C41),
-                            borderRadius: BorderRadius.circular(22)),
-                        child: Center(
-                            child: AnimatedScale(
-                                scale: index == _activeHole ? 1 : 0.2,
-                                duration: const Duration(milliseconds: 180),
-                                child: Icon(
-                                    index == _activeHole &&
-                                            _levelIndex >= 2 &&
-                                            index == 5
-                                        ? Icons.warning_amber_rounded
-                                        : Icons.pets_rounded,
-                                    size: 38,
-                                    color: index == _activeHole &&
-                                            _levelIndex >= 2 &&
-                                            index == 5
-                                        ? Colors.redAccent
-                                        : Colors.white))))),
-              ),
-            if (widget.config.kind == _ArcadeKind.balloons)
-              Positioned(
-                  left: _x * constraints.maxWidth,
-                  top: _y * height,
-                  child: GestureDetector(
-                      onTap: _onActionTap,
-                      child: Column(children: [
-                        Container(
-                            width: 46,
-                            height: 56,
-                            decoration: BoxDecoration(
-                                color: widget.config.accent,
-                                borderRadius: BorderRadius.circular(24)),
-                            child: const Icon(Icons.air_rounded,
-                                color: Colors.white)),
-                        Container(
-                            width: 2, height: 18, color: Colors.grey.shade400)
-                      ]))),
-            if (widget.config.kind == _ArcadeKind.turtleRun) ...[
-              Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                      height: 48,
-                      decoration: const BoxDecoration(
-                          color: Color(0xFF8BC34A),
-                          borderRadius: BorderRadius.vertical(
-                              bottom: Radius.circular(28))))),
-              Positioned(
-                  left: 46,
-                  bottom: 18 + (_runnerY * height),
-                  child: Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                          color: widget.config.accent,
-                          borderRadius: BorderRadius.circular(20)),
-                      child: const Icon(Icons.bug_report_rounded,
-                          color: Colors.white))),
-              Positioned(
-                  left: _obstacleX * constraints.maxWidth,
-                  bottom: 18,
-                  child: Icon(
-                      _levelIndex == 4
-                          ? Icons.crisis_alert_rounded
-                          : Icons.landscape_rounded,
-                      size: _levelIndex == 4 ? 46 : 34,
-                      color: _levelIndex == 4
-                          ? Colors.redAccent
-                          : const Color(0xFF6D4C41))),
-            ],
-            if (widget.config.kind == _ArcadeKind.funnyPaint) ...[
-              ..._paintDots.map((dot) => Positioned(
-                  left: dot.dx - 10,
-                  top: dot.dy - 10,
-                  child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                          color:
-                              widget.config.accent.withValuesCompat(alpha: 0.7),
-                          shape: BoxShape.circle)))),
-              Center(
-                  child: Icon(Icons.palette_rounded,
-                      size: 120,
-                      color:
-                          widget.config.accent.withValuesCompat(alpha: 0.08))),
-            ],
-            if (widget.config.kind == _ArcadeKind.fishFeeding) ...[
-              Positioned(
-                  left: _x * constraints.maxWidth,
-                  top: height * 0.48,
-                  child: const Icon(Icons.phishing_rounded,
-                      color: Colors.white, size: 40)),
-              const Positioned(
-                  left: 18,
-                  top: 18,
-                  child: Icon(Icons.touch_app_rounded, color: Colors.white70)),
-            ],
-          ]),
+                            color: const Color(0xFFFFB300),
+                            borderRadius: BorderRadius.circular(16)),
+                        child: const Icon(Icons.shopping_basket_rounded,
+                            color: Colors.white))),
+              ],
+              if (widget.config.kind == _ArcadeKind.whackAnimal)
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(18),
+                  itemCount: 6,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16),
+                  itemBuilder: (context, index) => GestureDetector(
+                      onTap: index == _activeHole ? _onActionTap : null,
+                      child: Container(
+                          decoration: BoxDecoration(
+                              color: const Color(0xFF6D4C41),
+                              borderRadius: BorderRadius.circular(22)),
+                          child: Center(
+                              child: AnimatedScale(
+                                  scale: index == _activeHole ? 1 : 0.2,
+                                  duration: const Duration(milliseconds: 180),
+                                  child: Icon(
+                                      index == _activeHole &&
+                                              _levelIndex >= 2 &&
+                                              index == 5
+                                          ? Icons.warning_amber_rounded
+                                          : Icons.pets_rounded,
+                                      size: 38,
+                                      color: index == _activeHole &&
+                                              _levelIndex >= 2 &&
+                                              index == 5
+                                          ? Colors.redAccent
+                                          : Colors.white))))),
+                ),
+              if (widget.config.kind == _ArcadeKind.balloons)
+                Positioned(
+                    left: _x * constraints.maxWidth,
+                    top: _y * height,
+                    child: GestureDetector(
+                        onTap: _onActionTap,
+                        child: Column(children: [
+                          Container(
+                              width: 46,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                  color: widget.config.accent,
+                                  borderRadius: BorderRadius.circular(24)),
+                              child: const Icon(Icons.air_rounded,
+                                  color: Colors.white)),
+                          Container(
+                              width: 2, height: 18, color: Colors.grey.shade400)
+                        ]))),
+              if (widget.config.kind == _ArcadeKind.turtleRun) ...[
+                Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                        height: 48,
+                        decoration: const BoxDecoration(
+                            color: Color(0xFF8BC34A),
+                            borderRadius: BorderRadius.vertical(
+                                bottom: Radius.circular(28))))),
+                Positioned(
+                    left: 46,
+                    bottom: 18 + (_runnerY * height),
+                    child: Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                            color: widget.config.accent,
+                            borderRadius: BorderRadius.circular(20)),
+                        child: const Icon(Icons.bug_report_rounded,
+                            color: Colors.white))),
+                Positioned(
+                    left: _obstacleX * constraints.maxWidth,
+                    bottom: 18,
+                    child: Icon(
+                        _levelIndex == 4
+                            ? Icons.crisis_alert_rounded
+                            : Icons.landscape_rounded,
+                        size: _levelIndex == 4 ? 46 : 34,
+                        color: _levelIndex == 4
+                            ? Colors.redAccent
+                            : const Color(0xFF6D4C41))),
+              ],
+              if (widget.config.kind == _ArcadeKind.funnyPaint) ...[
+                ..._paintDots.map((dot) => Positioned(
+                    left: dot.dx - 10,
+                    top: dot.dy - 10,
+                    child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                            color: widget.config.accent
+                                .withValuesCompat(alpha: 0.7),
+                            shape: BoxShape.circle)))),
+                Center(
+                    child: Icon(Icons.palette_rounded,
+                        size: 120,
+                        color: widget.config.accent
+                            .withValuesCompat(alpha: 0.08))),
+              ],
+              if (widget.config.kind == _ArcadeKind.fishFeeding) ...[
+                Positioned(
+                    left: _x * constraints.maxWidth,
+                    top: height * 0.48,
+                    child: const Icon(Icons.phishing_rounded,
+                        color: Colors.white, size: 40)),
+                const Positioned(
+                    left: 18,
+                    top: 18,
+                    child:
+                        Icon(Icons.touch_app_rounded, color: Colors.white70)),
+              ],
+            ]),
+          ),
         ),
       );
     });
   }
 }
 
-class _ArcadeHeroCard extends StatelessWidget {
-  final _ArcadeGameConfig config;
-  final bool isArabic;
-  const _ArcadeHeroCard({required this.config, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-          color: _adaptiveCardSurface(context),
-          borderRadius: BorderRadius.circular(24),
-          border:
-              Border.all(color: config.accent.withValuesCompat(alpha: 0.14))),
-      child: Row(children: [
-        Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-                color: config.accent.withValuesCompat(alpha: 0.14),
-                borderRadius: BorderRadius.circular(18)),
-            child: Icon(config.icon, color: config.accent, size: 30)),
-        const SizedBox(width: 14),
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isArabic ? _titleAr(config.kind) : config.title,
-              style: TextStyle(
-                  color: config.accent,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18)),
-          const SizedBox(height: 6),
-          Text(isArabic ? _subtitleAr(config.kind) : _subtitleEn(config.kind),
-              style: const TextStyle(height: 1.4))
-        ]))
-      ]),
-    );
-  }
-}
-
+/// Five level tiles in one row (no sideways scrolling): the current level is
+/// filled with the game's colour, locked ones show a lock over the number.
 class _ArcadeLevelStrip extends StatelessWidget {
-  final Color accent;
+  final ChildAccent accent;
+  final bool isArabic;
   final int currentLevel;
   final int unlockedLevel;
   final ValueChanged<int> onSelect;
   const _ArcadeLevelStrip(
       {required this.accent,
+      required this.isArabic,
       required this.currentLevel,
       required this.unlockedLevel,
       required this.onSelect});
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-          children: List.generate(5, (index) {
-        final unlocked = index <= unlockedLevel;
-        final selected = index == currentLevel;
-        return Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: ChoiceChip(
-                label: Text('L${index + 1}'),
-                selected: selected,
-                onSelected: unlocked ? (_) => onSelect(index) : null,
-                avatar:
-                    unlocked ? null : const Icon(Icons.lock_rounded, size: 16),
-                selectedColor: accent,
-                labelStyle: TextStyle(
-                    color: selected
-                        ? Colors.white
-                        : (unlocked ? accent : Colors.grey))));
-      })));
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Row(
+      children: [
+        for (var index = 0; index < 5; index++) ...[
+          if (index > 0) const SizedBox(width: 8),
+          Expanded(child: _tile(context, brightness, index)),
+        ],
+      ],
+    );
+  }
+
+  Widget _tile(BuildContext context, Brightness brightness, int index) {
+    final unlocked = index <= unlockedLevel;
+    final selected = index == currentLevel;
+    final number = '${index + 1}';
+    final name = isArabic ? 'المستوى $number' : 'Level $number';
+    final ink = selected
+        ? accent.onFill
+        : unlocked
+            ? ChildPalette.text(brightness)
+            : ChildPalette.textSoft(brightness).withValuesCompat(alpha: 0.6);
+    return Semantics(
+      container: true,
+      selected: selected,
+      label: unlocked ? null : (isArabic ? '$name، مقفول' : '$name, locked'),
+      child: StickerCard(
+        onTap: unlocked ? () => onSelect(index) : null,
+        semanticLabel: unlocked ? name : null,
+        color: selected ? accent.fill : null,
+        edgeColor: selected ? accent.edge : null,
+        radius: 18,
+        edgeHeight: 4,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: ExcludeSemantics(
+          child: SizedBox(
+            height: 40,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (!unlocked) Icon(Icons.lock_rounded, size: 14, color: ink),
+                Text(
+                  number,
+                  style: AppFonts.childHeading(
+                    TextStyle(
+                      fontSize: unlocked ? 22 : 16,
+                      fontWeight: FontWeight.w800,
+                      color: ink,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
+
+/// Drawn cover for an arcade game on the games page, or null when [rawTitle]
+/// is not an arcade game.
+Widget? _arcadeCoverFor(String rawTitle) {
+  for (final game in _arcadeGames) {
+    if (game.title == rawTitle) return _ArcadeCoverArt(config: game);
+  }
+  return null;
+}
+
+/// The game's play-area colours with its icon on a round white sticker,
+/// so each arcade game has its own cover instead of an unrelated photo.
+class _ArcadeCoverArt extends StatelessWidget {
+  const _ArcadeCoverArt({required this.config});
+
+  final _ArcadeGameConfig config;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _arcadeAccent(config.kind);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: _arenaColors(config.kind),
+        ),
+      ),
+      child: Align(
+        alignment: const Alignment(0, -0.25),
+        child: Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: accent.fill, width: 4),
+          ),
+          child: Icon(config.icon, size: 40, color: accent.edge),
+        ),
+      ),
+    );
+  }
+}
+
+/// The child palette colour each game uses for its buttons and level tiles.
+ChildAccent _arcadeAccent(_ArcadeKind kind) => switch (kind) {
+      _ArcadeKind.catchStars => ChildPalette.sun,
+      _ArcadeKind.whackAnimal => ChildPalette.teal,
+      _ArcadeKind.balloons => ChildPalette.pink,
+      _ArcadeKind.turtleRun => ChildPalette.leaf,
+      _ArcadeKind.funnyPaint => ChildPalette.violet,
+      _ArcadeKind.fishFeeding => ChildPalette.teal,
+    };
 
 class _ArcadeGameConfig {
   final String title;
@@ -600,12 +715,12 @@ String _titleAr(_ArcadeKind kind) => switch (kind) {
       _ArcadeKind.fishFeeding => 'إطعام السمك'
     };
 String _subtitleAr(_ArcadeKind kind) => switch (kind) {
-      _ArcadeKind.catchStars => 'حركي السلة والتقطي النجوم بسرعة.',
-      _ArcadeKind.whackAnimal => 'اضغطي بسرعة على الحيوان الظاهر.',
-      _ArcadeKind.balloons => 'فرقعي البالونات قبل أن تختفي.',
-      _ArcadeKind.turtleRun => 'اقفزي فوق العوائق حتى النهاية.',
-      _ArcadeKind.funnyPaint => 'ارسمي بحرية وأنهي تحدي الفن.',
-      _ArcadeKind.fishFeeding => 'أطعمي السمكة في الوقت المناسب.'
+      _ArcadeKind.catchStars => 'حرّك السلة والتقط النجوم بسرعة.',
+      _ArcadeKind.whackAnimal => 'اضغط بسرعة على الحيوان الظاهر.',
+      _ArcadeKind.balloons => 'فرقع البالونات قبل أن تختفي.',
+      _ArcadeKind.turtleRun => 'اقفز فوق العوائق حتى النهاية.',
+      _ArcadeKind.funnyPaint => 'ارسم بحرية وأنهِ تحدي الفن.',
+      _ArcadeKind.fishFeeding => 'أطعم السمكة في الوقت المناسب.'
     };
 String _subtitleEn(_ArcadeKind kind) => switch (kind) {
       _ArcadeKind.catchStars => 'Move the basket and catch the stars quickly.',

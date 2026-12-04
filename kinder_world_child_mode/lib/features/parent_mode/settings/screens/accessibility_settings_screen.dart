@@ -50,7 +50,10 @@ class AccessibilitySettingsScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          padding: EdgeInsets.symmetric(
+            horizontal: parentSidePadding(context),
+            vertical: 20,
+          ),
           children: [
             // â”€â”€ Header banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             _AccessibilityBanner(
@@ -413,14 +416,16 @@ class _LivePreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          padding: const EdgeInsetsDirectional.only(start: 6, bottom: 10),
           child: Text(
-            'Preview',
+            AppLocalizations.of(context)!.accessibilityPreviewLabel,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: colors.onSurfaceVariant,
-              letterSpacing: 0.5,
+              // Letter spacing pulls Arabic letters apart.
+              letterSpacing:
+                  Directionality.of(context) == TextDirection.rtl ? 0 : 0.5,
             ),
           ),
         ),
@@ -471,7 +476,8 @@ class _LivePreview extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Hello, Sara! \u{1F44B}',
+                            AppLocalizations.of(context)!
+                                .accessibilityPreviewGreeting,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
@@ -479,7 +485,8 @@ class _LivePreview extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            "Let's learn something today",
+                            AppLocalizations.of(context)!
+                                .accessibilityPreviewSubtitle,
                             style: TextStyle(
                               fontSize: 11,
                               color: highContrastEnabled
@@ -511,7 +518,8 @@ class _LivePreview extends StatelessWidget {
                           size: 18, color: previewAccent),
                       const SizedBox(width: 8),
                       Text(
-                        'Start Learning',
+                        AppLocalizations.of(context)!
+                            .accessibilityPreviewAction,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,

@@ -7,7 +7,10 @@ import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/auth_design_system.dart';
 import 'package:kinder_world/router.dart';
+import 'package:kinder_world/core/constants/app_constants.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 
 class LanguageSelectionScreen extends ConsumerStatefulWidget {
   const LanguageSelectionScreen({super.key});
@@ -20,9 +23,6 @@ class LanguageSelectionScreen extends ConsumerStatefulWidget {
 class _LanguageSelectionScreenState
     extends ConsumerState<LanguageSelectionScreen>
     with SingleTickerProviderStateMixin {
-  static const _englishFlag = '\u{1F1FA}\u{1F1F8}';
-  static const _arabicFlag = '\u{1F1F8}\u{1F1E6}';
-
   late final AnimationController _controller;
   late final Animation<double> _fadeAnim;
   late final Animation<Offset> _slideAnim;
@@ -78,85 +78,58 @@ class _LanguageSelectionScreenState
           position: _slideAnim,
           child: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  const SizedBox(height: 48),
-
-                  // Brand mark + globe icon
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          color: auth.brand.withValuesCompat(alpha: 0.08),
-                          shape: BoxShape.circle,
-                        ),
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: KwMaxWidth(
+                maxWidth: AppBreakpoints.formMaxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: AppSpacing.lg),
+                    const Center(
+                      child: KwMascot(
+                        height: 150,
+                        motion: KwMascotMotion.wave,
                       ),
-                      Icon(
-                        Icons.language_rounded,
-                        size: 52,
-                        color: auth.brand,
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    Text(
+                      l10n.chooseLanguageTitle,
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: auth.textPrimary,
                       ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  Text(
-                    l10n.chooseLanguageTitle,
-                    style: textTheme.displayMedium?.copyWith(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: auth.textPrimary,
-                      letterSpacing: -0.5,
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  Text(
-                    l10n.chooseLanguageSubtitle,
-                    style: textTheme.bodyMedium?.copyWith(
-                      fontSize: 15,
-                      color: auth.textMuted,
-                      height: 1.5,
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      l10n.chooseLanguageSubtitle,
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: auth.textMuted,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // Language cards
-                  _LanguageCard(
-                    flag: _englishFlag,
-                    name: l10n.english,
-                    nativeName: l10n.languageEnglishNativeName,
-                    isSelected: currentLocale.languageCode == 'en',
-                    onTap: () => _selectLanguage('en'),
-                  ),
-                  const SizedBox(height: 16),
-                  _LanguageCard(
-                    flag: _arabicFlag,
-                    name: l10n.arabic,
-                    nativeName: l10n.languageArabicNativeName,
-                    isSelected: currentLocale.languageCode == 'ar',
-                    onTap: () => _selectLanguage('ar'),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // Continue button
-                  AuthPrimaryButton(
-                    label: l10n.continueText,
-                    onPressed: _continue,
-                  ),
-
-                  const SizedBox(height: 32),
-                ],
+                    const SizedBox(height: AppSpacing.xxxl),
+                    _LanguageCard(
+                      badge: 'En',
+                      name: l10n.english,
+                      nativeName: l10n.languageEnglishNativeName,
+                      isSelected: currentLocale.languageCode == 'en',
+                      onTap: () => _selectLanguage('en'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    _LanguageCard(
+                      badge: 'ع',
+                      name: l10n.arabic,
+                      nativeName: l10n.languageArabicNativeName,
+                      isSelected: currentLocale.languageCode == 'ar',
+                      onTap: () => _selectLanguage('ar'),
+                    ),
+                    const SizedBox(height: AppSpacing.xxxl),
+                    AuthPrimaryButton(
+                      label: l10n.continueText,
+                      onPressed: _continue,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -167,103 +140,105 @@ class _LanguageSelectionScreenState
 }
 
 class _LanguageCard extends StatelessWidget {
-  final String flag;
-  final String name;
-  final String nativeName;
-  final bool isSelected;
-  final VoidCallback onTap;
-
   const _LanguageCard({
-    required this.flag,
+    required this.badge,
     required this.name,
     required this.nativeName,
     required this.isSelected,
     required this.onTap,
   });
 
+  /// A letter from the language's own script. Flag emoji depend on a font
+  /// that loads late on the web (they showed as empty boxes), and a language
+  /// is not a country.
+  final String badge;
+  final String name;
+  final String nativeName;
+  final bool isSelected;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final auth = context.authTheme;
+    final colors = context.colors;
     final textTheme = context.text;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      decoration: BoxDecoration(
+    final showSecondName = name != nativeName;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: nativeName,
+      child: Material(
         color: isSelected
-            ? auth.brand.withValuesCompat(alpha: 0.06)
-            : context.colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isSelected ? auth.brand : auth.inputBorder,
-          width: isSelected ? 2.0 : 1.5,
+            ? auth.brand.withValuesCompat(alpha: 0.08)
+            : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(
+            color: isSelected ? auth.brand : auth.inputBorder,
+            width: isSelected ? 2 : 1.5,
+          ),
         ),
-        boxShadow: isSelected
-            ? [
-                BoxShadow(
-                  color: auth.brand.withValuesCompat(alpha: 0.12),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: context.colors.shadow.withValuesCompat(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
-            children: [
-              Text(flag, style: const TextStyle(fontSize: 36)),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nativeName,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected ? auth.brand : auth.textPrimary,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: isSelected ? auth.brand : colors.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: Text(
+                          badge,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: isSelected
+                                ? colors.onPrimary
+                                : colors.onPrimaryContainer,
+                            height: 1.2,
+                          ),
+                        ),
                       ),
                     ),
-                    Text(
-                      name,
-                      style: textTheme.bodySmall?.copyWith(
-                        fontSize: 13,
-                        color: auth.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isSelected ? auth.brand : Colors.transparent,
-                  border: Border.all(
-                    color: isSelected ? auth.brand : auth.inputBorder,
-                    width: 2,
                   ),
                 ),
-                child: isSelected
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: context.colors.onPrimary,
-                      )
-                    : null,
-              ),
-            ],
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nativeName,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: auth.textPrimary,
+                        ),
+                      ),
+                      if (showSecondName)
+                        Text(
+                          name,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: auth.textMuted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  isSelected
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  color: isSelected ? auth.brand : auth.inputBorder,
+                  size: 28,
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import 'package:kinder_world/core/providers/plan_provider.dart';
 import 'package:kinder_world/core/providers/subscription_provider.dart';
 import 'package:kinder_world/core/subscription/plan_info.dart';
 import 'package:kinder_world/core/subscription/subscription_return.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
 import 'package:kinder_world/router.dart';
@@ -158,7 +161,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _isProcessing = true;
-      _actionKey = 'checkout_${tier.name}';
+      // Same key the plan card checks, so its button shows the spinner
+      // (it used 'checkout_' while the card looked for 'select_').
+      _actionKey = 'select_${tier.name}';
     });
 
     try {
@@ -244,6 +249,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
     final l10n = AppLocalizations.of(context)!;
     final status = lifecycle.lastPaymentStatus.toLowerCase();
     if (status == 'not_applicable') return null;
+    // A good payment is already stated on the plan card below; the banner
+    // is kept for states that need the parent's attention.
+    if (status.contains('succeeded') || status == 'paid') return null;
     final colors = Theme.of(context).colorScheme;
     IconData icon = Icons.payments_outlined;
     Color bg = colors.surfaceContainerHighest;
@@ -537,14 +545,28 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
             final isPremium = lifecycle.hasPaidAccess;
             final hasPaymentState =
                 lifecycle.lastPaymentStatus.toLowerCase() != 'not_applicable';
+            final isFreeStatus = lifecycle.status.toLowerCase() == 'free';
             final paymentBanner = _buildPaymentStatusBanner(lifecycle);
             final returnBanner = _buildReturnBanner(_returnPayload);
             final providerBanner = _buildProviderStateBanner(
               snapshot: snapshot,
             );
 
+            // Cap the reading width at 720 by growing the side padding, so
+            // the scrollbar stays at the window edge.
+            final sidePadding = math.max(
+              16.0,
+              (MediaQuery.sizeOf(context).width -
+                      AppBreakpoints.contentMaxWidth) /
+                  2,
+            );
+            final planConfigs = buildSubscriptionPlanCardConfigs(
+              l10n,
+              interval: _billingInterval,
+            );
             return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              padding:
+                  EdgeInsets.symmetric(horizontal: sidePadding, vertical: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -561,8 +583,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
                     const SizedBox(height: 16),
                   ],
                   ParentCard(
+                    // A tint of the reward colour reads in light and dark
+                    // (the light reward shade turned olive in dark mode).
                     backgroundColor: isPremium
-                        ? parent.rewardLight
+                        ? parent.reward.withValuesCompat(alpha: 0.12)
                         : colors.surfaceContainerHighest,
                     child: Row(
                       children: [
@@ -599,16 +623,27 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
                                   color: colors.onSurface,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                isPremium
-                                    ? l10n.activeSubscriptionLabel
-                                    : _displayStatus(context, lifecycle.status),
-                                style: textTheme.bodySmall?.copyWith(
-                                  fontSize: 13,
-                                  color: colors.onSurfaceVariant,
+                              // On the free plan the status only repeats the
+                              // plan name, so it is left out.
+                              if (isPremium) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  l10n.activeSubscriptionLabel,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    fontSize: 13,
+                                    color: colors.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
+                              ] else if (!isFreeStatus) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  _displayStatus(context, lifecycle.status),
+                                  style: textTheme.bodySmall?.copyWith(
+                                    fontSize: 13,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                               if (hasPaymentState)
                                 Text(
                                   l10n.subscriptionPaymentStatus(
@@ -625,10 +660,11 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
                             ],
                           ),
                         ),
-                        _StatusChip(
-                          label: _displayStatus(context, lifecycle.status),
-                          color: _statusColor(context, lifecycle.status),
-                        ),
+                        if (!isFreeStatus)
+                          _StatusChip(
+                            label: _displayStatus(context, lifecycle.status),
+                            color: _statusColor(context, lifecycle.status),
+                          ),
                       ],
                     ),
                   ),
@@ -653,19 +689,24 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
                               : l10n.planBasicReports,
                           colors.tertiary,
                         ),
+                        // A locked feature keeps its own name, with a lock and
+                        // "in the premium plan" under it (two rows used to
+                        // read only "متاح في الخطة المميزة").
                         _buildFeatureRow(
                           Icons.psychology_rounded,
-                          plan.hasAiInsights
-                              ? l10n.aiInsights
-                              : l10n.planFeatureInPremium,
+                          l10n.aiInsights,
                           parent.success,
+                          lockedNote: plan.hasAiInsights
+                              ? null
+                              : l10n.planFeatureInPremium,
                         ),
                         _buildFeatureRow(
                           Icons.download_rounded,
-                          plan.hasOfflineDownloads
-                              ? l10n.offlineDownloadsLabel
-                              : l10n.planFeatureInPremium,
+                          l10n.offlineDownloadsLabel,
                           parent.warning,
+                          lockedNote: plan.hasOfflineDownloads
+                              ? null
+                              : l10n.planFeatureInPremium,
                         ),
                         if (plan.hasFamilyDashboard)
                           _buildFeatureRow(
@@ -689,34 +730,52 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
                   const SizedBox(height: 12),
                   _buildBillingIntervalToggle(l10n),
                   const SizedBox(height: 12),
-                  ...buildSubscriptionPlanCardConfigs(
-                    l10n,
-                    interval: _billingInterval,
-                  )
-                      .asMap()
-                      .entries
-                      .map((entry) {
-                    final index = entry.key;
-                    final config = entry.value;
-                    final accentColor = config.tier == PlanTier.familyPlus
-                        ? parent.primary
-                        : parent.info;
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: index == 1 ? 0 : 12),
-                      child: _buildPlanCard(
-                        currentPlanId: snapshot.currentPlanId,
-                        title: config.title,
-                        price: config.price,
-                        priceLabel: config.priceLabel,
-                        subtitle: config.subtitle,
-                        features: config.features,
-                        tier: config.tier,
-                        isRecommended: config.isRecommended,
-                        accentColor: accentColor,
-                        l10n: l10n,
-                      ),
-                    );
-                  }),
+                  // Plans side by side, same height, once there is room;
+                  // stacked on a phone.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final sideBySide = constraints.maxWidth >= 600;
+                      final cards = [
+                        for (final config in planConfigs)
+                          _buildPlanCard(
+                            currentPlanId: snapshot.currentPlanId,
+                            title: config.title,
+                            price: config.price,
+                            priceLabel: config.priceLabel,
+                            subtitle: config.subtitle,
+                            features: config.features,
+                            tier: config.tier,
+                            isRecommended: config.isRecommended,
+                            accentColor: config.tier == PlanTier.familyPlus
+                                ? parent.primary
+                                : parent.info,
+                            l10n: l10n,
+                            fillHeight: sideBySide,
+                          ),
+                      ];
+                      if (!sideBySide) {
+                        return Column(
+                          children: [
+                            for (var i = 0; i < cards.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 12),
+                              cards[i],
+                            ],
+                          ],
+                        );
+                      }
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < cards.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 12),
+                              Expanded(child: cards[i]),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   const SizedBox(height: 32),
                 ],
               ),
@@ -776,31 +835,39 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
               ? l10n.billingMonthlyLabel
               : l10n.billingYearlyLabel;
           return Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => _billingInterval = interval),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: isSelected ? colors.surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: colors.shadow.withValuesCompat(alpha: 0.08),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  interval == BillingInterval.yearly
-                      ? '$label • ${l10n.yearlyDiscountLabel}'
-                      : label,
-                  style: textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: isSelected ? colors.onSurface : colors.onSurfaceVariant,
+            // Read out as a button with its picked state.
+            child: Semantics(
+              button: true,
+              selected: isSelected,
+              child: GestureDetector(
+                onTap: () => setState(() => _billingInterval = interval),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isSelected ? colors.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color:
+                                  colors.shadow.withValuesCompat(alpha: 0.08),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    interval == BillingInterval.yearly
+                        ? '$label • ${l10n.yearlyDiscountLabel}'
+                        : label,
+                    style: textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? colors.onSurface
+                          : colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -811,8 +878,16 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
     );
   }
 
-  Widget _buildFeatureRow(IconData icon, String text, Color color) {
+  Widget _buildFeatureRow(
+    IconData icon,
+    String text,
+    Color color, {
+    String? lockedNote,
+  }) {
     final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final locked = lockedNote != null;
+    final tint = locked ? colors.onSurfaceVariant : color;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -821,21 +896,42 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: color.withValuesCompat(alpha: 0.12),
+              color: tint.withValuesCompat(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 16, color: color),
+            child: Icon(icon, size: 16, color: tint),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              text,
-              style: textTheme.bodyMedium?.copyWith(
-                fontSize: 14,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text,
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    color: locked
+                        ? colors.onSurfaceVariant.withValuesCompat(alpha: 0.8)
+                        : colors.onSurface,
+                  ),
+                ),
+                if (locked)
+                  Text(
+                    lockedNote,
+                    style: textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
           ),
+          if (locked)
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 16,
+              color: colors.onSurfaceVariant,
+            ),
         ],
       ),
     );
@@ -852,6 +948,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
     required Color accentColor,
     required AppLocalizations l10n,
     bool isRecommended = false,
+    bool fillHeight = false,
   }) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -979,6 +1076,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen>
               ),
             ),
             const SizedBox(height: 20),
+            // Side by side, the buttons line up at the bottom of each card.
+            if (fillHeight) const Spacer(),
             SizedBox(
               width: double.infinity,
               height: 48,

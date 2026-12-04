@@ -9,7 +9,8 @@ import 'package:kinder_world/core/repositories/public_content_repository.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/adaptive_colors.dart';
 import 'package:kinder_world/core/widgets/cloudinary_video_player_view.dart';
-import 'package:kinder_world/core/widgets/child_header.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/features/child_mode/learn/coloring_page_screen.dart';
 import 'package:kinder_world/features/child_mode/learn/coloring_progress_storage.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
@@ -163,69 +164,49 @@ class _ColoringGalleryScreenState extends ConsumerState<ColoringGalleryScreen>
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final child = context.childTheme;
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: colors.onSurface),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          l10n.coloringTitle,
-          style: TextStyle(
-            color: colors.onSurface,
-            fontWeight: FontWeight.w900,
-            fontFamily: 'Cairo',
-          ),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: child.kindness,
-          indicatorWeight: 3,
-          labelColor: colors.onSurface,
-          unselectedLabelColor: colors.onSurface.withValuesCompat(alpha: 0.55),
-          labelStyle: const TextStyle(
-            fontWeight: FontWeight.w900,
-            fontFamily: 'Cairo',
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontFamily: 'Cairo',
-          ),
-          tabs: [
-            Tab(
-              icon: const Icon(Icons.brush_rounded),
-              text: l10n.coloringPagesTab,
-            ),
-            Tab(
-              icon: const Icon(Icons.play_circle_outline_rounded),
-              text: l10n.coloringVideosTab,
-            ),
-          ],
-        ),
-      ),
-      body: Stack(
+    final brightness = Theme.of(context).brightness;
+    return ChildSkyPage(
+      body: Column(
         children: [
-          const _PlayfulBackground(),
-          Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: ChildHeader(compact: true),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+            child: ChildPageHeader(title: l10n.coloringTitle),
+          ),
+          TabBar(
+            controller: _tabController,
+            indicatorColor: child.kindness,
+            indicatorWeight: 3,
+            dividerColor: Colors.transparent,
+            labelColor: ChildPalette.text(brightness),
+            unselectedLabelColor: ChildPalette.textSoft(brightness),
+            labelStyle: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontFamily: 'Cairo',
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Cairo',
+            ),
+            tabs: [
+              Tab(
+                icon: const Icon(Icons.brush_rounded),
+                text: l10n.coloringPagesTab,
               ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildColoringPagesTab(context, l10n, colors, child),
-                    _buildVideosTab(context, l10n, colors, child),
-                  ],
-                ),
+              Tab(
+                icon: const Icon(Icons.play_circle_outline_rounded),
+                text: l10n.coloringVideosTab,
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildColoringPagesTab(context, l10n, colors, child),
+                _buildVideosTab(context, l10n, colors, child),
+              ],
+            ),
           ),
         ],
       ),
@@ -252,7 +233,7 @@ class _ColoringGalleryScreenState extends ConsumerState<ColoringGalleryScreen>
               final level = _levels[index];
               final selected = level == _selectedLevel;
               return Padding(
-                padding: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsetsDirectional.only(end: 10),
                 child: InkWell(
                   onTap: () => setState(() => _selectedLevel = level),
                   borderRadius: BorderRadius.circular(26),
@@ -327,6 +308,7 @@ class _ColoringGalleryScreenState extends ConsumerState<ColoringGalleryScreen>
                             builder: (_) => ColoringPageScreen(
                               svgAssetPath: item['svg']!,
                               title: item['title']!,
+                              displayTitle: l10n.coloringPageN(index + 1),
                             ),
                           ),
                         );
@@ -555,212 +537,175 @@ class _ColoringVideoPlayerScreen extends StatelessWidget {
             : (item.descriptionEn ?? item.descriptionAr ?? ''))
         .trim();
     final videoUrl = (item.preferredVideoUrl ?? '').trim();
-    return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? Theme.of(context).scaffoldBackgroundColor
-          : const Color(0xFFFFF8E1),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios,
-                      color: Color(0xFF9C27B0),
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF9C27B0),
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 40),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: ChildHeader(
-                compact: true,
-                padding: EdgeInsets.only(bottom: 12),
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
+    return ChildSkyPage(
+      body: Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        child: ChildPageHeader(title: title),
+      ),
+      Expanded(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            children: [
+              if (videoUrl.isNotEmpty)
+                Column(
                   children: [
-                    if (videoUrl.isNotEmpty)
-                      Column(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(25),
-                            child:
-                                CloudinaryVideoPlayerView(videoUrl: videoUrl),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(25),
+                      child:
+                          CloudinaryVideoPlayerView(videoUrl: videoUrl),
+                    ),
+                    const SizedBox(height: 16),
+                    if (description.isNotEmpty)
+                      Text(
+                        description,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 1.5,
+                          color: adaptiveTextSecondary(context),
+                        ),
+                      ),
+                  ],
+                )
+              else
+                Container(
+                  height: 250,
+                  decoration: BoxDecoration(
+                    color: adaptiveCardSurface(context),
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF9C27B0)
+                            .withValuesCompat(alpha: 0.2),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(25),
+                        child: Container(
+                          color: Colors.grey[200],
+                          child: Icon(
+                            Icons.play_circle_outline,
+                            size: 60,
+                            color: Colors.grey[400],
                           ),
-                          const SizedBox(height: 16),
-                          if (description.isNotEmpty)
-                            Text(
-                              description,
-                              style: TextStyle(
-                                fontSize: 15,
-                                height: 1.5,
-                                color: adaptiveTextSecondary(context),
-                              ),
-                            ),
-                        ],
-                      )
-                    else
+                        ),
+                      ),
                       Container(
-                        height: 250,
+                        width: 80,
+                        height: 80,
                         decoration: BoxDecoration(
-                          color: adaptiveCardSurface(context),
-                          borderRadius: BorderRadius.circular(25),
+                          color: const Color(0xFF9C27B0),
+                          shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
                               color: const Color(0xFF9C27B0)
-                                  .withValuesCompat(alpha: 0.2),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
+                                  .withValuesCompat(alpha: 0.35),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(25),
-                              child: Container(
-                                color: Colors.grey[200],
-                                child: Icon(
-                                  Icons.play_circle_outline,
-                                  size: 60,
-                                  color: Colors.grey[400],
-                                ),
-                              ),
-                            ),
-                            Container(
-                              width: 80,
-                              height: 80,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF9C27B0),
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF9C27B0)
-                                        .withValuesCompat(alpha: 0.35),
-                                    blurRadius: 15,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.play_arrow,
-                                color: Colors.white,
-                                size: 40,
-                              ),
-                            ),
-                          ],
+                        child: const Icon(
+                          Icons.play_arrow,
+                          color: Colors.white,
+                          size: 40,
                         ),
                       ),
-                    const SizedBox(height: 30),
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: adaptiveCardSurface(context),
-                        borderRadius: BorderRadius.circular(25),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValuesCompat(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 30),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: adaptiveCardSurface(context),
+                  borderRadius: BorderRadius.circular(25),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValuesCompat(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.orange[100],
+                            shape: BoxShape.circle,
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.orange[100],
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.star,
-                                  color: Colors.orange[700],
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                "Let's Watch!",
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: adaptiveTextPrimary(context),
-                                ),
-                              ),
-                            ],
+                          child: Icon(
+                            Icons.star,
+                            color: Colors.orange[700],
                           ),
-                          const SizedBox(height: 15),
-                          Text(
-                            description.isNotEmpty
-                                ? description
-                                : 'Follow the video and enjoy coloring step by step.',
-                            style: TextStyle(
-                              fontSize: 16,
-                              height: 1.5,
-                              color: adaptiveTextSecondary(context),
-                            ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          "Let's Watch!",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: adaptiveTextPrimary(context),
                           ),
-                          const SizedBox(height: 20),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () => Navigator.of(context).pop(),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF9C27B0),
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 18),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                              child: const Text(
-                                'I am done',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 15),
+                    Text(
+                      description.isNotEmpty
+                          ? description
+                          : 'Follow the video and enjoy coloring step by step.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.5,
+                        color: adaptiveTextSecondary(context),
                       ),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF9C27B0),
+                          foregroundColor: Colors.white,
+                          padding:
+                              const EdgeInsets.symmetric(vertical: 18),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        child: const Text(
+                          'I am done',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 30),
+            ],
+          ),
         ),
+      ),
+    ],
       ),
     );
   }
@@ -795,6 +740,7 @@ class _ColoringItemCardState extends State<_ColoringItemCard> {
     final isSvg = widget.imagePath.toLowerCase().endsWith('.svg');
     final hasPreviewSvg = isSvg && widget.previewTemplate != null;
     final compact = MediaQuery.sizeOf(context).width < 390;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapCancel: () => setState(() => _pressed = false),
@@ -809,15 +755,23 @@ class _ColoringItemCardState extends State<_ColoringItemCard> {
             height: compact ? 132 : 138,
             margin: const EdgeInsets.only(bottom: 14),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFFFFF), Color(0xFFFFF7D1)],
+              // A dark card on the dark page; the cream gradient only in
+              // light mode.
+              gradient: LinearGradient(
+                colors: dark
+                    ? [
+                        ChildPalette.card(Brightness.dark),
+                        ChildPalette.card(Brightness.dark),
+                      ]
+                    : const [Color(0xFFFFFFFF), Color(0xFFFFF7D1)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF95D5FF).withValuesCompat(alpha: 0.4),
+                  color: const Color(0xFF95D5FF)
+                      .withValuesCompat(alpha: dark ? 0.12 : 0.4),
                   blurRadius: 14,
                   offset: const Offset(0, 6),
                 ),
@@ -826,9 +780,11 @@ class _ColoringItemCardState extends State<_ColoringItemCard> {
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(30),
-                    bottomLeft: Radius.circular(30),
+                  // Rounded on the side where the card starts, in both
+                  // reading directions.
+                  borderRadius: const BorderRadiusDirectional.only(
+                    topStart: Radius.circular(30),
+                    bottomStart: Radius.circular(30),
                   ),
                   child: Container(
                     width: compact ? 108 : 120,
@@ -904,7 +860,9 @@ class _ColoringItemCardState extends State<_ColoringItemCard> {
                                   fontSize: compact ? 15 : 17,
                                   fontWeight: FontWeight.w900,
                                   fontFamily: 'Cairo',
-                                  color: const Color(0xFF0B4A75),
+                                  color: dark
+                                      ? ChildPalette.text(Brightness.dark)
+                                      : const Color(0xFF0B4A75),
                                   height: 1.05,
                                 ),
                               ),
@@ -995,10 +953,14 @@ class _ColoringItemCardState extends State<_ColoringItemCard> {
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.play_arrow_rounded,
-                      color: Color(0xFF8B4E00),
-                      size: 20,
+                    // The arrow points where the page will open from.
+                    child: Transform.flip(
+                      flipX: Directionality.of(context) == TextDirection.rtl,
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: Color(0xFF8B4E00),
+                        size: 20,
+                      ),
                     ),
                   ),
                 ),
@@ -1007,42 +969,6 @@ class _ColoringItemCardState extends State<_ColoringItemCard> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _PlayfulBackground extends StatelessWidget {
-  const _PlayfulBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFD5F1FF), Color(0xFFFFF9C9)],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 24,
-          left: 20,
-          child: Icon(Icons.star_rounded,
-              color: Colors.white.withValuesCompat(alpha: 0.8), size: 18),
-        ),
-        Positioned(
-          top: 58,
-          right: 36,
-          child: Icon(Icons.star_rounded,
-              color: const Color(0xFFFFD54F).withValuesCompat(alpha: 0.9),
-              size: 20),
-        ),
-      ],
     );
   }
 }

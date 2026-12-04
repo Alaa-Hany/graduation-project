@@ -332,7 +332,7 @@ void main() {
         (WidgetTester tester) async {
       await _pumpAccessibilityScreen(tester);
       // The preview contains a simulated child greeting
-      expect(find.textContaining('Hello, Sara!'), findsOneWidget);
+      expect(find.textContaining('Hello, Omar!'), findsOneWidget);
     });
 
     testWidgets('live preview shows black background in high contrast mode',

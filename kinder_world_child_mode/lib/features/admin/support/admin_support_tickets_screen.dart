@@ -1,21 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
-import 'package:kinder_world/core/models/admin_cms_models.dart';
 import 'package:kinder_world/core/models/admin_support_ticket.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
 import 'package:kinder_world/features/admin/shared/admin_confirm_dialog.dart';
-import 'package:kinder_world/features/admin/shared/admin_control_center_panel.dart';
 import 'package:kinder_world/features/admin/shared/admin_filter_bar.dart';
+import 'package:kinder_world/features/admin/shared/admin_labels.dart';
 import 'package:kinder_world/features/admin/shared/admin_permission_placeholder.dart';
 import 'package:kinder_world/features/admin/shared/admin_state_widgets.dart';
 import 'package:kinder_world/features/admin/shared/admin_table_widgets.dart';
-import 'package:kinder_world/core/utils/color_compat.dart';
+import 'package:kinder_world/features/admin/users/admin_user_badges.dart';
 import 'package:kinder_world/core/widgets/material_compat.dart';
-import 'package:kinder_world/router.dart';
 
 class AdminSupportTicketsScreen extends ConsumerStatefulWidget {
   const AdminSupportTicketsScreen({super.key});
@@ -32,12 +28,16 @@ class _AdminSupportTicketsScreenState
   int _page = 1;
   bool _loading = true;
   bool _detailLoading = false;
+  bool _compact = false;
   String? _error;
   String? _detailError;
   List<AdminSupportTicket> _tickets = const [];
-  List<AdminCmsAxisSummary> _axes = const [];
   Map<String, dynamic> _pagination = const {};
   AdminSupportTicket? _selectedTicket;
+  final _detailsKey = GlobalKey();
+
+  static final ButtonStyle _naturalSize =
+      ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 44)));
 
   @override
   void initState() {
@@ -52,17 +52,10 @@ class _AdminSupportTicketsScreenState
       _detailError = null;
     });
     try {
-      final repo = ref.read(adminManagementRepositoryProvider);
-      final results = await Future.wait<dynamic>([
-        repo.fetchSupportTickets(
-          status: _status,
-          category: _category,
-          page: _page,
-        ),
-        repo.fetchCmsCatalog(),
-      ]);
-      final response = results[0] as AdminPagedResponse<AdminSupportTicket>;
-      final catalog = results[1] as AdminCmsCatalogResponse;
+      final response = await ref
+          .read(adminManagementRepositoryProvider)
+          .fetchSupportTickets(
+              status: _status, category: _category, page: _page);
       AdminSupportTicket? selected = _selectedTicket;
       final targetId = selectTicketId ?? _selectedTicket?.id;
       if (targetId != null) {
@@ -74,7 +67,6 @@ class _AdminSupportTicketsScreenState
       if (!mounted) return;
       setState(() {
         _tickets = response.items;
-        _axes = catalog.axes;
         _pagination = response.pagination;
         _selectedTicket =
             selected ?? (_tickets.isNotEmpty ? _tickets.first : null);
@@ -122,6 +114,20 @@ class _AdminSupportTicketsScreenState
         _detailError = e.toString();
         _detailLoading = false;
       });
+    }
+  }
+
+  /// On a phone the details sit under the list, so bring them into view.
+  Future<void> _openTicket(int ticketId) async {
+    await _loadTicketDetails(ticketId);
+    if (!mounted || !_compact) return;
+    final target = _detailsKey.currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
@@ -222,454 +228,319 @@ class _AdminSupportTicketsScreenState
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 1100;
-        final colorScheme = Theme.of(context).colorScheme;
-        final contextActions = [
-          AdminControlCenterAction(
-            icon: Icons.auto_stories_outlined,
-            label: l10n.adminSidebarContent,
-            route: Routes.adminContent,
-            accent: colorScheme.tertiaryContainer,
-          ),
-          AdminControlCenterAction(
-            icon: Icons.people_outline,
-            label: l10n.adminSidebarUsers,
-            route: Routes.adminUsers,
-            accent: colorScheme.primaryContainer,
-          ),
-          AdminControlCenterAction(
-            icon: Icons.insights_outlined,
-            label: l10n.adminSidebarReports,
-            route: Routes.adminReports,
-            accent: colorScheme.secondaryContainer,
-          ),
-        ];
+        _compact = constraints.maxWidth < 760;
+        // On a phone the bar stacks its fields; let each take the bar's width.
+        final fieldWidth = _compact ? double.infinity : 240.0;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AdminPageHeader(
-                title: l10n.adminSupportTicketsTitle,
-                subtitle: l10n.adminSupportTicketsSubtitle,
-                actions: [
-                  OutlinedButton.icon(
-                    onPressed: _loadTickets,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.retry),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              AdminControlCenterPanel(
-                title: l10n.adminDashboard,
-                actions: contextActions,
-                axes: _category == 'child_content_issue' ? _axes : const [],
-                categoriesLabel: l10n.adminCmsCategoriesTab,
-                contentsLabel: l10n.adminCmsContentsTab,
-                quizzesLabel: l10n.adminCmsQuizzesTab,
-                onAxisTap: (_) => context.go(Routes.adminContent),
-              ),
-              if (contextActions.isNotEmpty ||
-                  (_category == 'child_content_issue' && _axes.isNotEmpty))
-                const SizedBox(height: 20),
-              AdminFilterBar(
+          padding: EdgeInsets.all(_compact ? 16 : 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: 220,
-                    child: DropdownButtonFormFieldCompat<String>(
-                      initialValue: _status,
-                      isExpanded: true,
-                      isDense: true,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminSupportStatusFilter,
-                        prefixIcon:
-                            const Icon(Icons.filter_list_rounded, size: 18),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                  AdminPageHeader(
+                    title: l10n.adminSupportTicketsTitle,
+                    subtitle: l10n.adminSupportTicketsSubtitle,
+                    actions: [
+                      OutlinedButton.icon(
+                        onPressed: _loading ? null : _loadTickets,
+                        style: _naturalSize,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(l10n.adminRefreshTooltip),
                       ),
-                      items: [
-                        DropdownMenuItem(
-                          value: '',
-                          child: Text(l10n.adminSupportStatusAll),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  AdminFilterBar(
+                    children: [
+                      SizedBox(
+                        width: fieldWidth,
+                        child: DropdownButtonFormFieldCompat<String>(
+                          initialValue: _status,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l10n.adminSupportStatusFilter,
+                            prefixIcon:
+                                const Icon(Icons.filter_list_rounded, size: 18),
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text(l10n.adminSupportStatusAll),
+                            ),
+                            for (final status in _statuses)
+                              DropdownMenuItem(
+                                value: status,
+                                child: Text(_statusLabel(status, l10n)),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            setState(() {
+                              _status = value ?? '';
+                              _page = 1;
+                            });
+                            _loadTickets();
+                          },
                         ),
-                        DropdownMenuItem(
-                          value: 'open',
-                          child: Text(l10n.adminSupportStatusOpen),
+                      ),
+                      SizedBox(
+                        width: fieldWidth,
+                        child: DropdownButtonFormFieldCompat<String>(
+                          initialValue: _category,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l10n.adminSupportCategoryFilter,
+                            prefixIcon:
+                                const Icon(Icons.category_outlined, size: 18),
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text(l10n.adminSupportCategoryAll),
+                            ),
+                            for (final category in _categories)
+                              DropdownMenuItem(
+                                value: category,
+                                child: Text(_categoryLabel(category, l10n)),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            setState(() {
+                              _category = value ?? '';
+                              _page = 1;
+                            });
+                            _loadTickets();
+                          },
                         ),
-                        DropdownMenuItem(
-                          value: 'in_progress',
-                          child: Text(l10n.adminSupportStatusInProgress),
-                        ),
-                        DropdownMenuItem(
-                          value: 'resolved',
-                          child: Text(l10n.adminSupportStatusResolved),
-                        ),
-                        DropdownMenuItem(
-                          value: 'closed',
-                          child: Text(l10n.adminSupportStatusClosed),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (_loading)
+                    const AdminLoadingState()
+                  else if (_error != null)
+                    AdminErrorState(message: _error!, onRetry: _loadTickets)
+                  else if (_tickets.isEmpty)
+                    AdminEmptyState(
+                      message: l10n.adminSupportNoTickets,
+                      icon: Icons.support_agent_outlined,
+                    )
+                  else if (constraints.maxWidth >= 900)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 5, child: _buildTicketsList(l10n)),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 6,
+                          child: _buildDetailsCard(context, l10n),
                         ),
                       ],
-                      onChanged: (value) {
-                        setState(() {
-                          _status = value ?? '';
-                          _page = 1;
-                        });
-                        _loadTickets();
-                      },
-                    ),
-                  ),
-                  SizedBox(
-                    width: 240,
-                    child: DropdownButtonFormFieldCompat<String>(
-                      initialValue: _category,
-                      isExpanded: true,
-                      isDense: true,
-                      decoration: InputDecoration(
-                        labelText: l10n.adminSupportCategoryFilter,
-                        prefixIcon:
-                            const Icon(Icons.category_outlined, size: 18),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                    )
+                  else ...[
+                    _buildTicketsList(l10n),
+                    const SizedBox(height: 16),
+                    _buildDetailsCard(context, l10n),
+                  ],
+                  if (!_loading && _error == null && _tickets.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    AdminPaginationBar(
+                      summary: l10n.adminPaginationSummary(
+                        (_pagination['page'] as int?) ?? _page,
+                        (_pagination['total_pages'] as int?) ?? 1,
+                        (_pagination['total'] as int?) ?? _tickets.length,
                       ),
-                      items: [
-                        DropdownMenuItem(
-                          value: '',
-                          child: Text(l10n.adminSupportCategoryAll),
-                        ),
-                        DropdownMenuItem(
-                          value: 'general_inquiry',
-                          child: Text(l10n.supportCategoryGeneralInquiry),
-                        ),
-                        DropdownMenuItem(
-                          value: 'login_issue',
-                          child: Text(l10n.supportCategoryLoginIssue),
-                        ),
-                        DropdownMenuItem(
-                          value: 'billing_issue',
-                          child: Text(l10n.supportCategoryBillingIssue),
-                        ),
-                        DropdownMenuItem(
-                          value: 'child_content_issue',
-                          child: Text(l10n.supportCategoryChildContentIssue),
-                        ),
-                        DropdownMenuItem(
-                          value: 'technical_issue',
-                          child: Text(l10n.supportCategoryTechnicalIssue),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        setState(() {
-                          _category = value ?? '';
-                          _page = 1;
-                        });
+                      hasPrevious:
+                          (_pagination['has_previous'] as bool?) ?? false,
+                      hasNext: (_pagination['has_next'] as bool?) ?? false,
+                      previousLabel: l10n.adminPaginationPrevious,
+                      nextLabel: l10n.adminPaginationNext,
+                      onPrevious: () {
+                        setState(() => _page -= 1);
                         _loadTickets();
                       },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (_loading)
-                const AdminLoadingState()
-              else if (_error != null)
-                AdminErrorState(message: _error!, onRetry: _loadTickets)
-              else if (isWide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: _buildTicketsList(context, l10n),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      flex: 6,
-                      child: _buildDetailsCard(context, l10n),
+                      onNext: () {
+                        setState(() => _page += 1);
+                        _loadTickets();
+                      },
                     ),
                   ],
-                )
-              else ...[
-                _buildTicketsList(context, l10n),
-                const SizedBox(height: 16),
-                _buildDetailsCard(context, l10n),
-              ],
-              const SizedBox(height: 16),
-              AdminPaginationBar(
-                summary: l10n.adminPaginationSummary(
-                  (_pagination['page'] as int?) ?? _page,
-                  (_pagination['total_pages'] as int?) ?? 1,
-                  (_pagination['total'] as int?) ?? _tickets.length,
-                ),
-                hasPrevious: (_pagination['has_previous'] as bool?) ?? false,
-                hasNext: (_pagination['has_next'] as bool?) ?? false,
-                previousLabel: l10n.adminPaginationPrevious,
-                nextLabel: l10n.adminPaginationNext,
-                onPrevious: () {
-                  setState(() => _page -= 1);
-                  _loadTickets();
-                },
-                onNext: () {
-                  setState(() => _page += 1);
-                  _loadTickets();
-                },
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildTicketsList(BuildContext context, AppLocalizations l10n) {
-    if (_tickets.isEmpty) {
-      return AdminEmptyState(
-        message: l10n.adminSupportNoTickets,
-        icon: Icons.support_agent_outlined,
-      );
-    }
-
+  Widget _buildTicketsList(AppLocalizations l10n) {
     return Column(
-      children: _tickets.map((ticket) {
-        final selected = _selectedTicket?.id == ticket.id;
-        final cs = Theme.of(context).colorScheme;
-        return Card(
-          elevation: selected ? 0 : null,
-          color: selected
-              ? cs.primaryContainer.withValuesCompat(alpha: 0.35)
-              : null,
-          shape: selected
-              ? RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                      color: cs.primary.withValuesCompat(alpha: 0.4)),
-                )
-              : null,
-          child: InkWell(
-            onTap: () => _loadTicketDetails(ticket.id),
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          ticket.subject,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${_categoryLabel(ticket.category, l10n)} \u2022 ${ticket.requester?['email'] ?? ticket.email ?? '-'}',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color:
-                                    cs.onSurface.withValuesCompat(alpha: 0.6),
-                              ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if ((ticket.preview ?? ticket.message).isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            ticket.preview ?? ticket.message,
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: cs.onSurface
-                                          .withValuesCompat(alpha: 0.45),
-                                    ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _StatusChip(
-                        status: ticket.status,
-                        label: _statusLabel(ticket.status, l10n),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.adminSupportMessagesCount(ticket.replyCount),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, ticket) in _tickets.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          _TicketRow(
+            ticket: ticket,
+            selected: _selectedTicket?.id == ticket.id,
+            statusLabel: _statusLabel(ticket.status, l10n),
+            categoryLabel: _categoryLabel(ticket.category, l10n),
+            onTap: () => _openTicket(ticket.id),
           ),
-        );
-      }).toList(),
+        ],
+      ],
     );
   }
 
   Widget _buildDetailsCard(BuildContext context, AppLocalizations l10n) {
     final ticket = _selectedTicket;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final Widget body;
     if (ticket == null) {
-      return AdminEmptyState(
+      body = AdminEmptyState(
         message: l10n.adminSupportNoTicketSelected,
         icon: Icons.inbox_outlined,
       );
-    }
-
-    if (_detailLoading) {
-      return const Card(
-        child: AdminLoadingState(padding: EdgeInsets.all(24)),
+    } else if (_detailLoading) {
+      body = const AdminLoadingState(padding: EdgeInsets.all(24));
+    } else if (_detailError != null) {
+      body = AdminErrorState(
+        message: _detailError!,
+        onRetry: () => _loadTicketDetails(ticket.id),
       );
-    }
-
-    if (_detailError != null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: AdminErrorState(
-            message: _detailError!,
-            onRetry: () => _loadTicketDetails(ticket.id),
-          ),
-        ),
-      );
-    }
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    ticket.subject,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
+    } else {
+      final closed = ticket.status == 'closed';
+      final done = closed || ticket.status == 'resolved';
+      final requesterName = ticket.requester?['name']?.toString().trim() ?? '';
+      final requesterEmail =
+          ticket.requester?['email']?.toString() ?? ticket.email ?? '';
+      final assignee = ticket.assignedAdmin?['name']?.toString().trim() ??
+          ticket.assignedAdmin?['email']?.toString() ??
+          '';
+      final thread = ticket.thread.isNotEmpty
+          ? ticket.thread
+          : [
+              if (ticket.message.isNotEmpty)
+                AdminSupportThreadEntry(
+                  id: 'message',
+                  message: ticket.message,
+                  authorType: 'user',
+                  createdAt: ticket.createdAt,
+                  author: {'email': requesterEmail},
                 ),
-                _StatusChip(
-                  status: ticket.status,
-                  label: _statusLabel(ticket.status, l10n),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                Text(
-                  '${l10n.adminSupportRequester}: ${ticket.requester?['email'] ?? ticket.email ?? '-'}',
-                ),
-                Text(
-                  '${l10n.adminSupportAssignee}: ${ticket.assignedAdmin?['email'] ?? '-'}',
-                ),
-                Text(
-                  '${l10n.adminSupportCategoryLabel}: ${_categoryLabel(ticket.category, l10n)}',
-                ),
-                if (ticket.updatedAt != null)
-                  Text(
-                    '${l10n.adminUsersLastUpdatedMetric}: ${_formatDate(ticket.updatedAt!)}',
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: ticket.status == 'closed' ? null : _replyToTicket,
-                  icon: const Icon(Icons.reply_outlined),
-                  label: Text(l10n.adminSupportReply),
-                ),
-                OutlinedButton.icon(
-                  onPressed: ticket.status == 'closed' ? null : _assignToMe,
-                  icon: const Icon(Icons.person_add_alt_outlined),
-                  label: Text(l10n.adminSupportAssignedToMe),
-                ),
-                OutlinedButton.icon(
-                  onPressed:
-                      ticket.status == 'closed' || ticket.status == 'resolved'
-                          ? null
-                          : _resolveTicket,
-                  icon: const Icon(Icons.task_alt_outlined),
-                  label: Text(l10n.adminSupportResolve),
-                ),
-                OutlinedButton.icon(
-                  onPressed: ticket.status == 'closed' ? null : _closeTicket,
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: Text(l10n.adminSupportClose),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              l10n.adminSupportThread,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            ...ticket.thread.map(
-              (entry) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: entry.authorType == 'admin'
-                        ? Theme.of(context).colorScheme.secondaryContainer
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _threadAuthor(entry, l10n),
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(entry.message),
-                      if (entry.createdAt != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          _formatDate(entry.createdAt!),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+            ];
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                ticket.subject,
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
+              _StatusPill(
+                status: ticket.status,
+                label: _statusLabel(ticket.status, l10n),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _InfoGrid(entries: [
+            (
+              l10n.adminSupportRequester,
+              requesterName.isNotEmpty
+                  ? '$requesterName\n$requesterEmail'
+                  : (requesterEmail.isNotEmpty ? requesterEmail : '—'),
             ),
-          ],
-        ),
+            (
+              l10n.adminSupportAssignee,
+              assignee.isNotEmpty ? assignee : l10n.adminSupportUnassigned,
+            ),
+            (
+              l10n.adminSupportCategoryLabel,
+              _categoryLabel(ticket.category, l10n),
+            ),
+            if (ticket.updatedAt != null)
+              (
+                l10n.adminUsersLastUpdatedMetric,
+                adminDateLabel(context, ticket.updatedAt!),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: closed ? null : _replyToTicket,
+                style: _naturalSize,
+                icon: const Icon(Icons.reply_rounded),
+                label: Text(l10n.adminSupportReply),
+              ),
+              OutlinedButton.icon(
+                onPressed: closed ? null : _assignToMe,
+                style: _naturalSize,
+                icon: const Icon(Icons.person_add_alt_outlined),
+                label: Text(l10n.adminSupportAssignedToMe),
+              ),
+              OutlinedButton.icon(
+                onPressed: done ? null : _resolveTicket,
+                style: _naturalSize,
+                icon: const Icon(Icons.task_alt_rounded),
+                label: Text(l10n.adminSupportResolve),
+              ),
+              TextButton.icon(
+                onPressed: closed ? null : _closeTicket,
+                style: _naturalSize.merge(
+                  TextButton.styleFrom(foregroundColor: scheme.error),
+                ),
+                icon: const Icon(Icons.lock_outline_rounded),
+                label: Text(l10n.adminSupportClose),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(
+            l10n.adminSupportThread,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          for (final entry in thread)
+            _ThreadBubble(
+              entry: entry,
+              author: _threadAuthor(entry, l10n),
+            ),
+        ],
+      );
+    }
+    return Container(
+      key: _detailsKey,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant),
       ),
+      child: body,
     );
   }
+
+  static const _statuses = ['open', 'in_progress', 'resolved', 'closed'];
+
+  static const _categories = [
+    'general_inquiry',
+    'login_issue',
+    'billing_issue',
+    'child_content_issue',
+    'technical_issue',
+  ];
 
   String _statusLabel(String status, AppLocalizations l10n) {
     switch (status) {
@@ -702,25 +573,240 @@ class _AdminSupportTicketsScreenState
   }
 
   String _threadAuthor(AdminSupportThreadEntry entry, AppLocalizations l10n) {
+    final email = entry.author?['email']?.toString() ?? '';
     switch (entry.authorType) {
       case 'admin':
-        return entry.author?['email']?.toString() ?? l10n.adminSupportAssign;
+        return email.isNotEmpty ? email : l10n.adminSupportTeam;
       case 'user':
-        return entry.author?['email']?.toString() ?? l10n.adminSupportRequester;
+        return email.isNotEmpty ? email : l10n.adminSupportRequester;
       default:
-        return l10n.adminSupportThread;
+        return l10n.adminSupportTeam;
     }
-  }
-
-  String _formatDate(String value) {
-    final parsed = DateTime.tryParse(value)?.toLocal();
-    if (parsed == null) return value;
-    return DateFormat('MMM d, y \u2022 h:mm a').format(parsed);
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status, required this.label});
+class _TicketRow extends StatelessWidget {
+  const _TicketRow({
+    required this.ticket,
+    required this.selected,
+    required this.statusLabel,
+    required this.categoryLabel,
+    required this.onTap,
+  });
+
+  final AdminSupportTicket ticket;
+  final bool selected;
+  final String statusLabel;
+  final String categoryLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
+    final email = ticket.requester?['email']?.toString() ?? ticket.email ?? '';
+    final preview = (ticket.preview ?? ticket.message).trim();
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected
+            ? scheme.primaryContainer.withValues(alpha: 0.45)
+            : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        ticket.subject,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _StatusPill(status: ticket.status, label: statusLabel),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  [categoryLabel, if (email.isNotEmpty) email].join(' • '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+                if (preview.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    preview,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.chat_bubble_outline_rounded,
+                        size: 16, color: muted),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.adminSupportMessagesCount(ticket.replyCount),
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                    if (ticket.createdAt != null) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          adminDateLabel(context, ticket.createdAt!),
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              theme.textTheme.bodySmall?.copyWith(color: muted),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Labelled facts, two per row when there is room.
+class _InfoGrid extends StatelessWidget {
+  const _InfoGrid({required this.entries});
+
+  final List<(String, String)> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 12.0;
+      final columns = constraints.maxWidth >= 420 ? 2 : 1;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: 12,
+        children: [
+          for (final (label, value) in entries)
+            SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    });
+  }
+}
+
+/// The requester's messages sit on the reading side, the team's on the other.
+class _ThreadBubble extends StatelessWidget {
+  const _ThreadBubble({required this.entry, required this.author});
+
+  final AdminSupportThreadEntry entry;
+  final String author;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fromTeam = entry.authorType != 'user';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Align(
+        alignment: fromTeam
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
+        child: FractionallySizedBox(
+          widthFactor: 0.88,
+          alignment: fromTeam
+              ? AlignmentDirectional.centerEnd
+              : AlignmentDirectional.centerStart,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: fromTeam
+                  ? scheme.primaryContainer.withValues(alpha: 0.6)
+                  : scheme.surfaceContainerHighest,
+              borderRadius: BorderRadiusDirectional.only(
+                topStart: const Radius.circular(16),
+                topEnd: const Radius.circular(16),
+                bottomStart: Radius.circular(fromTeam ? 16 : 4),
+                bottomEnd: Radius.circular(fromTeam ? 4 : 16),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  author,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(entry.message, style: theme.textTheme.bodyMedium),
+                if (entry.createdAt != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    adminDateLabel(context, entry.createdAt!),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status, required this.label});
 
   final String status;
   final String label;
@@ -728,39 +814,16 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Color background;
-    Color foreground;
-    switch (status) {
-      case 'closed':
-        background = scheme.surfaceContainerHighest;
-        foreground = scheme.onSurfaceVariant;
-        break;
-      case 'resolved':
-        background = scheme.secondaryContainer;
-        foreground = scheme.secondary;
-        break;
-      case 'in_progress':
-        background = scheme.tertiaryContainer;
-        foreground = scheme.tertiary;
-        break;
-      default:
-        background = scheme.errorContainer;
-        foreground = scheme.error;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
-      ),
+    final tone = switch (status) {
+      'closed' => scheme.outline,
+      'resolved' => scheme.secondary,
+      'in_progress' => scheme.tertiary,
+      _ => scheme.error,
+    };
+    return AdminUserPill(
+      label: label,
+      foreground: tone,
+      background: tone.withValues(alpha: 0.12),
     );
   }
 }

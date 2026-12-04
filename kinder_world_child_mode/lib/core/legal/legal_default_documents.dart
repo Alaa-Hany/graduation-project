@@ -24,11 +24,11 @@ We may update features, content catalogs, and subscription benefits over time. I
 
 If you continue using the service after updates are published, that continued use counts as acceptance of the updated terms.''',
   bodyAr: '''
-توضح هذه الشروط كيفية استخدام Kinder World من قبل الوالدين أو الأوصياء، مع استخدام الأطفال للتطبيق تحت إشراف بالغ.
+توضح هذه الشروط كيفية استخدام عالم كيندر من قبل الوالدين أو الأوصياء، مع استخدام الأطفال للتطبيق تحت إشراف بالغ.
 
 يكون ولي الأمر مسؤولًا عن الحساب وخيارات الاشتراك وملفات الأطفال المرتبطة به. يجب الحفاظ على بيانات الدخول ورمز PIN ووسائل الدفع المرتبطة بشكل آمن.
 
-تم تصميم محتوى Kinder World للاستخدام التعليمي والترفيهي الموجّه. لا يجوز نسخ الخدمة أو إعادة بيعها أو جمع محتواها آليًا أو إساءة استخدامها بأي شكل.
+تم تصميم محتوى عالم كيندر للاستخدام التعليمي والترفيهي الموجّه. لا يجوز نسخ الخدمة أو إعادة بيعها أو جمع محتواها آليًا أو إساءة استخدامها بأي شكل.
 
 قد نقوم بتحديث الميزات والمحتوى ومزايا الاشتراك مع الوقت. وعند وجود تغيير مؤثر، تُعد النسخة المنشورة عبر التطبيق أو نقطة النهاية القانونية في الخلفية هي المرجع الأحدث.
 
@@ -47,7 +47,7 @@ Where caching or offline storage is enabled, some content and profile informatio
 
 If you need to update or remove account-related information, use the available in-app controls or contact support through the parent-facing help channels.''',
   bodyAr: '''
-يجمع Kinder World فقط البيانات اللازمة لتشغيل الحسابات وملفات الأطفال والتقدم التعليمي والاشتراكات والدعم.
+يجمع عالم كيندر فقط البيانات اللازمة لتشغيل الحسابات وملفات الأطفال والتقدم التعليمي والاشتراكات والدعم.
 
 قد تتضمن بيانات حساب ولي الأمر البريد الإلكتروني وبيانات التحقق وحالة الاشتراك وسجل الدعم. وقد تتضمن بيانات ملف الطفل الاسم الظاهر والصورة الرمزية والنشاط التعليمي والتفضيلات ومؤشرات التقدم.
 
@@ -70,7 +70,7 @@ If COPPA-specific disclosures or consent text are published from the backend, th
 
 Parents who need help with review, correction, or deletion requests should use the in-app support and legal contact paths available in the parent experience.''',
   bodyAr: '''
-تم تصميم Kinder World لاستخدام الأطفال تحت إشراف وتحكم ولي أمر أو وصي موثّق.
+تم تصميم عالم كيندر لاستخدام الأطفال تحت إشراف وتحكم ولي أمر أو وصي موثّق.
 
 يتم إنشاء ملفات الأطفال وإدارتها من جهة ولي الأمر داخل التطبيق. ويحدد ولي الأمر البيانات المقدمة لكل طفل، والملفات النشطة، وإعدادات الاشتراك والسلامة.
 

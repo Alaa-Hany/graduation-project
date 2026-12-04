@@ -1,11 +1,9 @@
 import 'dart:async';
 
-// ignore_for_file: prefer_const_constructors
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:kinder_world/core/constants/app_constants.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/models/progress_record.dart';
 import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
@@ -13,12 +11,15 @@ import 'package:kinder_world/core/providers/child_session_controller.dart';
 import 'package:kinder_world/core/providers/gamification_provider.dart';
 import 'package:kinder_world/core/providers/progress_controller.dart';
 import 'package:kinder_world/core/services/gamification_service.dart';
-import 'package:kinder_world/core/theme/theme_extensions.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
+import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/core/widgets/child_safe_ui.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/features/child_mode/learn/lesson_content_provider.dart';
 import 'package:kinder_world/router.dart';
-import 'package:kinder_world/core/utils/color_compat.dart';
 
+/// A lesson in five steps (intro, content, practice, quiz, result) on the
+/// sky background, with a close button and a progress bar on top.
 class LessonFlowScreen extends ConsumerStatefulWidget {
   final String lessonId;
 
@@ -36,7 +37,6 @@ class _LessonFlowScreenState extends ConsumerState<LessonFlowScreen>
   int _currentStep = 0;
   bool _isCompleting = false;
   late final AnimationController _controller;
-  late final Animation<double> _progressAnimation;
 
   @override
   void initState() {
@@ -45,16 +45,8 @@ class _LessonFlowScreenState extends ConsumerState<LessonFlowScreen>
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
-    _progressAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOut,
-      ),
-    );
-    _controller.forward();
+    // Step 1 of 5 on open (it used to fill the whole bar first).
+    _controller.animateTo(1 / 5);
   }
 
   @override
@@ -123,116 +115,54 @@ class _LessonFlowScreenState extends ConsumerState<LessonFlowScreen>
     }
   }
 
+  void _close() => context.appBack(fallback: Routes.childLearn);
+
   @override
   Widget build(BuildContext context) {
     final lessonAsync = ref.watch(lessonContentProvider(widget.lessonId));
+    final brightness = Theme.of(context).brightness;
 
-    return lessonAsync.when(
-      loading: () => Scaffold(
-        appBar: AppBar(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(
-              Icons.close,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            onPressed: () => context.appBack(fallback: Routes.childLearn),
-          ),
+    return ChildSkyPage(
+      body: lessonAsync.when(
+        loading: () => Column(
+          children: [
+            _TopBar(onClose: _close),
+            const Expanded(child: Center(child: CircularProgressIndicator())),
+          ],
         ),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-      error: (error, _) => Scaffold(
-        appBar: AppBar(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          elevation: 0,
-          leading: IconButton(
-            icon: Icon(
-              Icons.close,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            onPressed: () => context.appBack(fallback: Routes.childLearn),
-          ),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              error.toString(),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-      ),
-      data: (lesson) {
-        final l10n = AppLocalizations.of(context)!;
-        return Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          appBar: AppBar(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            elevation: 0,
-            leading: IconButton(
-              icon: Icon(
-                Icons.close,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-              onPressed: () => context.appBack(fallback: Routes.childLearn),
-            ),
-            title: AnimatedBuilder(
-              animation: _progressAnimation,
-              builder: (context, child) {
-                return LinearProgressIndicator(
-                  value: _progressAnimation.value,
-                  backgroundColor:
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                  valueColor:
-                      AlwaysStoppedAnimation<Color>(context.successColor),
-                );
-              },
-            ),
-            actions: [
-              TextButton.icon(
-                onPressed: _nextStep,
-                style: TextButton.styleFrom(minimumSize: const Size(82, 48)),
-                icon: Icon(
-                  _currentStep == 4 ? Icons.check_circle : Icons.arrow_forward,
-                  size: 18,
-                ),
-                label: Text(
-                  _currentStep == 4 ? l10n.lessonFinish : l10n.next,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
+        error: (error, _) => Column(
+          children: [
+            _TopBar(onClose: _close),
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    error.toString(),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: ChildPalette.text(brightness),
+                        ),
                   ),
                 ),
               ),
-            ],
-          ),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 0),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      '${_currentStep + 1}/5',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: _buildCurrentStep(context, lesson),
-                ),
-              ],
             ),
-          ),
-        );
-      },
+          ],
+        ),
+        data: (lesson) => Column(
+          children: [
+            _TopBar(
+              onClose: _close,
+              // The controller already eases between steps, so the bar shows
+              // exactly step / 5.
+              progress: _controller,
+              step: _currentStep + 1,
+            ),
+            Expanded(child: _buildCurrentStep(context, lesson)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -258,79 +188,70 @@ class _LessonFlowScreenState extends ConsumerState<LessonFlowScreen>
     LearnLessonContent lesson,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const SizedBox(height: 40),
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: Theme.of(context)
-                  .colorScheme
-                  .primary
-                  .withValuesCompat(alpha: 0.1),
-              borderRadius: BorderRadius.circular(60),
-            ),
-            child: Icon(
-              Icons.school,
-              size: 60,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 32),
-          Text(
-            lesson.title,
-            style: TextStyle(
-              fontSize: AppConstants.largeFontSize * 1.2,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            lesson.description,
-            style: TextStyle(
-              fontSize: AppConstants.fontSize,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 48),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _StatItem(
-                icon: Icons.access_time,
-                label: l10n.lessonTime,
-                value: '${lesson.durationMinutes} min',
-              ),
-              _StatItem(
-                icon: Icons.star,
-                label: l10n.xpReward,
-                value: '${lesson.xpReward} XP',
-              ),
-              _StatItem(
-                icon: Icons.trending_up,
-                label: l10n.difficulty,
-                value: lesson.difficulty,
-              ),
-            ],
-          ),
-          const SizedBox(height: 48),
-          ChildPrimaryActionButton(
-            label: l10n.startLearning,
-            icon: Icons.play_arrow_rounded,
-            onPressed: _nextStep,
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Theme.of(context).colorScheme.surface,
-          ),
-        ],
+    return _StepScroll(
+      button: StickerButton(
+        label: l10n.startLearning,
+        icon: Icons.play_arrow_rounded,
+        accent: ChildPalette.leaf,
+        onPressed: _nextStep,
       ),
+      children: [
+        const SizedBox(height: 8),
+        const Center(
+          child: _BigBadge(
+            icon: Icons.school_rounded,
+            accent: ChildPalette.violet,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          lesson.title,
+          textAlign: TextAlign.center,
+          style: AppFonts.childHeading(
+            textTheme.headlineMedium?.copyWith(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+              color: ChildPalette.text(brightness),
+              height: 1.2,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          lesson.description,
+          textAlign: TextAlign.center,
+          style: textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: ChildPalette.textSoft(brightness),
+          ),
+        ),
+        const SizedBox(height: 24),
+        _StatRow(
+          tiles: [
+            _StatData(
+              icon: Icons.schedule_rounded,
+              accent: ChildPalette.teal,
+              value: l10n.minutesShort(lesson.durationMinutes),
+              label: l10n.lessonTime,
+            ),
+            _StatData(
+              icon: Icons.star_rounded,
+              accent: ChildPalette.sun,
+              value: '${lesson.xpReward}',
+              label: l10n.xpReward,
+            ),
+            _StatData(
+              icon: Icons.trending_up_rounded,
+              accent: ChildPalette.pink,
+              value: _difficultyLabel(l10n, lesson.difficulty),
+              label: l10n.difficulty,
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -339,61 +260,38 @@ class _LessonFlowScreenState extends ConsumerState<LessonFlowScreen>
     LearnLessonContent lesson,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.learningContent,
-            style: TextStyle(
-              fontSize: AppConstants.largeFontSize,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+    return _StepScroll(
+      button: _nextButton(l10n),
+      children: [
+        _StepTitle(text: l10n.learningContent),
+        const SizedBox(height: 16),
+        StickerCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.todayWeWillLearn,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: ChildPalette.text(brightness),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                lesson.content,
+                style: textTheme.titleMedium?.copyWith(
+                  height: 1.6,
+                  color: ChildPalette.text(brightness),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .shadow
-                      .withValuesCompat(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.todayWeWillLearn,
-                  style: TextStyle(
-                    fontSize: AppConstants.fontSize,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  lesson.content,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -402,158 +300,109 @@ class _LessonFlowScreenState extends ConsumerState<LessonFlowScreen>
     LearnLessonContent lesson,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
+    const accent = ChildPalette.pink;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.letsPractice,
-            style: TextStyle(
-              fontSize: AppConstants.largeFontSize,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+    return _StepScroll(
+      button: _nextButton(l10n),
+      children: [
+        _StepTitle(text: l10n.letsPractice),
+        const SizedBox(height: 16),
+        StickerCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.interactiveActivity,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: ChildPalette.text(brightness),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                decoration: BoxDecoration(
+                  color: accent.fill.withValuesCompat(
+                    alpha: brightness == Brightness.dark ? 0.28 : 0.18,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: accent.edge, width: 2),
+                ),
+                child: Text(
+                  '\u{1F3AF}\n${l10n.tapCorrectAnswer}',
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: ChildPalette.text(brightness),
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .shadow
-                      .withValuesCompat(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.interactiveActivity,
-                  style: TextStyle(
-                    fontSize: AppConstants.fontSize,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  width: double.infinity,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    color: context.childTheme.fun.withValuesCompat(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color:
-                          context.childTheme.fun.withValuesCompat(alpha: 0.3),
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '\u{1F3AF}\n${l10n.tapCorrectAnswer}',
-                      style: TextStyle(
-                        fontSize: 20,
-                        color: context.childTheme.fun,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _buildQuizStep(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.quickQuiz,
-            style: TextStyle(
-              fontSize: AppConstants.largeFontSize,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .shadow
-                      .withValuesCompat(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
+    return _StepScroll(
+      button: _nextButton(l10n),
+      children: [
+        _StepTitle(text: l10n.quickQuiz),
+        const SizedBox(height: 16),
+        StickerCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.questionOf(1, 3),
+                style: textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: ChildPalette.textSoft(brightness),
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.questionOf(1, 3),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.whatDidYouLearn,
+                style: AppFonts.childHeading(
+                  textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: ChildPalette.text(brightness),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.whatDidYouLearn,
-                  style: TextStyle(
-                    fontSize: AppConstants.fontSize,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Column(
-                  children: [
-                    _AnswerOption(
-                      text: l10n.lessonAnswerOptionA,
-                      isSelected: false,
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 12),
-                    _AnswerOption(
-                      text: l10n.lessonAnswerOptionB,
-                      isSelected: true,
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 12),
-                    _AnswerOption(
-                      text: l10n.lessonAnswerOptionC,
-                      isSelected: false,
-                      onTap: () {},
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 18),
+              _AnswerOption(
+                text: l10n.lessonAnswerOptionA,
+                isSelected: false,
+                onTap: () {},
+              ),
+              const SizedBox(height: 12),
+              _AnswerOption(
+                text: l10n.lessonAnswerOptionB,
+                isSelected: true,
+                onTap: () {},
+              ),
+              const SizedBox(height: 12),
+              _AnswerOption(
+                text: l10n.lessonAnswerOptionC,
+                isSelected: false,
+                onTap: () {},
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -562,136 +411,317 @@ class _LessonFlowScreenState extends ConsumerState<LessonFlowScreen>
     LearnLessonContent lesson,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+    return _StepScroll(
+      button: StickerButton(
+        label: l10n.continueText,
+        icon: Icons.arrow_forward_rounded,
+        accent: ChildPalette.leaf,
+        loading: _isCompleting,
+        onPressed: _completeLesson,
+      ),
+      children: [
+        const SizedBox(height: 8),
+        const Center(child: KwMascot(height: 150)),
+        const SizedBox(height: 16),
+        Text(
+          l10n.greatJob,
+          textAlign: TextAlign.center,
+          style: AppFonts.childHeading(
+            textTheme.headlineMedium?.copyWith(
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              color: ChildPalette.text(brightness),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.youCompletedLesson,
+          textAlign: TextAlign.center,
+          style: textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: ChildPalette.textSoft(brightness),
+          ),
+        ),
+        const SizedBox(height: 24),
+        _StatRow(
+          tiles: [
+            _StatData(
+              icon: Icons.check_circle_rounded,
+              accent: ChildPalette.leaf,
+              value: '3/3',
+              label: l10n.correct,
+              ltrValue: true,
+            ),
+            _StatData(
+              icon: Icons.star_rounded,
+              accent: ChildPalette.sun,
+              value: '${lesson.xpReward}',
+              label: l10n.xpEarned,
+            ),
+            _StatData(
+              icon: Icons.local_fire_department_rounded,
+              accent: ChildPalette.pink,
+              value: '5 ${l10n.daysLabel}',
+              label: l10n.streak,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _nextButton(AppLocalizations l10n) => StickerButton(
+        label: l10n.next,
+        icon: Icons.arrow_forward_rounded,
+        onPressed: _nextStep,
+      );
+}
+
+String _difficultyLabel(AppLocalizations l10n, String difficulty) {
+  switch (difficulty) {
+    case 'beginner':
+      return l10n.beginner;
+    case 'intermediate':
+      return l10n.intermediate;
+    case 'advanced':
+      return l10n.advanced;
+    default:
+      return difficulty;
+  }
+}
+
+// ── Frame pieces ─────────────────────────────────────────────────────────
+
+/// Close button, lesson progress bar and "step / 5".
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.onClose, this.progress, this.step});
+
+  final VoidCallback onClose;
+  final Animation<double>? progress;
+  final int? step;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final track = brightness == Brightness.dark
+        ? const Color(0xFF3A4378)
+        : const Color(0xFFFFFFFF);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: Row(
         children: [
-          const SizedBox(height: 40),
-          Container(
-            width: 120,
-            height: 120,
-            decoration: BoxDecoration(
-              color: context.successColor.withValuesCompat(alpha: 0.1),
-              borderRadius: BorderRadius.circular(60),
-            ),
-            child: Icon(
-              Icons.celebration,
-              size: 60,
-              color: context.successColor,
+          Material(
+            color: ChildPalette.card(brightness),
+            shape: const CircleBorder(),
+            elevation: 1,
+            child: IconButton(
+              icon: const Icon(Icons.close_rounded),
+              color: ChildPalette.text(brightness),
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: onClose,
             ),
           ),
-          const SizedBox(height: 32),
-          Text(
-            l10n.greatJob,
-            style: TextStyle(
-              fontSize: AppConstants.largeFontSize * 1.2,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.youCompletedLesson,
-            style: TextStyle(
-              fontSize: AppConstants.fontSize,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 32),
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .shadow
-                      .withValuesCompat(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
+          if (progress != null) ...[
+            const SizedBox(width: 14),
+            Expanded(
+              child: AnimatedBuilder(
+                animation: progress!,
+                builder: (context, _) => ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progress!.value,
+                    minHeight: 14,
+                    backgroundColor: track,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      ChildPalette.leaf.fill,
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _ResultItem(
-                  icon: Icons.check_circle,
-                  label: l10n.correct,
-                  value: '3/3',
-                  color: context.successColor,
-                ),
-                _ResultItem(
-                  icon: Icons.star,
-                  label: l10n.xpEarned,
-                  value: '${lesson.xpReward}',
-                  color: context.childTheme.xp,
-                ),
-                _ResultItem(
-                  icon: Icons.local_fire_department,
-                  label: l10n.streak,
-                  value: '5 ${l10n.daysLabel}',
-                  color: context.childTheme.streak,
-                ),
-              ],
+            const SizedBox(width: 14),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                '$step / 5',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: ChildPalette.text(brightness),
+                    ),
+              ),
             ),
-          ),
-          const SizedBox(height: 48),
-          ChildPrimaryActionButton(
-            label: l10n.continueText,
-            icon: Icons.arrow_forward_rounded,
-            onPressed: _completeLesson,
-            backgroundColor: context.successColor,
-            foregroundColor: Theme.of(context).colorScheme.surface,
-            isBusy: _isCompleting,
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _StatItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
+/// A step's content that scrolls, with its main button under it.
+class _StepScroll extends StatelessWidget {
+  const _StepScroll({required this.children, required this.button});
 
-  const _StatItem({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  final List<Widget> children;
+  final Widget button;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
-        Icon(
-          icon,
-          size: 32,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: AppConstants.fontSize,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ...children,
+        const SizedBox(height: 28),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: button,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _StepTitle extends StatelessWidget {
+  const _StepTitle({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: AppFonts.childHeading(
+          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: ChildPalette.text(brightness),
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BigBadge extends StatelessWidget {
+  const _BigBadge({required this.icon, required this.accent});
+
+  final IconData icon;
+  final ChildAccent accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 120,
+      height: 120,
+      decoration: BoxDecoration(
+        color: accent.fill,
+        shape: BoxShape.circle,
+        border: Border.all(color: accent.edge, width: 4),
+      ),
+      child: Icon(icon, size: 60, color: accent.onFill),
+    );
+  }
+}
+
+class _StatData {
+  const _StatData({
+    required this.icon,
+    required this.accent,
+    required this.value,
+    required this.label,
+    this.ltrValue = false,
+  });
+
+  final IconData icon;
+  final ChildAccent accent;
+  final String value;
+  final String label;
+
+  /// Counts like "3/3" keep their order in Arabic.
+  final bool ltrValue;
+}
+
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.tiles});
+
+  final List<_StatData> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(
+              child: MergeSemantics(
+                child: StickerCard(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: tiles[i].accent.fill.withValuesCompat(
+                                alpha: 0.22,
+                              ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          tiles[i].icon,
+                          size: 24,
+                          color: brightness == Brightness.dark
+                              ? tiles[i].accent.fill
+                              : tiles[i].accent.edge,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Directionality(
+                          textDirection: tiles[i].ltrValue
+                              ? TextDirection.ltr
+                              : Directionality.of(context),
+                          child: Text(
+                            tiles[i].value,
+                            style: AppFonts.childHeading(
+                              textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: ChildPalette.text(brightness),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        tiles[i].label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: ChildPalette.textSoft(brightness),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -709,103 +739,56 @@ class _AnswerOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: text,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValuesCompat(alpha: 0.1)
-                : Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.surfaceContainerHighest,
-              width: isSelected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+    final brightness = Theme.of(context).brightness;
+    const accent = ChildPalette.violet;
+    return StickerCard(
+      onTap: onTap,
+      semanticLabel: text,
+      color: isSelected
+          ? accent.fill
+          : (brightness == Brightness.dark
+              ? const Color(0xFF2C3470)
+              : const Color(0xFFF2F4FF)),
+      edgeColor: isSelected ? accent.edge : ChildPalette.cardEdge(brightness),
+      edgeHeight: 4,
+      radius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color:
+                    isSelected ? accent.onFill : ChildPalette.card(brightness),
+                border: Border.all(
                   color: isSelected
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.surfaceContainerHighest,
+                      ? accent.onFill
+                      : ChildPalette.textSoft(brightness),
+                  width: 2,
                 ),
-                child: isSelected
-                    ? Icon(
-                        Icons.check,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.surface,
-                      )
-                    : null,
               ),
-              const SizedBox(width: 12),
-              Text(
+              child: isSelected
+                  ? Icon(Icons.check_rounded, size: 18, color: accent.fill)
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
                 text,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? accent.onFill
+                          : ChildPalette.text(brightness),
+                    ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-class _ResultItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  const _ResultItem({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(
-          icon,
-          size: 32,
-          color: color,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: AppConstants.fontSize,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -21,13 +21,15 @@ import 'package:kinder_world/core/providers/progress_controller.dart';
 import 'package:kinder_world/core/repositories/public_content_repository.dart';
 import 'package:kinder_world/core/services/sound_effects_service.dart';
 import 'package:kinder_world/core/theme/app_colors.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
-import 'package:kinder_world/core/widgets/child_header.dart';
 import 'package:kinder_world/core/widgets/child_safe_ui.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/core/widgets/cloudinary_video_player_view.dart';
 import 'package:kinder_world/core/widgets/parent_gate_dialog.dart';
 import 'package:kinder_world/features/child_mode/learn/data/learn_catalog.dart';
+import 'package:kinder_world/features/child_mode/learn/data/lesson_catalog.dart';
 import 'package:kinder_world/features/child_mode/learn/coloring_gallery_screen.dart';
 import 'package:kinder_world/routing/route_paths.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,7 +65,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen>
       duration: const Duration(milliseconds: 600),
     );
     _slideAnimation = Tween<double>(
-      begin: 0.3,
+      begin: 0.96,
       end: 1.0,
     ).animate(
       CurvedAnimation(
@@ -91,67 +93,68 @@ class _LearnScreenState extends ConsumerState<LearnScreen>
     final results =
         _filterSearchResults(contentState.activities, searchEntries);
 
+    final isLoading =
+        (contentState.isLoading && contentState.activities.isEmpty) ||
+            publicCategoriesState.isLoading;
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
         return Transform.scale(
-          scale: _slideAnimation.value,
+          // A small settle-in; none at all when the child asked for less
+          // motion.
+          scale: reduceMotionOf(context) ? 1.0 : _slideAnimation.value,
           child: child,
         );
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _LearnSearchField(
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                  onSubmitted: (value) =>
-                      _handleSubmittedQuery(context, value, searchEntries),
+      child: ChildSkyPage(
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // The page says what it is. The greeting and level live
+              // on the home screen only.
+              const _LearnTitle(),
+              const SizedBox(height: 16),
+              _LearnSearchField(
+                onChanged: (value) =>
+                    setState(() => _searchQuery = value),
+                onSubmitted: (value) =>
+                    _handleSubmittedQuery(context, value, searchEntries),
+              ),
+              const SizedBox(height: 16),
+              if (isLoading)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: LinearProgressIndicator(),
+                ),
+              if (contentState.error != null &&
+                  contentState.activities.isEmpty) ...[
+                _LearnContentErrorCard(
+                  errorText: contentState.error!,
+                  onRetry: () {
+                    ref
+                        .read(contentControllerProvider.notifier)
+                        .loadAllActivities();
+                  },
                 ),
                 const SizedBox(height: 16),
-                if ((contentState.isLoading &&
-                        contentState.activities.isEmpty) ||
-                    publicCategoriesState.isLoading)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 16),
-                    child: LinearProgressIndicator(),
-                  ),
-                if (contentState.error != null &&
-                    contentState.activities.isEmpty) ...[
-                  _LearnContentErrorCard(
-                    errorText: contentState.error!,
-                    onRetry: () {
-                      ref
-                          .read(contentControllerProvider.notifier)
-                          .loadAllActivities();
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                const ChildHeader(
-                  padding: EdgeInsets.only(bottom: 24),
-                ),
-                _LearnIntroBanner(
-                  activityCount: contentState.activities.length,
-                ),
-                const SizedBox(height: 30),
-                Expanded(
-                  child: _LearnResultsGrid(
-                    results: results,
-                    activities: contentState.activities,
-                    publicCategories: publicCategories,
-                    localizedTitleBuilder: (title) =>
-                        _localizedSearchTitle(context, title),
-                    onOpenSearchResult: (result) =>
-                        _openSearchResult(context, result),
-                    onOpenCategory: (route) => _openCategory(context, route),
-                  ),
-                ),
               ],
-            ),
+              Expanded(
+                child: _LearnResultsGrid(
+                  results: results,
+                  activities: contentState.activities,
+                  publicCategories: publicCategories,
+                  localizedTitleBuilder: (title) =>
+                      _localizedSearchTitle(context, title),
+                  onOpenSearchResult: (result) =>
+                      _openSearchResult(context, result),
+                  onOpenCategory: (route) =>
+                      _openCategory(context, route),
+                ),
+              ),
+            ],
           ),
         ),
       ),

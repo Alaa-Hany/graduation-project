@@ -558,10 +558,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get childId => 'Child ID';
 
   @override
+  String get copyChildId => 'Copy child ID';
+
+  @override
+  String get childIdCopied => 'Child ID copied';
+
+  @override
+  String get showPicturePassword => 'Show picture password';
+
+  @override
+  String get hidePicturePassword => 'Hide';
+
+  @override
+  String get moreActions => 'More';
+
+  @override
   String get picturePassword => 'Picture Password';
 
   @override
   String get selectPicturePassword => 'Select Your Picture Password';
+  @override
+  String picturePasswordTile(int number) => 'Picture $number';
+  @override
+  String picturePasswordTilePicked(int number, int order) =>
+      'Picture $number, number $order of 3';
 
   @override
   String get confirmPicturePassword => 'Confirm Your Picture Password';
@@ -1480,6 +1500,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String reportLastUpdated(String value) => 'Last updated $value';
+
+  @override
+  String reportDurationMinutes(int minutes) => '$minutes min';
+
+  @override
+  String get reportMonthlyTrendLabel => 'Monthly Trend';
+
+  @override
+  String reportTrendBarTooltip(String date, int count) =>
+      'Activities on $date: $count';
+
+  @override
+  String aiBuddySessionsCount(int count) => 'Chats: $count';
+
+  @override
+  String aiBuddyMessagesCount(int count) => 'Messages: $count';
+
+  @override
+  String aiBuddySafetyCount(int count) => 'Safety interventions: $count';
+
+  @override
+  String aiBuddyRetentionDays(int days) => 'Messages kept for $days days';
 
   @override
   String get reportInsightsTitle => 'What this report means';
@@ -2615,6 +2657,8 @@ class AppLocalizationsEn extends AppLocalizations {
         return 'Upgrade';
       case 'access_revoked':
         return 'Access Revoked';
+      case 'free':
+        return 'Free';
       default:
         return status
             .replaceAll('_', ' ')
@@ -2712,6 +2756,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToLogin => 'Back to Login';
+
+  @override
+  String get verifyEmailTitle => 'Verify your email';
+
+  @override
+  String get verifyEmailInstruction =>
+      'Enter the 6-digit code we sent to your email.';
+
+  @override
+  String get verifyEmailActivationNote =>
+      'Your account is activated once the code is confirmed.';
+
+  @override
+  String get verificationCodeLabel => 'Verification code';
+
+  @override
+  String get verificationCodeSixDigits => 'Enter the 6-digit code';
+
+  @override
+  String get emailVerifiedSuccess => 'Email verified.';
+
+  @override
+  String get resendCode => 'Resend code';
+
+  @override
+  String resendCodeIn(int seconds) => 'Resend in $seconds s';
 
   @override
   String get checkYourInbox => 'Check your inbox!';
@@ -3062,6 +3132,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get oopsSomethingWentWrong => 'Oops! Something went wrong';
 
+  @override
+  String get notFoundSubtitle =>
+      'The link may be old, or the page has moved.';
+
+  @override
+  String get errorScreenSubtitle =>
+      'This page didn\'t load. Try again, or go back.';
+
   // ── Maintenance Screen ──
   @override
   String get estimatedCompletion => 'Estimated Completion';
@@ -3280,6 +3358,12 @@ class AppLocalizationsEn extends AppLocalizations {
   // ── Subject Screen ──
   @override
   String get availableLessons => 'Available Lessons';
+  @override
+  String get learningMapTitle => 'Learning map';
+  @override
+  String get learningMapSubtitle => 'Follow the path, one lesson at a time';
+  @override
+  String get learningMapOpen => 'Open the map';
 
   @override
   String lessonDurationMin(int minutes) => '$minutes min';
@@ -3550,6 +3634,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String levelBubble(int level) => 'Lv.$level';
 
+  @override
+  String get childGoodMorning => 'Good morning,';
+
+  @override
+  String get childGoodAfternoon => 'Good afternoon,';
+
+  @override
+  String get childGoodEvening => 'Good evening,';
+
   // ── Play Screen ──
   @override
   String get nothingFound => 'Nothing found';
@@ -3718,6 +3811,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String streakDaysStrong(int streak) => '⚡ $streak days strong, keep going!';
 
   @override
+  String streakDaysBadge(int streak) =>
+      streak == 1 ? '1 day' : '$streak days';
+
+  @override
   String activitiesCompletedAmazing(int count) =>
       '🎯 $count activities completed — amazing!';
 
@@ -3731,10 +3828,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yesterdayLabel => 'Yesterday';
 
   @override
-  String daysAgoCount(int count) => '$count days ago';
+  String daysAgoCount(int count) =>
+      count == 1 ? '1 day ago' : '$count days ago';
+
+  @override
+  String minutesAgoCount(int count) => '$count min ago';
+
+  @override
+  String hoursAgoCount(int count) =>
+      count == 1 ? '1 hour ago' : '$count hours ago';
 
   @override
   String minutesShort(int minutes) => '$minutes min';
+
+  @override
+  String hoursShort(int hours) => '$hours h';
+
+  @override
+  String hoursPerDayShort(int hours) => '$hours h a day';
+
+  @override
+  String get accessibilityPreviewLabel => 'Preview';
+
+  @override
+  String get accessibilityPreviewGreeting => 'Hello, Omar! 👋';
+
+  @override
+  String get accessibilityPreviewSubtitle => "Let's learn something today";
+
+  @override
+  String get accessibilityPreviewAction => 'Start Learning';
+
+  @override
+  String lessonNeedsFirst(String lesson) => 'Finish "$lesson" first';
+
+  @override
+  String videoWatchFirst(String time) => 'Watch the video first · $time';
+
+  @override
+  String get videoGoToQuiz => 'Go to the quiz';
 
   @override
   String get historySharingStars => 'Sharing Stars';
@@ -3940,6 +4072,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Kinder World Admin Portal — authorised access only';
 
   @override
+  String get adminBootstrapTitle =>
+      'No admin account yet';
+
+  @override
+  String get adminBootstrapBody =>
+      'Create the first admin to start managing Kinder World.';
+
+  @override
+  String get adminBootstrapAction =>
+      'Create the first admin';
+
+  @override
   String get adminDashboard => 'Admin Dashboard';
 
   @override
@@ -3951,6 +4095,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminDashboardPermissionsTitle => 'Your permissions';
+  @override
+  String get adminDashboardSectionsTitle => 'Sections';
 
   @override
   String get adminMenuTooltip => 'Menu';
@@ -4070,6 +4216,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminUsersViewAction => 'View';
+  @override
+  String get adminUsersEmpty => 'No users match these filters';
+
+  @override
+  String get adminUsersNoChildren => 'No children on this account yet';
+
+  @override
+  String adminUsersJoined(String date) => 'Joined $date';
+
 
   @override
   String get adminUsersResetPasswordTitle => 'Reset password';
@@ -4137,6 +4292,127 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String adminUsersActionFailedMessage(String reason) =>
       'Action failed: $reason';
+
+  @override
+  String get adminSubscriptionsStatusPastDue => 'Payment overdue';
+
+  @override
+  String get adminSubscriptionsStatusCanceled => 'Canceled';
+
+  @override
+  String get adminSubscriptionsStatusExpired => 'Expired';
+
+  @override
+  String get adminSubscriptionsStatusPending => 'Awaiting activation';
+
+  @override
+  String get adminSubscriptionsStartedAt => 'Started';
+
+  @override
+  String get adminSubscriptionsRenewsOn => 'Renews on';
+
+  @override
+  String get adminSubscriptionsEndsOn => 'Ends on';
+
+  @override
+  String get adminSubscriptionsLastPayment => 'Last payment';
+
+  @override
+  String get adminSubscriptionsProvider => 'Paid through';
+
+  @override
+  String get adminSubscriptionsMemberSince => 'Member since';
+
+  @override
+  String get adminSubscriptionsProviderInternal => 'The app';
+
+  @override
+  String get adminSubscriptionsByAdmin => 'By an admin';
+
+  @override
+  String get adminSubscriptionsPaymentSucceeded => 'Paid';
+
+  @override
+  String get adminSubscriptionsPaymentFailed => 'Failed';
+
+  @override
+  String get adminSubscriptionsPaymentPending => 'Pending';
+
+  @override
+  String get adminSubscriptionsPaymentActionRequired => 'Needs action';
+
+  @override
+  String get adminSubscriptionsPaymentNone => 'No payments';
+
+  @override
+  String get adminSubscriptionsEventRenewed => 'Renewed';
+
+  @override
+  String get adminSubscriptionsEventPlanChanged => 'Plan changed';
+
+  @override
+  String get adminSubscriptionsEventSubscribed => 'Subscribed';
+
+  @override
+  String get adminSubscriptionsEventPaymentFailed => 'Payment failed';
+
+  @override
+  String get adminSubscriptionsEventRefunded => 'Refunded';
+
+  @override
+  String get adminSubscriptionsEventRefundFailed => 'Refund failed';
+
+  @override
+  String get adminSubscriptionsEventOther => 'Subscription update';
+
+  @override
+  String get adminSubscriptionsCharge => 'Payment';
+
+  @override
+  String get adminSubscriptionsHistoryEvents => 'Subscription activity';
+
+  @override
+  String get adminSubscriptionsHistoryBilling => 'Billing';
+
+  @override
+  String get adminSubscriptionsHistoryAttempts => 'Payment attempts';
+
+  @override
+  String get adminSubscriptionsHistoryEmpty => 'No billing activity yet.';
+
+  @override
+  String get adminSubscriptionsFeatureBasicReports => 'Basic reports';
+
+  @override
+  String get adminSubscriptionsFeatureNotifications => 'Notifications';
+
+  @override
+  String get adminSubscriptionsFeatureParentalControls => 'Parental controls';
+
+  @override
+  String get adminSubscriptionsFeatureAdvancedReports => 'Advanced reports';
+
+  @override
+  String get adminSubscriptionsFeatureAiInsights => 'AI insights';
+
+  @override
+  String get adminSubscriptionsFeatureSmartNotifications => 'Smart notifications';
+
+  @override
+  String get adminSubscriptionsFeatureOffline => 'Offline downloads';
+
+  @override
+  String get adminSubscriptionsFeatureUnlimitedChildren => 'Unlimited children';
+
+  @override
+  String get adminSubscriptionsFeatureFamilyDashboard => 'Family dashboard';
+
+  @override
+  String get adminSubscriptionsFeaturePrioritySupport => 'Priority support';
+
+  @override
+  String adminSubscriptionsChildrenCount(int count) =>
+      count == 1 ? '1 child' : '$count children';
 
   @override
   String get adminUsersDisableTitle => 'Disable user';
@@ -4238,6 +4514,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminChildrenUpdatedMessage => 'Child updated successfully';
 
   @override
+  String get adminChildrenBirthDate => 'Date of birth';
+
+  @override
+  String get adminChildrenAiSessions => 'Chat sessions';
+
+  @override
+  String get adminChildrenAiMessages => 'Messages';
+
+  @override
+  String get adminChildrenAiAllowed => 'Answered';
+
+  @override
+  String get adminChildrenAiRefused => 'Refused';
+
+  @override
+  String get adminChildrenAiRedirected => 'Redirected';
+
+  @override
+  String get adminChildrenAiLastSession => 'Last chat';
+
+  @override
+  String get adminChildrenAiFlags => 'Recent safety flags';
+
+  @override
+  String get adminChildrenAiNoFlags => 'No safety flags.';
+
+  @override
+  String get adminChildrenAiPrivacyNote => 'Parents see a summary and numbers only, not the chat itself.';
+
+  @override
+  String get adminChildrenAiNoSummary => 'No chats yet.';
+
+  @override
+  String get adminChildrenTopicPersonalData => 'Personal information';
+
+  @override
+  String get adminChildrenTopicViolence => 'Violence';
+
+  @override
+  String get adminChildrenTopicSelfHarm => 'Self-harm';
+
+  @override
+  String get adminChildrenTopicSexualContent => 'Inappropriate content';
+
+  @override
+  String get adminChildrenTopicBullying => 'Bullying or hate';
+
+  @override
+  String get adminChildrenTopicGeneral => 'General';
+
+  @override
+  String get adminChildrenActionEdited => 'Profile edited';
+
+  @override
+  String get adminChildrenActionDeactivated => 'Profile deactivated';
+
+  @override
+  String get adminChildrenActionDeleted => 'Profile deleted';
+
+  @override
+  String get adminChildrenNoActivity => 'No activity yet.';
+
+  @override
+  String get adminCmsNoCategories => 'No categories in this area yet.';
+
+  @override
+  String get adminCmsNoContents => 'No content matches these filters.';
+
+  @override
+  String get adminCmsNoQuizzes => 'No quizzes match these filters.';
+
+  @override
+  String adminCmsCategoryCount(int count) =>
+      count == 1 ? '1 category' : '$count categories';
+
+  @override
+  String adminCmsContentCount(int count) =>
+      count == 1 ? '1 item' : '$count items';
+
+  @override
+  String adminCmsQuizCount(int count) =>
+      count == 1 ? '1 quiz' : '$count quizzes';
+
+  @override
+  String adminCmsQuestionCount(int count) =>
+      count == 1 ? '1 question' : '$count questions';
+
+  @override
+  String get adminSupportUnassigned => 'Not assigned yet';
+
+  @override
+  String get adminSupportTeam => 'Support team';
+
+  @override
   String get adminChildrenDeactivateTitle => 'Deactivate child';
 
   @override
@@ -4324,6 +4694,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adminAuditNoLogs =>
       'No audit logs found for the selected filters.';
+
+  @override
+  String get adminAuditActionAll => 'All actions';
+
+  @override
+  String get adminAuditClearFilters => 'Clear';
+
+  @override
+  String get adminAuditSystem => 'System';
+
+  @override
+  String get adminAuditDevice => 'Device';
+
+  @override
+  String? adminAuditActionName(String action) => switch (action) {
+        'admin_auth.login' => 'Signed in',
+        'admin_auth.login_disabled' => 'Sign-in to a disabled account',
+        'admin_auth.login_failed' => 'Failed sign-in',
+        'admin_auth.login_locked' => 'Locked after failed sign-ins',
+        'admin_auth.logout' => 'Signed out',
+        'admin_auth.suspicious_ip_change' => 'Sign-in from a new IP',
+        'admin_user.assign_role' => 'Gave an admin a role',
+        'admin_user.create' => 'Added an admin',
+        'admin_user.disable' => 'Disabled an admin',
+        'admin_user.enable' => 'Enabled an admin',
+        'admin_user.remove_role' => 'Removed an admin role',
+        'admin_user.update' => 'Edited an admin',
+        'category.create' => 'Added a category',
+        'category.delete' => 'Deleted a category',
+        'category.edit' => 'Edited a category',
+        'child.deactivate' => 'Deactivated a child',
+        'child.delete' => 'Deleted a child',
+        'child.edit' => 'Edited a child',
+        'content.create' => 'Added content',
+        'content.delete' => 'Deleted content',
+        'content.edit' => 'Edited content',
+        'content.media.upload' => 'Uploaded media',
+        'content.publish' => 'Published content',
+        'content.unpublish' => 'Unpublished content',
+        'quiz.create' => 'Added a quiz',
+        'quiz.delete' => 'Deleted a quiz',
+        'quiz.edit' => 'Edited a quiz',
+        'role.create' => 'Added a role',
+        'role.update' => 'Edited a role',
+        'role.update_permissions' => 'Changed role permissions',
+        'settings.update' => 'Changed settings',
+        'subscription.cancel' => 'Canceled a subscription',
+        'subscription.override_plan' => 'Changed a subscription plan',
+        'subscription.reconcile' => 'Synced a subscription',
+        'subscription.refund' => 'Refunded a subscription',
+        'support.assign' => 'Took a ticket',
+        'support.close' => 'Closed a ticket',
+        'support.reply' => 'Replied to a ticket',
+        'support.resolve' => 'Resolved a ticket',
+        'user.create' => 'Added a user',
+        'user.delete' => 'Deleted a user',
+        'user.disable' => 'Disabled a user',
+        'user.edit' => 'Edited a user',
+        'user.enable' => 'Enabled a user',
+        'user.override_plan' => 'Changed a user\'s plan',
+        'user.reset_password' => 'Reset a password',
+        _ => null,
+      };
+
+  @override
+  String? adminAuditEntityName(String type) => switch (type) {
+        'admin_auth' => 'Admin sign-in',
+        'admin_user' => 'Admin',
+        'category' => 'Category',
+        'child' => 'Child',
+        'content' => 'Content',
+        'content_media' => 'Media',
+        'quiz' => 'Quiz',
+        'role' => 'Role',
+        'subscription' => 'Subscription',
+        'support_ticket' => 'Ticket',
+        'system_settings' => 'Settings',
+        'settings' => 'Settings',
+        'user' => 'User',
+        _ => null,
+      };
+
+  @override
+  String adminAuditEntityRef(String entity, String id) => '$entity #$id';
+
+  @override
+  String adminAuditBy(String who) => 'By $who';
 
   @override
   String adminPaginationSummary(int page, int totalPages, int total) =>
@@ -5009,6 +5466,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save settings. Please try again.';
 
   @override
+  String get adminSettingsAccessTitle =>
+      'App access';
+
+  @override
+  String get adminSettingsMaintenanceOn =>
+      'Maintenance mode is on. Families can\'t use the app until you turn it off.';
+
+  @override
+  String get adminSettingsChildLimitHint =>
+      'How many children a new family can add';
+
+  @override
+  String? adminSettingsFlagName(String key) => switch (key) {
+        'support_center' => 'Support center',
+        'analytics_dashboard' => 'Analytics dashboard',
+        'cms' => 'Content management',
+        _ => null,
+      };
+
+  @override
+  String adminSettingsLastChange(String date) => 'Last changed $date';
+
+  @override
   String get adminAdminsTitle => 'Admin management';
 
   @override
@@ -5166,6 +5646,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminAdminsEditAction => 'Edit admin';
+
+  @override
+  String get adminAdminsAllPermissions => 'All permissions';
+
+  @override
+  String get adminAdminsNoRoles => 'No role yet';
+
+  @override
+  String get adminAdminsNoPermissions => 'No permissions yet';
+
+  @override
+  String get adminAdminsNoItems => 'No admins match this search';
+
+  @override
+  String get adminAdminsYou => 'You';
+
+  @override
+  String get adminAdminsAddedOn => 'Added on';
+
+  @override
+  String get adminAdminsUpdatedOn => 'Last change';
+
+  @override
+  String? adminPermissionArea(String area) => switch (area) {
+        'content' => 'Content',
+        'users' => 'Users',
+        'children' => 'Children',
+        'reports' => 'Reports',
+        'analytics' => 'Analytics',
+        'support' => 'Support',
+        'subscription' => 'Subscriptions',
+        'settings' => 'Settings',
+        'diagnostics' => 'System health',
+        'audit' => 'Audit log',
+        'admins' => 'Admins',
+        _ => null,
+      };
+
+  @override
+  String? adminPermissionAction(String action) => switch (action) {
+        'view' => 'View',
+        'create' => 'Add',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'publish' => 'Publish',
+        'ban' => 'Ban and unban',
+        'reply' => 'Reply',
+        'close' => 'Close',
+        'override' => 'Change plan',
+        'manage' => 'Manage',
+        _ => null,
+      };
+
+  @override
+  String? adminRoleDescription(String role) => switch (role) {
+        'super_admin' => 'Full access to everything',
+        'content_admin' => 'Adds, edits and publishes content',
+        'support_admin' => 'Answers support tickets',
+        'analytics_admin' => 'Reads analytics and the audit log',
+        'finance_admin' => 'Looks after subscriptions',
+        _ => null,
+      };
+
+  @override
+  String adminAdminsPermissionsPicked(int picked, int total) =>
+      '$picked of $total on';
 
   @override
   String get inactiveLabel => 'Inactive';

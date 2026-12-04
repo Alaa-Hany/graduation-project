@@ -25,6 +25,7 @@ class Routes {
   static const childAchievements = '/child/achievements';
   static const childStore = '/child/store';
   static const childActivityOfDay = '/child/home/activity-of-day';
+  static const childLevels = '/child/home/levels';
 
   // Parent
   static const parentDashboard = '/parent/dashboard';

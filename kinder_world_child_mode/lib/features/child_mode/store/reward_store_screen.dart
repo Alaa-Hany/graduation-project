@@ -8,8 +8,10 @@ import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/providers/child_session_controller.dart';
 import 'package:kinder_world/core/providers/gamification_provider.dart';
 import 'package:kinder_world/core/repositories/gamification_repository.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 
 enum RewardType { avatar, frame, badge, sticker, theme }
 
@@ -38,7 +40,7 @@ extension RewardTypeLabel on RewardType {
       case RewardType.badge:
         return '\u{1F3C5}';
       case RewardType.sticker:
-        return '\u{1F3A8}';
+        return '\u{2728}';
       case RewardType.theme:
         return '\u{1F3A8}';
     }
@@ -611,16 +613,12 @@ class RewardStoreScreen extends ConsumerStatefulWidget {
 
 class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
   RewardType? _filter;
+  final Set<String> _redeeming = <String>{};
 
   @override
   Widget build(BuildContext context) {
     final storeState = ref.watch(rewardStoreProvider);
     final l10n = AppLocalizations.of(context)!;
-    final childTheme = context.childTheme;
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final storeColor = childTheme.streak;
-    final onStoreColor = storeColor.onColor;
 
     final items = _filter == null
         ? rewardCatalog
@@ -630,71 +628,35 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
         .where((item) => storeState.equippedByType[item.type] == item.id)
         .toList();
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: storeColor,
-        foregroundColor: onStoreColor,
-        elevation: 0,
-        title: Text(
-          l10n.rewardStoreTitle,
-          style: textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            fontSize: 20,
-            color: onStoreColor,
-          ),
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: onStoreColor.withValuesCompat(alpha: 0.16),
-              borderRadius: BorderRadius.circular(20),
-              border:
-                  Border.all(color: onStoreColor.withValuesCompat(alpha: 0.24)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(l10n.rewardStoreCoinsLabel,
-                    style: TextStyle(fontSize: 16, color: childTheme.xp)),
-                const SizedBox(width: 5),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  transitionBuilder: (child, animation) =>
-                      ScaleTransition(scale: animation, child: child),
-                  child: Text(
-                    '${storeState.coins}',
-                    key: ValueKey(storeState.coins),
-                    style: textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                      color: onStoreColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return ChildSkyPage(
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: ChildPageHeader(
+              title: l10n.rewardStoreTitle,
+              trailing: _CoinPill(
+                coins: storeState.coins,
+                label: l10n.rewardStoreCoinsLabel,
+              ),
+            ),
+          ),
           if (equippedItems.isNotEmpty)
-            _EquippedStrip(
-                equippedItems: equippedItems, xpColor: childTheme.xp),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: _EquippedStrip(equippedItems: equippedItems),
+            ),
           SizedBox(
-            height: 52,
+            height: 64,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 20, vertical: 10),
               children: [
                 _FilterChip(
                   label: l10n.rewardStoreFilterAll,
-                  emoji: '?',
+                  icon: Icons.apps_rounded,
                   selected: _filter == null,
-                  selectedColor: storeColor,
                   onTap: () => setState(() => _filter = null),
                 ),
                 for (final type in RewardType.values)
@@ -702,44 +664,39 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
                     label: type.label(l10n),
                     emoji: type.typeEmoji,
                     selected: _filter == type,
-                    selectedColor: storeColor,
                     onTap: () => setState(() => _filter = type),
                   ),
               ],
             ),
           ),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final compact = constraints.maxWidth < 420;
-                final mainAxisExtent = compact ? 262.0 : 236.0;
-
-                return GridView.builder(
-                  padding: const EdgeInsets.all(12),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    mainAxisExtent: mainAxisExtent,
-                  ),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    final owned = storeState.ownedIds.contains(item.id);
-                    final equipped =
-                        storeState.equippedByType[item.type] == item.id;
-                    final pending = storeState.pendingRequests
-                        .any((row) => row.itemId == item.id);
-                    return _StoreItemCard(
-                      item: item,
-                      owned: owned,
-                      equipped: equipped,
-                      pendingApproval: pending,
-                      coins: storeState.coins,
-                      onAction: () =>
-                          _handleAction(item, owned, equipped, pending),
-                    );
-                  },
+            child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              // Two cards per row on a phone, more on a wide screen
+              // instead of two stretched ones.
+              gridDelegate:
+                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 220,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                mainAxisExtent: 256,
+              ),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final owned = storeState.ownedIds.contains(item.id);
+                final equipped =
+                    storeState.equippedByType[item.type] == item.id;
+                final pending = storeState.pendingRequests
+                    .any((row) => row.itemId == item.id);
+                return _StoreItemCard(
+                  item: item,
+                  owned: owned,
+                  equipped: equipped,
+                  pendingApproval: pending,
+                  coins: storeState.coins,
+                  onAction: () =>
+                      _handleAction(item, owned, equipped, pending),
                 );
               },
             ),
@@ -749,7 +706,8 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
     );
   }
 
-  Future<void> _handleAction(RewardItem item, bool owned, bool equipped, bool pending) async {
+  Future<void> _handleAction(
+      RewardItem item, bool owned, bool equipped, bool pending) async {
     final l10n = AppLocalizations.of(context)!;
     if (pending) {
       _snack(l10n.rewardStoreWaitingForParentApproval, success: false);
@@ -769,7 +727,15 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
       return;
     }
 
-    final result = await ref.read(rewardStoreProvider.notifier).redeemAsync(item);
+    // A second tap while the purchase is running must not spend coins twice.
+    if (!_redeeming.add(item.id)) return;
+    final RewardRedeemResult result;
+    try {
+      result = await ref.read(rewardStoreProvider.notifier).redeemAsync(item);
+    } finally {
+      _redeeming.remove(item.id);
+    }
+    if (!mounted) return;
     switch (result.outcome) {
       case RewardRedeemOutcome.purchased:
         _snack(_resolveResultMessage(result));
@@ -825,7 +791,7 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
           message,
           style: theme.textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
-            color: background.onColor,
+            color: _readableOn(background),
           ),
         ),
         backgroundColor: background,
@@ -835,46 +801,132 @@ class _RewardStoreScreenState extends ConsumerState<RewardStoreScreen> {
   }
 }
 
+/// A drawn coin, so it looks the same on every device (no emoji font needed).
+class _Coin extends StatelessWidget {
+  const _Coin({this.size = 22});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: ChildPalette.sun.fill,
+        shape: BoxShape.circle,
+        border: Border.all(color: ChildPalette.sun.edge, width: size * 0.09),
+      ),
+      child: Icon(
+        Icons.star_rounded,
+        size: size * 0.62,
+        color: ChildPalette.sun.edge,
+      ),
+    );
+  }
+}
+
+/// How many coins the child has: dark number on a card, readable in both
+/// themes.
+class _CoinPill extends StatelessWidget {
+  const _CoinPill({required this.coins, required this.label});
+
+  final int coins;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return Semantics(
+      label: '$label: $coins',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: ChildPalette.card(brightness),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: ChildPalette.sun.edge, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const _Coin(),
+            const SizedBox(width: 6),
+            AnimatedSwitcher(
+              duration: reduceMotionOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: Text(
+                '$coins',
+                key: ValueKey(coins),
+                style: AppFonts.childHeading(
+                  TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    color: ChildPalette.text(brightness),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EquippedStrip extends StatelessWidget {
-  const _EquippedStrip({required this.equippedItems, required this.xpColor});
+  const _EquippedStrip({required this.equippedItems});
 
   final List<RewardItem> equippedItems;
-  final Color xpColor;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     return Container(
-      color: xpColor.withValuesCompat(alpha: 0.1),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: ChildPalette.card(brightness),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         children: [
-          Text('${l10n.rewardStoreEquippedLabel}:',
-              style: TextStyle(
-                  color: colors.onSurface, fontWeight: FontWeight.w700)),
+          Text(
+            '${l10n.rewardStoreEquippedLabel}:',
+            style: TextStyle(
+              color: ChildPalette.text(brightness),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: equippedItems.map((item) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: item.color.withValuesCompat(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
+                children: [
+                  for (final item in equippedItems)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: item.color.withValuesCompat(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
                           '${item.emoji} ${l10n.rewardItemName(item.id)}',
                           style: TextStyle(
-                              color: item.color, fontWeight: FontWeight.w700)),
+                            color: ChildPalette.text(brightness),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
-                  );
-                }).toList(),
+                ],
               ),
             ),
           ),
@@ -887,37 +939,61 @@ class _EquippedStrip extends StatelessWidget {
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     required this.label,
-    required this.emoji,
     required this.selected,
-    required this.selectedColor,
     required this.onTap,
+    this.emoji,
+    this.icon,
   });
 
   final String label;
-  final String emoji;
+
+  /// One of the two: the emoji of a type, or an icon for "all".
+  final String? emoji;
+  final IconData? icon;
   final bool selected;
-  final Color selectedColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        decoration: BoxDecoration(
-          color: selected ? selectedColor : colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          '$emoji $label',
-          style: TextStyle(
-            color: selected ? selectedColor.onColor : colors.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
+    final brightness = Theme.of(context).brightness;
+    final foreground =
+        selected ? ChildPalette.violet.onFill : ChildPalette.text(brightness);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: Material(
+          color:
+              selected ? ChildPalette.violet.fill : ChildPalette.card(brightness),
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null)
+                    Icon(icon, size: 18, color: foreground)
+                  else if (emoji != null)
+                    Text(emoji!, style: const TextStyle(fontSize: 15)),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: foreground,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -925,7 +1001,7 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-class _StoreItemCard extends StatefulWidget {
+class _StoreItemCard extends StatelessWidget {
   const _StoreItemCard({
     required this.item,
     required this.owned,
@@ -943,206 +1019,175 @@ class _StoreItemCard extends StatefulWidget {
   final VoidCallback onAction;
 
   @override
-  State<_StoreItemCard> createState() => _StoreItemCardState();
-}
-
-class _StoreItemCardState extends State<_StoreItemCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _shimmerCtrl;
-  late Animation<double> _shimmerAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _shimmerCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1800),
-    )..repeat(reverse: true);
-    _shimmerAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _shimmerCtrl, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _shimmerCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
-    final canAfford = widget.coins >= widget.item.price;
-    final isOwned = widget.owned;
-    final isEquipped = widget.equipped;
+    final brightness = Theme.of(context).brightness;
+    final canAfford = coins >= item.price;
+    final card = ChildPalette.card(brightness);
+    final active = owned || canAfford;
 
-    return AnimatedBuilder(
-      animation: _shimmerAnim,
-      builder: (context, child) {
-        return Container(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(24),
-            gradient: isOwned
-                ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      widget.item.color.withValuesCompat(alpha: 0.08),
-                      widget.item.color.withValuesCompat(
-                          alpha: 0.04 + _shimmerAnim.value * 0.06),
-                    ],
-                  )
-                : null,
-            border: Border.all(
-              color: isEquipped
-                  ? widget.item.color
-                  : isOwned
-                      ? widget.item.color.withValuesCompat(alpha: 0.5)
-                      : colors.outlineVariant.withValuesCompat(alpha: 0.4),
-              width: isEquipped ? 2.5 : 1.5,
-            ),
-            boxShadow: isEquipped
-                ? [
-                    BoxShadow(
-                      color: widget.item.color.withValuesCompat(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: colors.shadow.withValuesCompat(alpha: 0.06),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+    // The card has a fixed height, so very large text is capped instead of
+    // overflowing it.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Container(
+        decoration: BoxDecoration(
+          // An owned item is lightly tinted with its own colour.
+          color: owned
+              ? Color.alphaBlend(item.color.withValuesCompat(alpha: 0.10), card)
+              : card,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: equipped
+                ? item.color
+                : owned
+                    ? item.color.withValuesCompat(alpha: 0.5)
+                    : ChildPalette.cardEdge(brightness),
+            width: equipped ? 2.5 : 1.5,
           ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(widget.item.type.typeEmoji,
+          boxShadow: [
+            BoxShadow(
+              color: equipped
+                  ? item.color.withValuesCompat(alpha: 0.35)
+                  : colors.shadow.withValuesCompat(alpha: 0.06),
+              blurRadius: equipped ? 12 : 8,
+              offset: Offset(0, equipped ? 4 : 2),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ExcludeSemantics(
+                  child: Text(item.type.typeEmoji,
                       style: const TextStyle(fontSize: 14)),
-                  if (isOwned)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isEquipped
-                            ? widget.item.color
-                            : widget.item.color.withValuesCompat(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        isEquipped ? '✓' : '★',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: isEquipped
-                              ? widget.item.color.onColor
-                              : widget.item.color,
-                        ),
-                      ),
+                ),
+                if (owned)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: equipped
+                          ? item.color
+                          : ChildPalette.cardEdge(brightness),
+                      borderRadius: BorderRadius.circular(10),
                     ),
+                    child: Icon(
+                      equipped ? Icons.check_rounded : Icons.star_rounded,
+                      size: 14,
+                      color: equipped
+                          ? _readableOn(item.color)
+                          : ChildPalette.text(brightness),
+                    ),
+                  ),
+              ],
+            ),
+            // The equipped item is a little bigger.
+            AnimatedScale(
+              scale: equipped ? 1.12 : 1.0,
+              duration: reduceMotionOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              child: ExcludeSemantics(
+                child: Text(item.emoji, style: const TextStyle(fontSize: 46)),
+              ),
+            ),
+            Text(
+              l10n.rewardItemName(item.id),
+              // The kind is only shown as an emoji, so it is read out here.
+              semanticsLabel:
+                  '${l10n.rewardItemName(item.id)}, ${item.type.label(l10n)}',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.childHeading(
+                TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: ChildPalette.text(brightness),
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: active
+                    ? context.childTheme.success.withValuesCompat(alpha: 0.16)
+                    : colors.error.withValuesCompat(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _Coin(size: 16),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${item.price}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      // A price the child cannot pay yet stands out.
+                      color:
+                          active ? ChildPalette.text(brightness) : colors.error,
+                    ),
+                  ),
                 ],
               ),
-              // Emoji with slight bounce for equipped items
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 1.0, end: isEquipped ? 1.12 : 1.0),
-                duration: const Duration(milliseconds: 300),
-                builder: (_, scale, __) => Transform.scale(
-                  scale: scale,
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: pendingApproval ? null : onAction,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor:
+                      active ? item.color : colors.surfaceContainerHighest,
+                  foregroundColor:
+                      active ? _readableOn(item.color) : colors.onSurfaceVariant,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: owned ? 2 : 0,
+                ),
+                // A long label shrinks to one line instead of making the
+                // button taller.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Text(
-                    widget.item.emoji,
-                    style: const TextStyle(fontSize: 46),
-                  ),
-                ),
-              ),
-              Text(
-                l10n.rewardItemName(widget.item.id),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: colors.onSurface,
-                ),
-              ),
-              // Price badge
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: canAfford || isOwned
-                      ? context.childTheme.success.withValuesCompat(alpha: 0.12)
-                      : colors.error.withValuesCompat(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      '🪙',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      isOwned
-                          ? l10n.rewardItemName(widget.item.id)
-                              .isNotEmpty // reuse, show price
-                              ? '${widget.item.price}'
-                              : '${widget.item.price}'
-                          : '${widget.item.price}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: canAfford || isOwned
-                            ? context.childTheme.success
-                            : colors.error,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: widget.pendingApproval ? null : widget.onAction,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isOwned ? widget.item.color : (canAfford ? widget.item.color : colors.surfaceContainerHighest),
-                    foregroundColor: isOwned
-                        ? widget.item.color.onColor
-                        : (canAfford ? widget.item.color.onColor : colors.onSurfaceVariant),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    elevation: isOwned ? 2 : 0,
-                  ),
-                  child: Text(
-                    _actionLabel(context, canAfford),
+                    _actionLabel(l10n, canAfford),
                     style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 13),
+                        fontWeight: FontWeight.w800, fontSize: 14),
                   ),
                 ),
               ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  String _actionLabel(BuildContext context, bool canAfford) {
-    final l10n = AppLocalizations.of(context)!;
-    if (widget.pendingApproval) return l10n.rewardStorePendingAction;
-    if (widget.owned && widget.equipped) return l10n.rewardStoreUnequipAction;
-    if (widget.owned) return l10n.rewardStoreEquipAction;
+  String _actionLabel(AppLocalizations l10n, bool canAfford) {
+    if (pendingApproval) return l10n.rewardStorePendingAction;
+    if (owned && equipped) return l10n.rewardStoreUnequipAction;
+    if (owned) return l10n.rewardStoreEquipAction;
     if (!canAfford) return l10n.rewardStoreNeedMoreCoinsAction;
     return l10n.rewardStoreRedeemAction;
   }
+}
+
+/// White or near-black text, whichever reads better on [background]. The
+/// shared `onColor` leans to white, which is too faint on the light blue,
+/// pink and orange item colours.
+Color _readableOn(Color background) {
+  const dark = Color(0xFF111827);
+  final l = background.computeLuminance();
+  final onWhite = 1.05 / (l + 0.05);
+  final onDark = (l + 0.05) / (dark.computeLuminance() + 0.05);
+  return onWhite >= onDark ? Colors.white : dark;
 }

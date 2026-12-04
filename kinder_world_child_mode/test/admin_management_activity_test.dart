@@ -70,7 +70,8 @@ void main() {
     });
 
     test('missing nested collections become empty lists', () {
-      final d = AdminUserActivityDetails.fromJson({'user_id': 1, 'summary': {}});
+      final d =
+          AdminUserActivityDetails.fromJson({'user_id': 1, 'summary': {}});
       expect(d.notifications, isEmpty);
       expect(d.supportTickets, isEmpty);
       expect(d.adminAudit, isEmpty);
@@ -98,6 +99,25 @@ void main() {
       expect(d.summary.profileActive, isFalse);
       expect(d.milestones.single.title, 'First lesson');
       expect(d.auditEvents.single.id, 1);
+    });
+
+    test('reads the shape the API sends (audit_count, recent_activity)', () {
+      final d = AdminChildProgressDetails.fromJson({
+        'child': {'id': 7},
+        'summary': {'audit_count': 3, 'edit_count': 2, 'disable_count': 1},
+        'recent_activity': [
+          {
+            'id': 9,
+            'action': 'child.edit',
+            'entity_type': 'child',
+            'created_at': '2026-11-17T09:30:00Z',
+          },
+        ],
+      });
+      expect(d.summary.auditEvents, 3);
+      expect(d.milestones, isEmpty);
+      expect(d.auditEvents.single.action, 'child.edit');
+      expect(d.auditEvents.single.timestamp, '2026-11-17T09:30:00Z');
     });
 
     test('profileActive defaults to true when missing', () {
@@ -145,6 +165,23 @@ void main() {
       });
       expect(log.childId, 4);
       expect(log.entries.length, 2);
+    });
+
+    test('reads audit rows the API sends under items', () {
+      final log = AdminChildActivityLog.fromJson({
+        'child': {'id': 4},
+        'items': [
+          {
+            'id': 1,
+            'action': 'child.deactivate',
+            'created_at': '2026-11-16T15:10:00Z',
+          },
+        ],
+      });
+      final entry = log.entries.single;
+      expect(entry.isAudit, isTrue);
+      expect(entry.action, 'child.deactivate');
+      expect(entry.displayTimestamp, '2026-11-16T15:10:00Z');
     });
   });
 

@@ -12,8 +12,10 @@ import 'package:kinder_world/core/providers/gamification_provider.dart';
 import 'package:kinder_world/core/providers/progress_controller.dart';
 import 'package:kinder_world/core/services/gamification_service.dart';
 import 'package:kinder_world/core/services/sound_effects_service.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/utils/color_serialization.dart';
 import 'package:kinder_world/core/widgets/child_safe_ui.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/features/child_mode/learn/coloring_progress_storage.dart';
 import 'package:path_drawing/path_drawing.dart';
 import 'package:xml/xml.dart';
@@ -24,19 +26,24 @@ class ColoringPageScreen extends ConsumerStatefulWidget {
     super.key,
     required this.svgAssetPath,
     this.title = '',
+    this.displayTitle,
   });
 
   final String svgAssetPath;
+
+  /// Saved with the progress record (parent reports read it); kept as is.
   final String title;
 
+  /// Name shown in the header, in the child's language. Falls back to
+  /// [title].
+  final String? displayTitle;
+
   @override
-  ConsumerState<ColoringPageScreen> createState() =>
-      _ColoringPageScreenState();
+  ConsumerState<ColoringPageScreen> createState() => _ColoringPageScreenState();
 }
 
 class _ColoringPageScreenState extends ConsumerState<ColoringPageScreen> {
   late final ColoringPageController _controller;
-  final ScrollController _paletteScrollController = ScrollController();
   final TransformationController _canvasTransformController =
       TransformationController();
   SvgColoringTemplate? _template;
@@ -81,7 +88,6 @@ class _ColoringPageScreenState extends ConsumerState<ColoringPageScreen> {
   void dispose() {
     _saveDebounce?.cancel();
     _controller.removeListener(_handleControllerChanged);
-    _paletteScrollController.dispose();
     _canvasTransformController.dispose();
     _controller.dispose();
     super.dispose();
@@ -177,7 +183,9 @@ class _ColoringPageScreenState extends ConsumerState<ColoringPageScreen> {
     // increments the activity/time counters, updates the streak, and surfaces
     // the coloring in history and parent reports. Mirrors how lessons and
     // games complete (see lesson_flow_screen / memory_match_game).
-    await ref.read(progressControllerProvider.notifier).recordActivityCompletion(
+    await ref
+        .read(progressControllerProvider.notifier)
+        .recordActivityCompletion(
           childId: child.id,
           activityId: activityId,
           score: 100,
@@ -207,8 +215,10 @@ class _ColoringPageScreenState extends ConsumerState<ColoringPageScreen> {
       barrierDismissible: true,
       builder: (context) {
         return AlertDialog(
+          backgroundColor: ChildPalette.card(Theme.of(context).brightness),
+          surfaceTintColor: Colors.transparent,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
           content: const _CompletionRewardBadge(),
         );
       },
@@ -219,92 +229,61 @@ class _ColoringPageScreenState extends ConsumerState<ColoringPageScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final template = _template;
-    final colors = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        title: Text(
-          widget.title.isEmpty ? l10n.coloringTitle : widget.title,
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.w900,
-            color: colors.onSurface,
-          ),
-        ),
-      ),
-      body: Stack(
-        children: [
-          const _PlayfulCanvasBackground(),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+    return ChildSkyPage(
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ChildPageHeader(
+              title: widget.displayTitle ??
+                  (widget.title.isEmpty ? l10n.coloringTitle : widget.title),
+              trailing: _isCompleted ? const _SunStarBadge() : null,
+            ),
+            const SizedBox(height: 10),
+            Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surface.withValuesCompat(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.shadow.withValuesCompat(alpha: 0.18),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.auto_awesome_rounded,
-                        color: colors.secondary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          l10n.tapShapeToFill,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontWeight: FontWeight.w700,
-                            color: colors.onSurface,
-                          ),
-                        ),
-                      ),
-                      if (_isCompleted) ...[
-                        const SizedBox(width: 10),
-                        const _SunStarBadge(),
-                      ],
-                    ],
-                  ),
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  color: ChildPalette.sun.edge,
+                  size: 20,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child: _buildCanvas(template),
-                    ),
+                  child: Text(
+                    l10n.tapShapeToFill,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: ChildPalette.textSoft(brightness),
+                        ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                _buildPalette(),
-                const SizedBox(height: 10),
-                _buildControls(),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            Expanded(
+              // The page stays white in dark mode too: it is the paper the
+              // child colours on, and the black outlines need it.
+              child: StickerCard(
+                color: Colors.white,
+                edgeColor: ChildPalette.cardEdge(brightness),
+                padding: EdgeInsets.zero,
+                radius: 28,
+                clip: true,
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(color: ChildPalette.ink),
+                  child: _buildCanvas(template),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildPalette(),
+            const SizedBox(height: 12),
+            _buildControls(),
+          ],
+        ),
       ),
     );
   }
@@ -483,79 +462,33 @@ class _ColoringPageScreenState extends ConsumerState<ColoringPageScreen> {
     );
   }
 
+  /// Every colour is on screen at once (no sideways scrolling to find one):
+  /// three rows on a phone, two on a wide screen.
   Widget _buildPalette() {
-    return Container(
-      height: 144,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValuesCompat(alpha: 0.95),
-        borderRadius: BorderRadius.circular(40),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF6BC8FF).withValuesCompat(alpha: 0.25),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    final wide = MediaQuery.sizeOf(context).width >= 600;
+    final bubbleSize = wide ? 48.0 : 44.0;
+    return StickerCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      radius: 28,
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
-          final firstRow = _palette.sublist(0, 9);
-          final secondRow = _palette.sublist(9);
-          const bubbleSize = 52.0;
-          const gap = 10.0;
-          final firstRowWidth =
-              (firstRow.length * bubbleSize) + ((firstRow.length - 1) * gap);
-          final secondRowWidth =
-              (secondRow.length * bubbleSize) + ((secondRow.length - 1) * gap);
-          final contentMinWidth = (firstRowWidth > secondRowWidth
-                  ? firstRowWidth
-                  : secondRowWidth) +
-              24;
-
-          Widget buildRow(List<Color> colors) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < colors.length; i++) ...[
-                  _PaletteBubbleButton(
-                    color: colors[i],
-                    selected: _controller.selectedColor == colors[i],
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      _controller.selectColor(colors[i]);
-                    },
-                  ),
-                  if (i < colors.length - 1) const SizedBox(width: 10),
-                ],
-              ],
-            );
-          }
-
-          return Scrollbar(
-            controller: _paletteScrollController,
-            thumbVisibility: true,
-            radius: const Radius.circular(12),
-            child: SingleChildScrollView(
-              controller: _paletteScrollController,
-              scrollDirection: Axis.horizontal,
-              primary: false,
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: contentMinWidth),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    buildRow(firstRow),
-                    const SizedBox(height: 10),
-                    buildRow(secondRow),
-                  ],
+          return Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final color in _palette)
+                _PaletteBubbleButton(
+                  color: color,
+                  size: bubbleSize,
+                  selected: _controller.selectedColor == color,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _controller.selectColor(color);
+                  },
                 ),
-              ),
-            ),
+            ],
           );
         },
       ),
@@ -574,53 +507,43 @@ class _ColoringPageScreenState extends ConsumerState<ColoringPageScreen> {
 
   Widget _buildControls() {
     final l10n = AppLocalizations.of(context)!;
-    final compact = MediaQuery.sizeOf(context).width < 390;
-    final width = MediaQuery.sizeOf(context).width;
-    final buttonWidth = compact ? (width - 48) / 2 : (width - 56) / 4;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        final buttons = <Widget>[
+          _ControlButton(
+            icon: Icons.undo_rounded,
+            label: l10n.undo,
+            enabled: _controller.canUndo,
+            onTap: _controller.undo,
+          ),
+          _ControlButton(
+            icon: Icons.redo_rounded,
+            label: l10n.redo,
+            enabled: _controller.canRedo,
+            onTap: _controller.redo,
+          ),
+          _ControlButton(
+            icon: Icons.refresh_rounded,
+            label: l10n.reset,
+            enabled: _controller.colorsByAreaId.isNotEmpty,
+            onTap: _controller.reset,
+          ),
+          _ControlButton(
+            icon: Icons.cleaning_services_rounded,
+            label: l10n.eraser,
+            enabled: true,
+            selected: _controller.selectedColor == Colors.white,
+            onTap: _controller.enableEraser,
+          ),
+        ];
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: buttonWidth,
-              child: _ControlButton(
-                icon: Icons.undo_rounded,
-                label: l10n.undo,
-                enabled: _controller.canUndo,
-                onTap: _controller.undo,
-              ),
-            ),
-            SizedBox(
-              width: buttonWidth,
-              child: _ControlButton(
-                icon: Icons.redo_rounded,
-                label: l10n.redo,
-                enabled: _controller.canRedo,
-                onTap: _controller.redo,
-              ),
-            ),
-            SizedBox(
-              width: buttonWidth,
-              child: _ControlButton(
-                icon: Icons.refresh_rounded,
-                label: l10n.reset,
-                enabled: _controller.colorsByAreaId.isNotEmpty,
-                onTap: _controller.reset,
-              ),
-            ),
-            SizedBox(
-              width: buttonWidth,
-              child: _ControlButton(
-                icon: Icons.cleaning_services_rounded,
-                label: l10n.eraser,
-                enabled: true,
-                selected: _controller.selectedColor == Colors.white,
-                onTap: _controller.enableEraser,
-              ),
-            ),
+            for (var i = 0; i < buttons.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: buttons[i]),
+            ],
           ],
         );
       },
@@ -934,8 +857,8 @@ class SvgColoringTemplate {
       ..write('">');
 
     if (outlineGroup != null) {
-      // ظپط­طµ: ظ‡ظ„ ط§ظ„ظ€ outline ظ…ط¹ظ…ظˆظ„ ط¨ظ€ fill+evenodd (ظٹط³ط¨ط¨ holes ط´ظپط§ظپط©)طں
-      // ظ„ظˆ ط¢ظ‡ â†’ ظ†ط­ظˆظ‘ظ„ظ‡ ظ„ظ€ stroke ط¹ط´ط§ظ† ظƒظ„ ط®ط· ظٹط¨ط§ظ† ط£ط³ظˆط¯ طµط­
+      // Some outlines are drawn as a fill with fill-rule evenodd, which
+      // leaves see-through holes. Detect that case first.
       final outlinePaths = outlineGroup.findAllElements('path').toList();
       final usesEvenoddFill = outlinePaths.any((p) =>
           p.getAttribute('fill-rule') == 'evenodd' &&
@@ -943,7 +866,7 @@ class SvgColoringTemplate {
           p.getAttribute('fill') != 'none');
 
       if (usesEvenoddFill) {
-        // ط­ظˆظ‘ظ„ ظƒظ„ path ظ„ظ€ stroke ط¨ط¯ظ„ fill â†’ ظ…ظپظٹط´ holes
+        // Draw every outline path as a black stroke instead, so no holes.
         buffer.write(
           '<g fill="none" stroke="#000000" stroke-width="3" '
           'stroke-linejoin="round" stroke-linecap="round">',
@@ -955,11 +878,11 @@ class SvgColoringTemplate {
         }
         buffer.write('</g>');
       } else {
-        // outline ط³ظ„ظٹظ… â†’ ط§ظƒطھط¨ظ‡ ظƒط§ظ…ظ„ط§ظ‹ ظ…ط¹ ظƒظ„ attributes
+        // The outline group is fine: copy it as it is, attributes and all.
         buffer.write(outlineGroup.toXmlString());
       }
     } else {
-      // ظ…ظپظٹط´ outline group â†’ ظ†ظ„ظپ ظƒظ„ ط§ظ„ظ€ paths ظپظٹ <g> ط¨ظ€ stroke ط£ط³ظˆط¯ ط³ظ…ظٹظƒ
+      // No outline group: wrap all other paths in a thick black stroke.
       buffer.write(
         '<g fill="none" stroke="#000000" stroke-width="3" '
         'stroke-linejoin="round" stroke-linecap="round">',
@@ -1016,47 +939,37 @@ class _ControlButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected ? const Color(0xFFFFD66B) : Colors.white;
-    final fg = enabled ? const Color(0xFF15507F) : Colors.black26;
-    final compact = MediaQuery.sizeOf(context).width < 390;
+    final brightness = Theme.of(context).brightness;
+    final face = selected ? ChildPalette.sun.fill : null;
+    final edge = selected ? ChildPalette.sun.edge : null;
+    final ink =
+        selected ? ChildPalette.sun.onFill : ChildPalette.text(brightness);
+    final fg = enabled ? ink : ink.withValuesCompat(alpha: 0.35);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(24),
-        elevation: 0,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: compact ? 9 : 11,
-              horizontal: 8,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: compact ? 18 : 20, color: fg),
-                SizedBox(width: compact ? 4 : 6),
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Cairo',
-                      fontSize: compact ? 12 : 13,
-                    ),
-                  ),
+    return StickerCard(
+      onTap: enabled ? onTap : null,
+      color: face,
+      edgeColor: edge,
+      radius: 20,
+      edgeHeight: 4,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      semanticLabel: label,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 22, color: fg),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w800,
                 ),
-              ],
-            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1065,11 +978,13 @@ class _ControlButton extends StatelessWidget {
 class _PaletteBubbleButton extends StatefulWidget {
   const _PaletteBubbleButton({
     required this.color,
+    required this.size,
     required this.selected,
     required this.onTap,
   });
 
   final Color color;
+  final double size;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1082,35 +997,56 @@ class _PaletteBubbleButtonState extends State<_PaletteBubbleButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTapUp: (_) => setState(() => _pressed = false),
-      child: AnimatedScale(
-        duration: const Duration(milliseconds: 120),
-        scale: _pressed ? 0.86 : (widget.selected ? 1.1 : 1),
-        curve: Curves.easeOutCubic,
-        child: InkWell(
-          onTap: widget.onTap,
-          customBorder: const CircleBorder(),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: widget.color,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: widget.selected ? Colors.white : const Color(0xFFE9F6FF),
-                width: widget.selected ? 4 : 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: widget.color.withValuesCompat(alpha: 0.55),
-                  blurRadius: widget.selected ? 16 : 10,
-                  offset: const Offset(0, 4),
+    final brightness = Theme.of(context).brightness;
+    // The chosen colour gets a ring in the text colour and a tick, so it
+    // shows on the white and the dark card alike (white on white did not).
+    final ring = ChildPalette.text(brightness);
+    final tick = widget.color.computeLuminance() > 0.45
+        ? ChildPalette.ink
+        : Colors.white;
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTapUp: (_) => setState(() => _pressed = false),
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 120),
+          scale: _pressed ? 0.88 : 1,
+          curve: Curves.easeOutCubic,
+          child: InkWell(
+            onTap: widget.onTap,
+            customBorder: const CircleBorder(),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: widget.size,
+              height: widget.size,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: widget.selected ? ring : Colors.transparent,
+                  width: 3,
                 ),
-              ],
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: ChildPalette.cardEdge(brightness),
+                    width: 2,
+                  ),
+                ),
+                child: widget.selected
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: tick,
+                        size: widget.size * 0.42,
+                      )
+                    : null,
+              ),
             ),
           ),
         ),
@@ -1202,58 +1138,20 @@ class _CompletionRewardBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const _SunStarBadge(),
-        const SizedBox(height: 8),
+        const KwMascot(height: 120),
+        const SizedBox(height: 12),
         Text(
           l10n.awesomeColoring,
-          style: const TextStyle(
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF18578C),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PlayfulCanvasBackground extends StatelessWidget {
-  const _PlayfulCanvasBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFFD8F3FF), Color(0xFFFFF5B9)],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 18,
-          left: 18,
-          child: Icon(
-            Icons.star_rounded,
-            color: const Color(0xFFFFD54F).withValuesCompat(alpha: 0.9),
-            size: 20,
-          ),
-        ),
-        Positioned(
-          top: 52,
-          right: 30,
-          child: Icon(
-            Icons.star_rounded,
-            color: Colors.white.withValuesCompat(alpha: 0.85),
-            size: 16,
+          textAlign: TextAlign.center,
+          style: AppFonts.childHeading(
+            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: ChildPalette.text(brightness),
+                ),
           ),
         ),
       ],

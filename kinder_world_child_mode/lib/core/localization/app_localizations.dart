@@ -364,8 +364,19 @@ abstract class AppLocalizations {
   String get createAccount;
   String get childLogin;
   String get childId;
+  String get copyChildId;
+  String get childIdCopied;
+  String get showPicturePassword;
+  String get hidePicturePassword;
+  String get moreActions;
   String get picturePassword;
   String get selectPicturePassword;
+
+  /// Screen-reader name of a picture-password tile, by its place in the grid.
+  String picturePasswordTile(int number);
+
+  /// Same, for a picked tile: which place it has in the 3-picture password.
+  String picturePasswordTilePicked(int number, int order);
   String get confirmPicturePassword;
   String get picturePasswordError;
   String get loginError;
@@ -652,6 +663,13 @@ abstract class AppLocalizations {
   String get reportUsingCachedSnapshotSubtitle;
   String get reportUsingLimitedSummaryTitle;
   String reportLastUpdated(String value);
+  String reportDurationMinutes(int minutes);
+  String get reportMonthlyTrendLabel;
+  String reportTrendBarTooltip(String date, int count);
+  String aiBuddySessionsCount(int count);
+  String aiBuddyMessagesCount(int count);
+  String aiBuddySafetyCount(int count);
+  String aiBuddyRetentionDays(int days);
   String get reportInsightsTitle;
   String get reportInsightsSubtitle;
   String get reportNextStepsTitle;
@@ -935,6 +953,14 @@ abstract class AppLocalizations {
   String get sendResetLink;
   String get resetLinkSent;
   String get backToLogin;
+  String get verifyEmailTitle;
+  String get verifyEmailInstruction;
+  String get verifyEmailActivationNote;
+  String get verificationCodeLabel;
+  String get verificationCodeSixDigits;
+  String get emailVerifiedSuccess;
+  String get resendCode;
+  String resendCodeIn(int seconds);
   String get checkYourInbox;
   String resetLinkSentTo(String email);
   String get step1OpenEmail;
@@ -1062,6 +1088,8 @@ abstract class AppLocalizations {
 
   // ── Error Screen ──
   String get oopsSomethingWentWrong;
+  String get notFoundSubtitle;
+  String get errorScreenSubtitle;
 
   // ── Maintenance Screen ──
   String get estimatedCompletion;
@@ -1172,6 +1200,9 @@ abstract class AppLocalizations {
 
   // ── Subject Screen ──
   String get availableLessons;
+  String get learningMapTitle;
+  String get learningMapSubtitle;
+  String get learningMapOpen;
   String lessonDurationMin(int minutes);
 
   // ── Subscription Screen (extra) ──
@@ -1293,6 +1324,9 @@ abstract class AppLocalizations {
   String get xpBonusLabel;
   String xpDisplay(int xp);
   String levelBubble(int level);
+  String get childGoodMorning;
+  String get childGoodAfternoon;
+  String get childGoodEvening;
 
   // ── Play Screen ──
   String get nothingFound;
@@ -1360,12 +1394,24 @@ abstract class AppLocalizations {
   String get funTab;
   String streakOnFire(int streak);
   String streakDaysStrong(int streak);
+  String streakDaysBadge(int streak);
   String activitiesCompletedAmazing(int count);
   String get readyForAdventure;
   String get todayLabel;
   String get yesterdayLabel;
   String daysAgoCount(int count);
+  String minutesAgoCount(int count);
+  String hoursAgoCount(int count);
   String minutesShort(int minutes);
+  String hoursShort(int hours);
+  String hoursPerDayShort(int hours);
+  String get accessibilityPreviewLabel;
+  String get accessibilityPreviewGreeting;
+  String get accessibilityPreviewSubtitle;
+  String get accessibilityPreviewAction;
+  String lessonNeedsFirst(String lesson);
+  String videoWatchFirst(String time);
+  String get videoGoToQuiz;
   String get historySharingStars;
   String get historyKindWords;
   String get historyHelpingHands;
@@ -1436,12 +1482,16 @@ abstract class AppLocalizations {
   String get adminPasswordRequired;
   String get adminSignIn;
   String get adminLoginFooter;
+  String get adminBootstrapTitle;
+  String get adminBootstrapBody;
+  String get adminBootstrapAction;
 
   // Dashboard / shell
   String get adminDashboard;
   String get adminDashboardWelcome;
   String get adminDashboardSubtitle;
   String get adminDashboardPermissionsTitle;
+  String get adminDashboardSectionsTitle;
 
   // Sidebar labels
   String get adminSidebarOverview;
@@ -1528,6 +1578,17 @@ abstract class AppLocalizations {
   String get adminAdminsNoRoleSelection;
   String get adminAdminsCurrentAdminHint;
   String get adminAdminsEditAction;
+  String get adminAdminsAllPermissions;
+  String get adminAdminsNoRoles;
+  String get adminAdminsNoPermissions;
+  String get adminAdminsNoItems;
+  String get adminAdminsYou;
+  String get adminAdminsAddedOn;
+  String get adminAdminsUpdatedOn;
+  String? adminPermissionArea(String area);
+  String? adminPermissionAction(String action);
+  String? adminRoleDescription(String role);
+  String adminAdminsPermissionsPicked(int picked, int total);
 
   // User Status
   String get adminUsersStatusAll;
@@ -1560,6 +1621,46 @@ abstract class AppLocalizations {
   String get adminSubscriptionsRefundAction;
   String get adminSubscriptionsRefundNotSupported;
   String adminSubscriptionsActionFailedMessage(String reason);
+  String get adminSubscriptionsStatusPastDue;
+  String get adminSubscriptionsStatusCanceled;
+  String get adminSubscriptionsStatusExpired;
+  String get adminSubscriptionsStatusPending;
+  String get adminSubscriptionsStartedAt;
+  String get adminSubscriptionsRenewsOn;
+  String get adminSubscriptionsEndsOn;
+  String get adminSubscriptionsLastPayment;
+  String get adminSubscriptionsProvider;
+  String get adminSubscriptionsMemberSince;
+  String get adminSubscriptionsProviderInternal;
+  String get adminSubscriptionsByAdmin;
+  String get adminSubscriptionsPaymentSucceeded;
+  String get adminSubscriptionsPaymentFailed;
+  String get adminSubscriptionsPaymentPending;
+  String get adminSubscriptionsPaymentActionRequired;
+  String get adminSubscriptionsPaymentNone;
+  String get adminSubscriptionsEventRenewed;
+  String get adminSubscriptionsEventPlanChanged;
+  String get adminSubscriptionsEventSubscribed;
+  String get adminSubscriptionsEventPaymentFailed;
+  String get adminSubscriptionsEventRefunded;
+  String get adminSubscriptionsEventRefundFailed;
+  String get adminSubscriptionsEventOther;
+  String get adminSubscriptionsCharge;
+  String get adminSubscriptionsHistoryEvents;
+  String get adminSubscriptionsHistoryBilling;
+  String get adminSubscriptionsHistoryAttempts;
+  String get adminSubscriptionsHistoryEmpty;
+  String get adminSubscriptionsFeatureBasicReports;
+  String get adminSubscriptionsFeatureNotifications;
+  String get adminSubscriptionsFeatureParentalControls;
+  String get adminSubscriptionsFeatureAdvancedReports;
+  String get adminSubscriptionsFeatureAiInsights;
+  String get adminSubscriptionsFeatureSmartNotifications;
+  String get adminSubscriptionsFeatureOffline;
+  String get adminSubscriptionsFeatureUnlimitedChildren;
+  String get adminSubscriptionsFeatureFamilyDashboard;
+  String get adminSubscriptionsFeaturePrioritySupport;
+  String adminSubscriptionsChildrenCount(int count);
 
   // Users Details & Management
   String adminUsersDetailTitle(String email);
@@ -1607,6 +1708,9 @@ abstract class AppLocalizations {
   String get adminUsersEmailColumn;
   String get adminUsersActionsColumn;
   String get adminUsersViewAction;
+  String get adminUsersEmpty;
+  String get adminUsersNoChildren;
+  String adminUsersJoined(String date);
   String get adminUsersResetPasswordTitle;
   String get adminUsersResetPasswordAction;
   String get adminUsersResetPasswordHint;
@@ -1629,6 +1733,36 @@ abstract class AppLocalizations {
   String get adminChildrenAgeField;
   String get adminChildrenAvatarField;
   String get adminChildrenUpdatedMessage;
+  String get adminChildrenBirthDate;
+  String get adminChildrenAiSessions;
+  String get adminChildrenAiMessages;
+  String get adminChildrenAiAllowed;
+  String get adminChildrenAiRefused;
+  String get adminChildrenAiRedirected;
+  String get adminChildrenAiLastSession;
+  String get adminChildrenAiFlags;
+  String get adminChildrenAiNoFlags;
+  String get adminChildrenAiPrivacyNote;
+  String get adminChildrenAiNoSummary;
+  String get adminChildrenTopicPersonalData;
+  String get adminChildrenTopicViolence;
+  String get adminChildrenTopicSelfHarm;
+  String get adminChildrenTopicSexualContent;
+  String get adminChildrenTopicBullying;
+  String get adminChildrenTopicGeneral;
+  String get adminChildrenActionEdited;
+  String get adminChildrenActionDeactivated;
+  String get adminChildrenActionDeleted;
+  String get adminChildrenNoActivity;
+  String get adminCmsNoCategories;
+  String get adminCmsNoContents;
+  String get adminCmsNoQuizzes;
+  String adminCmsCategoryCount(int count);
+  String adminCmsContentCount(int count);
+  String adminCmsQuizCount(int count);
+  String adminCmsQuestionCount(int count);
+  String get adminSupportUnassigned;
+  String get adminSupportTeam;
   String get adminChildrenDeactivateTitle;
   String get adminChildrenDeactivateConfirm;
   String get adminChildrenDeactivateAction;
@@ -1659,6 +1793,14 @@ abstract class AppLocalizations {
   String get adminAuditTimeColumn;
   String get adminAuditNetworkColumn;
   String get adminAuditNoLogs;
+  String get adminAuditActionAll;
+  String get adminAuditClearFilters;
+  String get adminAuditSystem;
+  String get adminAuditDevice;
+  String? adminAuditActionName(String action);
+  String? adminAuditEntityName(String type);
+  String adminAuditEntityRef(String entity, String id);
+  String adminAuditBy(String who);
 
   // Support Tickets
   String get adminSupportReply;
@@ -1861,6 +2003,11 @@ abstract class AppLocalizations {
   String get adminSettingsDefaultChildLimitLabel;
   String get adminSettingsSaved;
   String get adminSettingsSaveFailed;
+  String get adminSettingsAccessTitle;
+  String get adminSettingsMaintenanceOn;
+  String get adminSettingsChildLimitHint;
+  String? adminSettingsFlagName(String key);
+  String adminSettingsLastChange(String date);
 
   // Generic labels
   String get labelId;

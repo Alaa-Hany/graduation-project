@@ -865,13 +865,18 @@ void main() {
     final l10n =
         AppLocalizations.of(tester.element(find.byType(LessonFlowScreen)))!;
 
-    for (var i = 0; i < 4; i++) {
+    // Each step has one main button under its content: start, next (x3).
+    await tester.tap(find.text(l10n.startLearning).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
+    for (var i = 0; i < 3; i++) {
       await tester.tap(find.text(l10n.next).last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 650));
     }
 
-    await tester.tap(find.text(l10n.lessonFinish).last);
+    // The result step's button finishes the lesson.
+    await tester.tap(find.text(l10n.continueText).last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 950));
     await tester.pump();

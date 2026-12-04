@@ -79,7 +79,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('Lina'), findsOneWidget);
-    expect(find.text('Your Progress'), findsOneWidget);
     expect(find.text('Customize Profile'), findsOneWidget);
+    // The list builds lazily; the progress card sits below the level card.
+    await tester.scrollUntilVisible(find.text('Your Progress'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Your Progress'), findsOneWidget);
   });
 }

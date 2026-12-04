@@ -243,8 +243,10 @@ void main() {
     final gradient = decoration.gradient! as LinearGradient;
     expect(gradient.colors.first, theme.colorScheme.primary);
 
-    final chip = tester.widget<Chip>(find.byType(Chip).first);
-    expect(chip.backgroundColor, theme.colorScheme.onPrimary);
+    // The role reads as a name ("Super Admin") on the banner, in the
+    // banner's foreground colour.
+    final role = tester.widget<Text>(find.text('Super Admin'));
+    expect(role.style?.color, theme.colorScheme.onPrimary);
   });
 
   testWidgets('shared parent and child widgets derive surfaces from theme',

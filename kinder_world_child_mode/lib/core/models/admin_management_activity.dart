@@ -120,7 +120,8 @@ class AdminChildProgressSummary {
     return AdminChildProgressSummary(
       daysSinceProfileCreated: _asInt(json['days_since_profile_created']),
       profileActive: _asBool(json['profile_active'], fallback: true),
-      auditEvents: _asInt(json['audit_events']),
+      // The API sends audit_count; audit_events is the older name.
+      auditEvents: _asInt(json['audit_events'] ?? json['audit_count']),
       lastUpdatedAt: _asString(json['last_updated_at']),
     );
   }
@@ -163,8 +164,10 @@ class AdminChildProgressDetails {
       milestones: _asMapList(json['milestones'])
           .map(AdminChildMilestone.fromJson)
           .toList(),
-      auditEvents:
-          _asMapList(json['audit_events']).map(AdminAuditLog.fromJson).toList(),
+      // The API sends the child's audit trail as recent_activity.
+      auditEvents: _asMapList(json['audit_events'] ?? json['recent_activity'])
+          .map(AdminAuditLog.fromJson)
+          .toList(),
     );
   }
 }
@@ -191,11 +194,13 @@ class AdminChildActivityEntry {
   String get displayTimestamp => createdAt ?? timestamp ?? '';
 
   factory AdminChildActivityEntry.fromJson(Map<String, dynamic> json) {
+    final action = _asString(json['action']);
     return AdminChildActivityEntry(
-      type: _asString(json['type']) ?? '',
+      // Audit-log rows from the API carry an action but no type.
+      type: _asString(json['type']) ?? (action != null ? 'audit' : ''),
       title: _asString(json['title']),
       body: _asString(json['body']),
-      action: _asString(json['action']),
+      action: action,
       createdAt: _asString(json['created_at']),
       timestamp: _asString(json['timestamp']),
     );
@@ -214,7 +219,8 @@ class AdminChildActivityLog {
   factory AdminChildActivityLog.fromJson(Map<String, dynamic> json) {
     return AdminChildActivityLog(
       childId: _asInt(json['child_id']),
-      entries: _asMapList(json['entries'])
+      // The API sends the rows as items; entries is the older name.
+      entries: _asMapList(json['entries'] ?? json['items'])
           .map(AdminChildActivityEntry.fromJson)
           .toList(),
     );

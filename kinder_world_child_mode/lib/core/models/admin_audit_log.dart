@@ -36,7 +36,8 @@ class AdminAuditLog {
       action: json['action'] as String? ?? '',
       entityType: json['entity_type'] as String? ?? '',
       entityId: json['entity_id']?.toString() ?? '',
-      timestamp: json['timestamp'] as String?,
+      // The API names it created_at; older payloads used timestamp.
+      timestamp: json['timestamp'] as String? ?? json['created_at'] as String?,
       admin: parseMap(json['admin']),
       beforeJson: parseMap(json['before_json']),
       afterJson: parseMap(json['after_json']),

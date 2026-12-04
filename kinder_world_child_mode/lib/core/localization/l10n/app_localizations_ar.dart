@@ -81,9 +81,24 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get childId => 'رقم الطفل';
   @override
+  String get copyChildId => 'نسخ رقم الطفل';
+  @override
+  String get childIdCopied => 'تم نسخ رقم الطفل';
+  @override
+  String get showPicturePassword => 'إظهار كلمة مرور الصور';
+  @override
+  String get hidePicturePassword => 'إخفاء';
+  @override
+  String get moreActions => 'المزيد';
+  @override
   String get picturePassword => 'كلمة مرور الصور';
   @override
   String get selectPicturePassword => 'اختر كلمة مرور الصور';
+  @override
+  String picturePasswordTile(int number) => 'صورة $number';
+  @override
+  String picturePasswordTilePicked(int number, int order) =>
+      'صورة $number، رقم $order من 3';
   @override
   String get confirmPicturePassword => 'تأكيد كلمة مرور الصور';
   @override
@@ -96,9 +111,9 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get agreeToTermsError => 'يرجى الموافقة على الشروط والأحكام';
   @override
   String get registrationSuccess =>
-      'تم التسجيل بنجاح! مرحباً بك في كيندر وورلد!';
+      'تم التسجيل بنجاح! مرحباً بك في عالم كيندر!';
   @override
-  String get registerSubtitle => 'انضم إلى كيندر وورلد وابدأ رحلة تعلم طفلك';
+  String get registerSubtitle => 'انضم إلى عالم كيندر وابدأ رحلة تعلم طفلك';
   @override
   String get fullNameLabel => 'الاسم الكامل';
   @override
@@ -155,7 +170,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get selectUserType => 'اختر نوع المستخدم';
   @override
-  String get selectUserTypeSubtitle => 'اختر كيف تريد استخدام كيندر وورلد';
+  String get selectUserTypeSubtitle => 'اختر كيف تريد استخدام عالم كيندر';
   @override
   String get childMode => 'وضع الطفل';
   @override
@@ -642,6 +657,21 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String reportLastUpdated(String value) => 'آخر تحديث $value';
   @override
+  String reportDurationMinutes(int minutes) => '$minutes د';
+  @override
+  String get reportMonthlyTrendLabel => 'الاتجاه الشهري';
+  @override
+  String reportTrendBarTooltip(String date, int count) =>
+      'الأنشطة في $date: $count';
+  @override
+  String aiBuddySessionsCount(int count) => 'المحادثات: $count';
+  @override
+  String aiBuddyMessagesCount(int count) => 'الرسائل: $count';
+  @override
+  String aiBuddySafetyCount(int count) => 'تدخلات الأمان: $count';
+  @override
+  String aiBuddyRetentionDays(int days) => 'تُحفظ الرسائل $days يومًا';
+  @override
   String get reportInsightsTitle => 'ماذا تعني هذه النتائج';
   @override
   String get reportInsightsSubtitle => 'رؤى قصيرة وخطوات عملية';
@@ -734,7 +764,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get sleepMode => 'وضع النوم';
   @override
-  String get sleepModeMessage => 'حان وقت النوم! التطبيق مقفول حتى الصباح. أحلام سعيدة!';
+  String get sleepModeMessage =>
+      'حان وقت النوم! التطبيق مقفول حتى الصباح. أحلام سعيدة!';
   @override
   String get emergencyLock => 'القفل الطارئ';
   @override
@@ -1158,7 +1189,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   // ── Welcome / Onboarding ──
   @override
-  String get welcomeTitle => 'مرحباً بك في كيندر وورلد!';
+  String get welcomeTitle => 'مرحباً بك في عالم كيندر!';
   @override
   String get welcomeSubtitle => 'بيئة تعلم آمنة وممتعة للأطفال';
   @override
@@ -1221,17 +1252,17 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   // ── About ──
   @override
-  String get kinderWorldAppTitle => 'تطبيق كيندر وورلد';
+  String get kinderWorldAppTitle => 'تطبيق عالم كيندر';
   @override
-  String get aboutAppName => 'كيندر وورلد';
+  String get aboutAppName => 'عالم كيندر';
   @override
   String appVersionLabel(String version) => 'الإصدار $version';
   @override
   String get aboutAppDescription =>
-      'كيندر وورلد هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب. نركز على الأنشطة السلوكية والتعليمية والمهارية لتوفير تجربة تعلم شاملة.';
+      'عالم كيندر هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب. نركز على الأنشطة السلوكية والتعليمية والمهارية لتوفير تجربة تعلم شاملة.';
   @override
   String get aboutDescription =>
-      'كيندر وورلد هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب.';
+      'عالم كيندر هو تطبيق ممتع وتعليمي مصمم لمساعدة الأطفال على التعلم من خلال اللعب.';
   @override
   String lastUpdated(String date) => 'آخر تحديث: $date';
 
@@ -1293,6 +1324,23 @@ class AppLocalizationsAr extends AppLocalizationsEn {
       'تم إرسال رابط إعادة التعيين إلى بريدك الإلكتروني';
   @override
   String get backToLogin => 'العودة إلى تسجيل الدخول';
+  @override
+  String get verifyEmailTitle => 'تأكيد البريد الإلكتروني';
+  @override
+  String get verifyEmailInstruction =>
+      'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى بريدك.';
+  @override
+  String get verifyEmailActivationNote => 'يُفعَّل حسابك بعد تأكيد الرمز.';
+  @override
+  String get verificationCodeLabel => 'رمز التحقق';
+  @override
+  String get verificationCodeSixDigits => 'أدخل الرمز المكوّن من 6 أرقام';
+  @override
+  String get emailVerifiedSuccess => 'تم تأكيد البريد الإلكتروني.';
+  @override
+  String get resendCode => 'إعادة إرسال الرمز';
+  @override
+  String resendCodeIn(int seconds) => 'إعادة الإرسال بعد $seconds ث';
   @override
   String get childForgotPasswordTitle => 'نسيت كلمة المرور';
   @override
@@ -1444,7 +1492,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get maintenanceTitle => 'نحن نُحسّن الأمور!';
   @override
   String get maintenanceDescription =>
-      'كيندر وورلد يخضع حالياً للصيانة المجدولة. سنعود قريباً بتجربة أفضل!';
+      'عالم كيندر يخضع حالياً للصيانة المجدولة. سنعود قريباً بتجربة أفضل!';
   @override
   String get maintenanceEtaTitle => 'الوقت المتوقع للعودة';
   @override
@@ -1606,6 +1654,12 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get availableLessons => 'الدروس المتاحة';
   @override
+  String get learningMapTitle => 'خريطة التعلّم';
+  @override
+  String get learningMapSubtitle => 'امشِ في الطريق درسًا بعد درس';
+  @override
+  String get learningMapOpen => 'افتح الخريطة';
+  @override
   String lessonDurationMin(int minutes) => '$minutes دقيقة';
 
   // ── Theme Mode Toggle ──
@@ -1632,15 +1686,15 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get noActiveAlerts => 'لا توجد تنبيهات نشطة';
   @override
-  String get joinKinderWorld => 'انضم إلى كيندر وورلد';
+  String get joinKinderWorld => 'انضم إلى عالم كيندر';
   @override
   String get passwordVeryStrong => 'قوية جدًا';
   @override
   String get accountCreatedWelcome =>
-      'تم إنشاء الحساب! أهلاً بك في كيندر وورلد.';
+      'تم إنشاء الحساب! أهلاً بك في عالم كيندر.';
   @override
   String get aboutFallbackText =>
-      'يساعد كيندر وورلد أولياء الأمور على توجيه التعلّم في بيئة آمنة.';
+      'يساعد عالم كيندر أولياء الأمور على توجيه التعلّم في بيئة آمنة.';
   @override
   String get aboutSubtitle => 'الإصدار والتراخيص وحقوق النشر';
   @override
@@ -1652,6 +1706,91 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String adminAdminsActionFailedMessage(String reason) =>
       'فشلت العملية: $reason';
+  @override
+  String get adminSubscriptionsStatusPastDue => 'متأخر في الدفع';
+  @override
+  String get adminSubscriptionsStatusCanceled => 'ملغي';
+  @override
+  String get adminSubscriptionsStatusExpired => 'منتهي';
+  @override
+  String get adminSubscriptionsStatusPending => 'بانتظار التفعيل';
+  @override
+  String get adminSubscriptionsStartedAt => 'بدأ في';
+  @override
+  String get adminSubscriptionsRenewsOn => 'يتجدد في';
+  @override
+  String get adminSubscriptionsEndsOn => 'ينتهي في';
+  @override
+  String get adminSubscriptionsLastPayment => 'آخر دفعة';
+  @override
+  String get adminSubscriptionsProvider => 'الدفع عبر';
+  @override
+  String get adminSubscriptionsMemberSince => 'مشترك منذ';
+  @override
+  String get adminSubscriptionsProviderInternal => 'التطبيق';
+  @override
+  String get adminSubscriptionsByAdmin => 'بواسطة مسؤول';
+  @override
+  String get adminSubscriptionsPaymentSucceeded => 'تم الدفع';
+  @override
+  String get adminSubscriptionsPaymentFailed => 'فشل الدفع';
+  @override
+  String get adminSubscriptionsPaymentPending => 'قيد الانتظار';
+  @override
+  String get adminSubscriptionsPaymentActionRequired => 'يحتاج إجراء';
+  @override
+  String get adminSubscriptionsPaymentNone => 'لا توجد مدفوعات';
+  @override
+  String get adminSubscriptionsEventRenewed => 'تجديد';
+  @override
+  String get adminSubscriptionsEventPlanChanged => 'تغيير الخطة';
+  @override
+  String get adminSubscriptionsEventSubscribed => 'اشتراك جديد';
+  @override
+  String get adminSubscriptionsEventPaymentFailed => 'فشل الدفع';
+  @override
+  String get adminSubscriptionsEventRefunded => 'استرداد';
+  @override
+  String get adminSubscriptionsEventRefundFailed => 'فشل الاسترداد';
+  @override
+  String get adminSubscriptionsEventOther => 'تحديث على الاشتراك';
+  @override
+  String get adminSubscriptionsCharge => 'دفعة';
+  @override
+  String get adminSubscriptionsHistoryEvents => 'نشاط الاشتراك';
+  @override
+  String get adminSubscriptionsHistoryBilling => 'الفواتير';
+  @override
+  String get adminSubscriptionsHistoryAttempts => 'محاولات الدفع';
+  @override
+  String get adminSubscriptionsHistoryEmpty => 'لا يوجد نشاط مالي بعد.';
+  @override
+  String get adminSubscriptionsFeatureBasicReports => 'التقارير الأساسية';
+  @override
+  String get adminSubscriptionsFeatureNotifications => 'الإشعارات';
+  @override
+  String get adminSubscriptionsFeatureParentalControls => 'الرقابة الأبوية';
+  @override
+  String get adminSubscriptionsFeatureAdvancedReports => 'التقارير المتقدمة';
+  @override
+  String get adminSubscriptionsFeatureAiInsights => 'رؤى الذكاء الاصطناعي';
+  @override
+  String get adminSubscriptionsFeatureSmartNotifications => 'الإشعارات الذكية';
+  @override
+  String get adminSubscriptionsFeatureOffline => 'التحميل بدون إنترنت';
+  @override
+  String get adminSubscriptionsFeatureUnlimitedChildren => 'أطفال بلا حد';
+  @override
+  String get adminSubscriptionsFeatureFamilyDashboard => 'لوحة العائلة';
+  @override
+  String get adminSubscriptionsFeaturePrioritySupport => 'دعم بأولوية';
+  @override
+  String adminSubscriptionsChildrenCount(int count) => switch (count) {
+        1 => 'طفل واحد',
+        2 => 'طفلان',
+        > 10 => '$count طفلًا',
+        _ => '$count أطفال',
+      };
   @override
   String get adminAdminsAssignRoleAction => 'تعيين دور';
   @override
@@ -1679,6 +1818,61 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get adminAdminsDisabledMessage => 'تم تعطيل حساب المسؤول بنجاح';
   @override
   String get adminAdminsEditAction => 'تعديل المسؤول';
+  @override
+  String get adminAdminsAllPermissions => 'كل الصلاحيات';
+  @override
+  String get adminAdminsNoRoles => 'لا يوجد دور بعد';
+  @override
+  String get adminAdminsNoPermissions => 'لا توجد صلاحيات بعد';
+  @override
+  String get adminAdminsNoItems => 'لا يوجد مسؤولون مطابقون للبحث';
+  @override
+  String get adminAdminsYou => 'أنت';
+  @override
+  String get adminAdminsAddedOn => 'تاريخ الإضافة';
+  @override
+  String get adminAdminsUpdatedOn => 'آخر تعديل';
+  @override
+  String? adminPermissionArea(String area) => switch (area) {
+        'content' => 'المحتوى',
+        'users' => 'المستخدمون',
+        'children' => 'الأطفال',
+        'reports' => 'التقارير',
+        'analytics' => 'التحليلات',
+        'support' => 'الدعم',
+        'subscription' => 'الاشتراكات',
+        'settings' => 'الإعدادات',
+        'diagnostics' => 'حالة النظام',
+        'audit' => 'سجل التدقيق',
+        'admins' => 'المسؤولون',
+        _ => null,
+      };
+  @override
+  String? adminPermissionAction(String action) => switch (action) {
+        'view' => 'عرض',
+        'create' => 'إضافة',
+        'edit' => 'تعديل',
+        'delete' => 'حذف',
+        'publish' => 'نشر',
+        'ban' => 'حظر وفك الحظر',
+        'reply' => 'الرد',
+        'close' => 'إغلاق',
+        'override' => 'تغيير الخطة',
+        'manage' => 'إدارة',
+        _ => null,
+      };
+  @override
+  String? adminRoleDescription(String role) => switch (role) {
+        'super_admin' => 'صلاحية كاملة على كل شيء',
+        'content_admin' => 'يضيف المحتوى ويعدّله وينشره',
+        'support_admin' => 'يرد على تذاكر الدعم',
+        'analytics_admin' => 'يطّلع على التحليلات وسجل التدقيق',
+        'finance_admin' => 'يتابع الاشتراكات',
+        _ => null,
+      };
+  @override
+  String adminAdminsPermissionsPicked(int picked, int total) =>
+      'مفعّل $picked من $total';
   @override
   String get adminAdminsEditRoleAction => 'تعديل الدور';
   @override
@@ -1815,6 +2009,85 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminAuditNoLogs => 'لا توجد سجلات تدقيق للفلاتر المحددة.';
   @override
+  String get adminAuditActionAll => 'كل الإجراءات';
+  @override
+  String get adminAuditClearFilters => 'مسح';
+  @override
+  String get adminAuditSystem => 'النظام';
+  @override
+  String get adminAuditDevice => 'الجهاز';
+  @override
+  String? adminAuditActionName(String action) => switch (action) {
+        'admin_auth.login' => 'تسجيل دخول',
+        'admin_auth.login_disabled' => 'محاولة دخول لحساب معطّل',
+        'admin_auth.login_failed' => 'محاولة دخول فاشلة',
+        'admin_auth.login_locked' => 'قفل الحساب بعد محاولات فاشلة',
+        'admin_auth.logout' => 'تسجيل خروج',
+        'admin_auth.suspicious_ip_change' => 'دخول من عنوان IP جديد',
+        'admin_user.assign_role' => 'إسناد دور لمسؤول',
+        'admin_user.create' => 'إضافة مسؤول',
+        'admin_user.disable' => 'تعطيل مسؤول',
+        'admin_user.enable' => 'تفعيل مسؤول',
+        'admin_user.remove_role' => 'إزالة دور من مسؤول',
+        'admin_user.update' => 'تعديل مسؤول',
+        'category.create' => 'إضافة فئة',
+        'category.delete' => 'حذف فئة',
+        'category.edit' => 'تعديل فئة',
+        'child.deactivate' => 'إيقاف حساب طفل',
+        'child.delete' => 'حذف طفل',
+        'child.edit' => 'تعديل بيانات طفل',
+        'content.create' => 'إضافة محتوى',
+        'content.delete' => 'حذف محتوى',
+        'content.edit' => 'تعديل محتوى',
+        'content.media.upload' => 'رفع وسائط',
+        'content.publish' => 'نشر محتوى',
+        'content.unpublish' => 'إلغاء نشر محتوى',
+        'quiz.create' => 'إضافة اختبار',
+        'quiz.delete' => 'حذف اختبار',
+        'quiz.edit' => 'تعديل اختبار',
+        'role.create' => 'إضافة دور',
+        'role.update' => 'تعديل دور',
+        'role.update_permissions' => 'تعديل صلاحيات دور',
+        'settings.update' => 'تعديل الإعدادات',
+        'subscription.cancel' => 'إلغاء اشتراك',
+        'subscription.override_plan' => 'تغيير خطة اشتراك',
+        'subscription.reconcile' => 'مزامنة اشتراك',
+        'subscription.refund' => 'استرداد اشتراك',
+        'support.assign' => 'استلام تذكرة',
+        'support.close' => 'إغلاق تذكرة',
+        'support.reply' => 'الرد على تذكرة',
+        'support.resolve' => 'حل تذكرة',
+        'user.create' => 'إضافة مستخدم',
+        'user.delete' => 'حذف مستخدم',
+        'user.disable' => 'تعطيل مستخدم',
+        'user.edit' => 'تعديل مستخدم',
+        'user.enable' => 'تفعيل مستخدم',
+        'user.override_plan' => 'تغيير خطة مستخدم',
+        'user.reset_password' => 'إعادة تعيين كلمة مرور',
+        _ => null,
+      };
+  @override
+  String? adminAuditEntityName(String type) => switch (type) {
+        'admin_auth' => 'دخول المسؤول',
+        'admin_user' => 'مسؤول',
+        'category' => 'فئة',
+        'child' => 'طفل',
+        'content' => 'محتوى',
+        'content_media' => 'وسائط',
+        'quiz' => 'اختبار',
+        'role' => 'دور',
+        'subscription' => 'اشتراك',
+        'support_ticket' => 'تذكرة',
+        'system_settings' => 'الإعدادات',
+        'settings' => 'الإعدادات',
+        'user' => 'مستخدم',
+        _ => null,
+      };
+  @override
+  String adminAuditEntityRef(String entity, String id) => '$entity رقم $id';
+  @override
+  String adminAuditBy(String who) => 'بواسطة $who';
+  @override
   String get adminChildrenNoChildren => 'لا يوجد أطفال للفلاتر المحددة.';
   @override
   String get adminSubscriptionsNoItems => 'لا توجد اشتراكات للفلاتر المحددة.';
@@ -1878,6 +2151,88 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminChildrenUpdatedMessage => 'تم تحديث الطفل بنجاح';
   @override
+  String get adminChildrenBirthDate => 'تاريخ الميلاد';
+  @override
+  String get adminChildrenAiSessions => 'جلسات المحادثة';
+  @override
+  String get adminChildrenAiMessages => 'الرسائل';
+  @override
+  String get adminChildrenAiAllowed => 'أُجيب عليها';
+  @override
+  String get adminChildrenAiRefused => 'مرفوضة';
+  @override
+  String get adminChildrenAiRedirected => 'أُعيد توجيهها';
+  @override
+  String get adminChildrenAiLastSession => 'آخر محادثة';
+  @override
+  String get adminChildrenAiFlags => 'تنبيهات الأمان الأخيرة';
+  @override
+  String get adminChildrenAiNoFlags => 'لا توجد تنبيهات أمان.';
+  @override
+  String get adminChildrenAiPrivacyNote => 'يرى ولي الأمر ملخصًا وأرقامًا فقط، دون نص المحادثات.';
+  @override
+  String get adminChildrenAiNoSummary => 'لا توجد محادثات بعد.';
+  @override
+  String get adminChildrenTopicPersonalData => 'معلومات شخصية';
+  @override
+  String get adminChildrenTopicViolence => 'عنف';
+  @override
+  String get adminChildrenTopicSelfHarm => 'إيذاء النفس';
+  @override
+  String get adminChildrenTopicSexualContent => 'محتوى غير لائق';
+  @override
+  String get adminChildrenTopicBullying => 'تنمر أو كراهية';
+  @override
+  String get adminChildrenTopicGeneral => 'عام';
+  @override
+  String get adminChildrenActionEdited => 'تم تعديل الملف';
+  @override
+  String get adminChildrenActionDeactivated => 'تم تعطيل الملف';
+  @override
+  String get adminChildrenActionDeleted => 'تم حذف الملف';
+  @override
+  String get adminChildrenNoActivity => 'لا يوجد نشاط بعد.';
+
+  @override
+  String get adminCmsNoCategories => 'لا توجد فئات في هذا المحور بعد.';
+
+  @override
+  String get adminCmsNoContents => 'لا يوجد محتوى يطابق هذه الفلاتر.';
+
+  @override
+  String get adminCmsNoQuizzes => 'لا توجد اختبارات تطابق هذه الفلاتر.';
+
+  /// Arabic counted nouns: 1, 2, 3-10 and 11+ take different forms.
+  String _counted(int n, String one, String two, String few, String many) {
+    if (n == 1) return one;
+    if (n == 2) return two;
+    final tail = n % 100;
+    if (tail >= 3 && tail <= 10) return '$n $few';
+    return '$n $many';
+  }
+
+  @override
+  String adminCmsCategoryCount(int count) =>
+      _counted(count, 'فئة واحدة', 'فئتان', 'فئات', 'فئة');
+
+  @override
+  String adminCmsContentCount(int count) =>
+      _counted(count, 'محتوى واحد', 'محتويان', 'محتويات', 'محتوى');
+
+  @override
+  String adminCmsQuizCount(int count) =>
+      _counted(count, 'اختبار واحد', 'اختباران', 'اختبارات', 'اختبارًا');
+
+  @override
+  String adminCmsQuestionCount(int count) =>
+      _counted(count, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا');
+
+  @override
+  String get adminSupportUnassigned => 'لم تُسنَد بعد';
+
+  @override
+  String get adminSupportTeam => 'فريق الدعم';
+  @override
   String get adminCmsAddCategory => 'إضافة فئة';
   @override
   String get adminCmsAddContent => 'إضافة محتوى';
@@ -1894,8 +2249,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminCmsYoutubeNoVideosFound => 'لا توجد فيديوهات';
   @override
-  String adminCmsYoutubeImportSuccess(int count) =>
-      'تم استيراد $count فيديو';
+  String adminCmsYoutubeImportSuccess(int count) => 'تم استيراد $count فيديو';
   @override
   String get adminCmsAgeGroupLabel => 'الفئة العمرية';
   @override
@@ -2054,7 +2408,9 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminDashboardPermissionsTitle => 'صلاحياتك';
   @override
-  String get adminDashboardSubtitle => 'إليك ما يحدث في كيندر وورلد';
+  String get adminDashboardSectionsTitle => 'أقسام اللوحة';
+  @override
+  String get adminDashboardSubtitle => 'إليك ما يحدث في عالم كيندر';
   @override
   String get adminDashboardWelcome => 'مرحبًا بعودتك';
   @override
@@ -2067,10 +2423,18 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminEmailRequired => 'البريد الإلكتروني مطلوب';
   @override
-  String get adminLoginFooter =>
-      'بوابة إدارة كيندر وورلد — دخول للمصرح لهم فقط';
+  String get adminLoginFooter => 'بوابة إدارة عالم كيندر — دخول للمصرح لهم فقط';
   @override
-  String get adminLoginSubtitle => 'سجّل الدخول لإدارة كيندر وورلد';
+  String get adminBootstrapTitle =>
+      'لا يوجد حساب مسؤول بعد';
+  @override
+  String get adminBootstrapBody =>
+      'أنشئ أول حساب مسؤول لتبدأ إدارة عالم كيندر.';
+  @override
+  String get adminBootstrapAction =>
+      'إنشاء أول مسؤول';
+  @override
+  String get adminLoginSubtitle => 'سجّل الدخول لإدارة عالم كيندر';
   @override
   String get adminLogout => 'تسجيل الخروج';
   @override
@@ -2122,8 +2486,25 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminSettingsSaved => 'تم حفظ الإعدادات';
   @override
-  String get adminSettingsSaveFailed =>
-      'تعذّر حفظ الإعدادات. حاول مرة أخرى.';
+  String get adminSettingsSaveFailed => 'تعذّر حفظ الإعدادات. حاول مرة أخرى.';
+  @override
+  String get adminSettingsAccessTitle =>
+      'الوصول للتطبيق';
+  @override
+  String get adminSettingsMaintenanceOn =>
+      'وضع الصيانة مفعّل، ولن تتمكن الأسر من استخدام التطبيق حتى توقفه.';
+  @override
+  String get adminSettingsChildLimitHint =>
+      'عدد الأطفال الذي تستطيع الأسرة الجديدة إضافته';
+  @override
+  String? adminSettingsFlagName(String key) => switch (key) {
+        'support_center' => 'مركز الدعم',
+        'analytics_dashboard' => 'لوحة التحليلات',
+        'cms' => 'إدارة المحتوى',
+        _ => null,
+      };
+  @override
+  String adminSettingsLastChange(String date) => 'آخر تعديل: $date';
   @override
   String get adminSettingsDefaultPlanLabel => 'الخطة الافتراضية';
   @override
@@ -2375,6 +2756,15 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get adminUsersViewAction => 'عرض';
   @override
+  String get adminUsersEmpty => 'لا يوجد مستخدمون بهذه الفلاتر';
+
+  @override
+  String get adminUsersNoChildren => 'لا يوجد أطفال في هذا الحساب بعد';
+
+  @override
+  String adminUsersJoined(String date) => 'انضم في $date';
+
+  @override
   String get adminWelcome => 'بوابة الإدارة';
   @override
   String get advanced => 'متقدم';
@@ -2389,7 +2779,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get amountLabel => 'المبلغ';
   @override
   String get analyticsSubtitle =>
-      'ساعد في تحسين كيندر وورلد من خلال بيانات الاستخدام';
+      'ساعد في تحسين عالم كيندر من خلال بيانات الاستخدام';
   @override
   String get analyticsTitle => 'التحليلات';
   @override
@@ -2568,9 +2958,11 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get passwordResetSuccessSubtitle =>
       'تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول بكلمة مرورك الجديدة.';
   @override
-  String get passwordResetFailed => 'فشل تعيين كلمة المرور. يرجى المحاولة مرة أخرى.';
+  String get passwordResetFailed =>
+      'فشل تعيين كلمة المرور. يرجى المحاولة مرة أخرى.';
   @override
-  String get invalidResetToken => 'رابط إعادة التعيين غير صالح أو منتهي الصلاحية.';
+  String get invalidResetToken =>
+      'رابط إعادة التعيين غير صالح أو منتهي الصلاحية.';
   @override
   String get resetLinkExpiredMessage =>
       'تنتهي صلاحية روابط إعادة تعيين كلمة المرور بعد 30 دقيقة. يرجى طلب رابط جديد.';
@@ -2836,6 +3228,12 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get oopsSomethingWentWrong => 'عذرًا! حدث خطأ ما';
   @override
+  String get notFoundSubtitle =>
+      'قد يكون الرابط قديمًا، أو أن الصفحة نُقلت.';
+  @override
+  String get errorScreenSubtitle =>
+      'لم تُحمَّل هذه الصفحة. حاول مرة أخرى، أو ارجع للخلف.';
+  @override
   String get pageNotFound => 'الصفحة غير موجودة';
   @override
   String get paletteDefault => 'الافتراضي';
@@ -2999,7 +3397,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get startLearning => 'ابدأ التعلّم!';
   @override
-  String get step1OpenEmail => 'افتح البريد الإلكتروني من كيندر وورلد';
+  String get step1OpenEmail => 'افتح البريد الإلكتروني من عالم كيندر';
   @override
   String get step2ClickLink => 'اضغط على رابط "إعادة تعيين كلمة المرور"';
   @override
@@ -3212,6 +3610,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
         return 'ترقية';
       case 'access_revoked':
         return 'إزالة الوصول';
+      case 'free':
+        return 'مجاني';
       default:
         return status
             .replaceAll('_', ' ')
@@ -3261,7 +3661,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get whatHappensNext => 'ماذا يحدث بعد ذلك؟';
   @override
-  String get whoIsUsingKinderWorld => 'من يستخدم\nكيندر وورلد؟';
+  String get whoIsUsingKinderWorld => 'من يستخدم\nعالم كيندر؟';
   @override
   String get xpBonusEarned => '+ 50 نقطة خبرة إضافية!';
   @override
@@ -3388,7 +3788,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   @override
   String get puzzleTwoPuzzleStyles => 'نوعان من البازل';
   @override
-  String get puzzleTwoPuzzleStylesSubtitle => 'بازل الصور الكلاسيكي وبازل التبديل، كلاهما في مكان واحد!';
+  String get puzzleTwoPuzzleStylesSubtitle =>
+      'بازل الصور الكلاسيكي وبازل التبديل، كلاهما في مكان واحد!';
   @override
   String get puzzleHDPlayTag => 'جودة عالية';
   @override
@@ -3972,8 +4373,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get activityOfDayShareSmileTitle => 'شارك ابتسامة';
 
   @override
-  String get activityOfDaySpotShapesSubtitle =>
-      'دوّر على دائرة ومربع حواليك.';
+  String get activityOfDaySpotShapesSubtitle => 'دوّر على دائرة ومربع حواليك.';
 
   @override
   String get activityOfDaySpotShapesTitle => 'لاحظ شكلين';
@@ -4122,8 +4522,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
       'يجب أن تكون البيانات الوصفية المتقدمة على هيئة كائن JSON (object)';
 
   @override
-  String get adminCmsValidationInvalidJsonSyntax =>
-      'أدخل JSON صحيح قبل الحفظ';
+  String get adminCmsValidationInvalidJsonSyntax => 'أدخل JSON صحيح قبل الحفظ';
 
   @override
   String get adminCmsValidationInvalidUrl => 'أدخل رابط http أو https صحيح';
@@ -4210,7 +4609,7 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   @override
   String get aiStoryResponse =>
-      'في يوم من الأيام في عالم كيندر وورلد، مستكشف صغير وشجاع اكتشف إن التعلّم هو أعظم مغامرة على الإطلاق. ✨';
+      'في يوم من الأيام في عالم كيندر، مستكشف صغير وشجاع اكتشف إن التعلّم هو أعظم مغامرة على الإطلاق. ✨';
 
   @override
   String get aiTiredResponse =>
@@ -4242,28 +4641,46 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get childProfileBasicInfoTitle => 'قولّنا عن طفلك';
 
   @override
-  String get childProfileInterestsSubtitle =>
-      'اختر حتى 5 اهتمامات (اختياري)';
+  String get childProfileInterestsSubtitle => 'اختر حتى 5 اهتمامات (اختياري)';
 
   @override
   String get childProfileInterestsTitle => 'إيه اهتمامات طفلك؟';
 
   @override
-  String get childProfilePicturePasswordSubtitle =>
-      'اختر 3 صور هيتذكرها طفلك';
+  String get childProfilePicturePasswordSubtitle => 'اختر 3 صور هيتذكرها طفلك';
 
   @override
   String get childProfilePicturePasswordTitle => 'اعمل كلمة سر بالصور';
 
   @override
-  String completeActivitiesToday(int n) => 'أكمل $n أنشطة النهارده';
+  String completeActivitiesToday(int n) => 'أكمل $n أنشطة اليوم';
 
   @override
   String couldNotLoadColoringPage(String error) =>
       'تعذر تحميل صفحة التلوين: $error';
 
   @override
-  String daysAgoCount(int count) => 'منذ $count يوم';
+  String daysAgoCount(int count) =>
+      'منذ ${_arCount(count, 'يوم', 'يومين', 'أيام', 'يومًا')}';
+
+  @override
+  String minutesAgoCount(int count) =>
+      'منذ ${_arCount(count, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة')}';
+
+  @override
+  String hoursAgoCount(int count) =>
+      'منذ ${_arCount(count, 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}';
+
+  /// Arabic counted noun: يوم، يومين، 3 أيام، 11 يومًا.
+  static String _arCount(
+          int n, String one, String two, String few, String many) =>
+      n == 1
+          ? one
+          : n == 2
+              ? two
+              : (n >= 3 && n <= 10)
+                  ? '$n $few'
+                  : '$n $many';
 
   // ── Gamification ──
   @override
@@ -4345,7 +4762,8 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   // ── Legal Pages ──
   @override
-  String get legalCoppaFooterText => 'الأهل في السيطرة دايمًا، والأطفال في أمان.';
+  String get legalCoppaFooterText =>
+      'الأهل في السيطرة دايمًا، والأطفال في أمان.';
 
   @override
   String get legalCoppaHeroSubtitle => 'مصمم للأطفال بعناية وحماية إضافية.';
@@ -4370,11 +4788,10 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String get legalPrivacySectionTitle => 'تفاصيل الخصوصية';
 
   @override
-  String get legalTermsFooterText =>
-      'نحمي عائلتك ونوضّح كل شيء بكل بساطة.';
+  String get legalTermsFooterText => 'نحمي عائلتك ونوضّح كل شيء بكل بساطة.';
 
   @override
-  String get legalTermsHeroSubtitle => 'إزاي بنحافظ على كيندر وورلد آمن وودود.';
+  String get legalTermsHeroSubtitle => 'إزاي بنحافظ على عالم كيندر آمن وودود.';
 
   @override
   String get legalTermsHeroTitle => 'قواعد واضحة وبسيطة';
@@ -4400,7 +4817,13 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String levelBadge(int level) => 'مستوى $level';
 
   @override
-  String levelBubble(int level) => 'مستوى$level';
+  String levelBubble(int level) => 'مستوى $level';
+  @override
+  String get childGoodMorning => 'صباح الخير،';
+  @override
+  String get childGoodAfternoon => 'مساء الخير،';
+  @override
+  String get childGoodEvening => 'مساء الخير،';
 
   @override
   String messageSentToParent(String email) =>
@@ -4408,6 +4831,33 @@ class AppLocalizationsAr extends AppLocalizationsEn {
 
   @override
   String minutesShort(int minutes) => '$minutes د';
+
+  @override
+  String hoursShort(int hours) => '$hours س';
+
+  @override
+  String hoursPerDayShort(int hours) => '$hours س يوميًا';
+
+  @override
+  String get accessibilityPreviewLabel => 'معاينة';
+
+  @override
+  String get accessibilityPreviewGreeting => 'أهلًا يا عمر! 👋';
+
+  @override
+  String get accessibilityPreviewSubtitle => 'هيّا نتعلّم شيئًا جديدًا اليوم';
+
+  @override
+  String get accessibilityPreviewAction => 'ابدأ التعلّم';
+
+  @override
+  String lessonNeedsFirst(String lesson) => 'أكمل درس "$lesson" أولًا';
+
+  @override
+  String videoWatchFirst(String time) => 'شاهد الفيديو أولًا · $time';
+
+  @override
+  String get videoGoToQuiz => 'إلى الاختبار';
 
   @override
   String get notAvailable => 'غير متاح';
@@ -4438,7 +4888,20 @@ class AppLocalizationsAr extends AppLocalizationsEn {
   String skillVideoMastering(String skill) => 'احترف $skill';
 
   @override
-  String streakDaysStrong(int streak) => '⚡ $streak يوم متتالي، يلا كمّل!';
+  // Only shown from 3 days up: 3-10 take the plural, 11+ the singular.
+  String streakDaysStrong(int streak) => streak <= 10
+      ? '⚡ $streak أيام متتالية، واصل!'
+      : '⚡ $streak يومًا متتاليًا، واصل!';
+
+  // Arabic counts: 1 and 2 have their own forms, 3-10 take the plural,
+  // 11 and above go back to the singular.
+  @override
+  String streakDaysBadge(int streak) {
+    if (streak == 1) return 'يوم واحد';
+    if (streak == 2) return 'يومان';
+    if (streak <= 10) return '$streak أيام';
+    return '$streak يومًا';
+  }
 
   @override
   String streakOnFire(int streak) => '🏆 تتابع 7 أيام أو أكثر — أنت مشتعل!';

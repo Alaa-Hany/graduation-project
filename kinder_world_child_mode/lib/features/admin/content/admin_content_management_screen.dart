@@ -288,16 +288,6 @@ class _AdminContentManagementScreenState
     await _saveContent(initialType: type);
   }
 
-  void _filterByContentType(String type) {
-    _openTab(1);
-    setState(() {
-      _contentType = type;
-      _contentCategoryId = null;
-      _contentPage = 1;
-    });
-    _loadAll();
-  }
-
   Future<AdminCmsCategory?> _saveCategory({
     AdminCmsCategory? category,
     String? initialAxisKey,
@@ -2067,127 +2057,157 @@ class _AdminContentManagementScreenState
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 720;
+        final compact = constraints.maxWidth < 760;
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AdminPageHeader(
-                title: l10n.adminCmsTitle,
-                subtitle: l10n.adminCmsSubtitle,
-                actions: [
-                  OutlinedButton.icon(
-                    onPressed: _loadAll,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.retry),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (_axes.isNotEmpty) ...[
-                _buildAxisWorkspace(context, l10n, admin),
-                const SizedBox(height: 20),
-              ],
-              TabBar(
-                controller: _tabs,
-                isScrollable: true,
-                tabs: [
-                  Tab(text: l10n.adminCmsCategoriesTab),
-                  Tab(text: l10n.adminCmsContentsTab),
-                  Tab(text: l10n.adminCmsQuizzesTab),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (_loading)
-                const AdminLoadingState()
-              else if (_error != null)
-                AdminErrorState(message: _error!, onRetry: _loadAll)
-              else
-                SizedBox(
-                  height: compact ? 980 : 860,
-                  child: TabBarView(
-                    controller: _tabs,
-                    children: [
-                      _buildCategoriesTab(context, l10n, admin),
-                      _buildContentsTab(context, l10n, admin),
-                      _buildQuizzesTab(context, l10n, admin),
+          padding: EdgeInsets.all(compact ? 16 : 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AdminPageHeader(
+                    title: l10n.adminCmsTitle,
+                    subtitle: l10n.adminCmsSubtitle,
+                    actions: [
+                      OutlinedButton.icon(
+                        onPressed: _loading ? null : _loadAll,
+                        style: _naturalSize,
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(l10n.adminRefreshTooltip),
+                      ),
                     ],
                   ),
-                ),
-            ],
+                  const SizedBox(height: 20),
+                  if (_axes.isNotEmpty) ...[
+                    _AxisPicker(
+                      axes: _axes,
+                      selectedKey: _selectedAxisSummary?.key ?? '',
+                      compact: compact,
+                      onSelect: _selectAxis,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TabBar(
+                      controller: _tabs,
+                      isScrollable: true,
+                      tabAlignment: TabAlignment.start,
+                      tabs: [
+                        Tab(text: l10n.adminCmsCategoriesTab),
+                        Tab(text: l10n.adminCmsContentsTab),
+                        Tab(text: l10n.adminCmsQuizzesTab),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (_loading)
+                    const AdminLoadingState()
+                  else if (_error != null)
+                    AdminErrorState(message: _error!, onRetry: _loadAll)
+                  else
+                    switch (_tabs.index) {
+                      0 => _buildCategoriesTab(context, l10n, admin),
+                      1 => _buildContentsTab(context, l10n, admin),
+                      _ => _buildQuizzesTab(context, l10n, admin),
+                    },
+                ],
+              ),
+            ),
           ),
         );
       },
     );
   }
 
+  static final ButtonStyle _naturalSize =
+      ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 44)));
+
   Widget _buildCategoriesTab(
       BuildContext context, AppLocalizations l10n, admin) {
     final canCreate = admin?.hasPermission('admin.content.create') ?? false;
     final canEdit = admin?.hasPermission('admin.content.edit') ?? false;
     final canDelete = admin?.hasPermission('admin.content.delete') ?? false;
-    final axis = _selectedAxisSummary;
     final categories = _categoriesForSelectedAxis;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (axis != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                '${axis.titleEn} • ${axis.categoryCount}',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
+        _TabToolbar(
+          summary: l10n.adminCmsCategoryCount(categories.length),
+          action: FilledButton.icon(
+            onPressed: canCreate ? () => _saveCategory() : null,
+            style: _naturalSize,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(l10n.adminCmsAddCategory),
           ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            FilledButton.icon(
-                onPressed: canCreate ? () => _saveCategory() : null,
-                icon: const Icon(Icons.add),
-                label: Text(l10n.adminCmsAddCategory)),
-            OutlinedButton.icon(
-                onPressed: _loadAll,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.retry)),
-          ],
         ),
-        const SizedBox(height: 16),
-        Expanded(
-          child: ListView.separated(
-            itemCount: categories.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final category = categories[index];
-              return Card(
-                child: ListTile(
-                  title: Text(category.titleEn),
-                  subtitle: Text(
-                      '${category.slug}\n${l10n.adminCmsCategoryUsage}: ${category.contentCount} / ${category.quizCount}'),
-                  isThreeLine: true,
-                  trailing: Wrap(spacing: 8, children: [
-                    IconButton(
-                        onPressed: canEdit
-                            ? () => _saveCategory(category: category)
-                            : null,
-                        icon: const Icon(Icons.edit_outlined)),
-                    IconButton(
-                        onPressed:
-                            canDelete ? () => _deleteCategory(category) : null,
-                        icon: const Icon(Icons.delete_outline)),
-                  ]),
-                ),
+        const SizedBox(height: 12),
+        if (categories.isEmpty)
+          AdminEmptyState(
+            message: l10n.adminCmsNoCategories,
+            icon: Icons.folder_off_outlined,
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 12.0;
+              final columns = constraints.maxWidth >= 720 ? 2 : 1;
+              final width =
+                  (constraints.maxWidth - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final category in categories)
+                    SizedBox(
+                      width: width,
+                      child: _CategoryCard(
+                        category: category,
+                        menu: _RowMenu(entries: [
+                          _MenuEntry(
+                            label: l10n.edit,
+                            icon: Icons.edit_outlined,
+                            onTap: canEdit
+                                ? () => _saveCategory(category: category)
+                                : null,
+                          ),
+                          _MenuEntry(
+                            label: l10n.delete,
+                            icon: Icons.delete_outline,
+                            destructive: true,
+                            onTap: canDelete
+                                ? () => _deleteCategory(category)
+                                : null,
+                          ),
+                        ]),
+                      ),
+                    ),
+                ],
               );
             },
           ),
-        ),
       ],
     );
   }
+
+  List<DropdownMenuItem<int?>> _categoryFilterItems(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) =>
+      [
+        DropdownMenuItem<int?>(
+            value: null, child: Text(l10n.adminCmsAllCategories)),
+        ..._categoriesForSelectedAxis.map(
+          (item) => DropdownMenuItem<int?>(
+            value: item.id,
+            child: Text(
+              _pickTitle(context, item.titleEn, item.titleAr),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ];
 
   Widget _buildContentsTab(BuildContext context, AppLocalizations l10n, admin) {
     final canCreate = admin?.hasPermission('admin.content.create') ?? false;
@@ -2199,13 +2219,45 @@ class _AdminContentManagementScreenState
       final fieldWidth = compact ? constraints.maxWidth : 240.0;
       final dropdownWidth = compact ? constraints.maxWidth : 200.0;
       final categoryWidth = compact ? constraints.maxWidth : 220.0;
-      return Column(children: [
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _TabToolbar(
+          summary: l10n.adminCmsContentCount(
+              (_contentPagination['total'] as int?) ?? _contents.length),
+          action: PopupMenuButton<String>(
+            enabled: canCreate,
+            tooltip: l10n.adminCmsAddContent,
+            onSelected: _createContentForType,
+            itemBuilder: (context) => [
+              for (final type in _contentTypes)
+                PopupMenuItem(
+                  value: type,
+                  child: Row(children: [
+                    Icon(_contentTypeIcon(type), size: 20),
+                    const SizedBox(width: 12),
+                    Text(_contentTypeLabel(type, l10n)),
+                  ]),
+                ),
+            ],
+            child: IgnorePointer(
+              child: FilledButton.icon(
+                onPressed: canCreate ? () {} : null,
+                style: _naturalSize,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(l10n.adminCmsAddContent),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         AdminFilterBar(children: [
           SizedBox(
             width: fieldWidth,
             child: TextFormField(
               initialValue: _contentSearch,
-              decoration: InputDecoration(labelText: l10n.adminCmsSearchLabel),
+              decoration: InputDecoration(
+                labelText: l10n.adminCmsSearchLabel,
+                prefixIcon: const Icon(Icons.search_rounded),
+              ),
               onFieldSubmitted: (value) {
                 setState(() {
                   _contentSearch = value.trim();
@@ -2219,6 +2271,7 @@ class _AdminContentManagementScreenState
             width: dropdownWidth,
             child: DropdownButtonFormFieldCompat<String>(
               initialValue: _contentType,
+              isExpanded: true,
               decoration: InputDecoration(labelText: l10n.adminCmsTypeLabel),
               items: [
                 DropdownMenuItem(
@@ -2238,6 +2291,7 @@ class _AdminContentManagementScreenState
             width: dropdownWidth,
             child: DropdownButtonFormFieldCompat<String>(
               initialValue: _contentStatus,
+              isExpanded: true,
               decoration: InputDecoration(labelText: l10n.adminCmsStatusLabel),
               items: [
                 DropdownMenuItem(
@@ -2258,15 +2312,10 @@ class _AdminContentManagementScreenState
             width: categoryWidth,
             child: DropdownButtonFormFieldCompat<int?>(
               initialValue: _contentCategoryId,
+              isExpanded: true,
               decoration:
                   InputDecoration(labelText: l10n.adminCmsCategoryLabel),
-              items: [
-                DropdownMenuItem<int?>(
-                    value: null, child: Text(l10n.adminCmsAllCategories)),
-                ..._categoriesForSelectedAxis.map((item) =>
-                    DropdownMenuItem<int?>(
-                        value: item.id, child: Text(item.titleEn))),
-              ],
+              items: _categoryFilterItems(context, l10n),
               onChanged: (value) {
                 setState(() {
                   _contentCategoryId = value;
@@ -2276,81 +2325,47 @@ class _AdminContentManagementScreenState
               },
             ),
           ),
-          FilledButton.icon(
-              onPressed: canCreate ? () => _saveContent() : null,
-              icon: const Icon(Icons.add),
-              label: Text(l10n.adminCmsAddContent)),
         ]),
         const SizedBox(height: 16),
-        Expanded(
-          child: ListView.separated(
-            itemCount: _contents.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final content = _contents[index];
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          Expanded(
-                              child: Text(content.titleEn,
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium)),
-                          _CmsStatusChip(
-                              label: _statusLabel(content.status, l10n),
-                              status: content.status),
-                        ]),
-                        const SizedBox(height: 8),
-                        Text(
-                            (content.descriptionEn ?? '').trim().isEmpty
-                                ? l10n.notAvailable
-                                : content.descriptionEn!,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: 10),
-                        Wrap(spacing: 12, runSpacing: 8, children: [
-                          if ((content.axisKey ?? '').isNotEmpty)
-                            Text(_axisTitle(context, content.axisKey)),
-                          Text(
-                              '${l10n.adminCmsCategoryLabel}: ${content.category?.titleEn ?? l10n.notAvailable}'),
-                          Text(
-                              '${l10n.adminCmsTypeLabel}: ${_contentTypeLabel(content.contentType, l10n)}'),
-                          Text(
-                              '${l10n.adminCmsLinkedQuizzes}: ${content.quizCount}'),
-                        ]),
-                        const SizedBox(height: 12),
-                        Wrap(spacing: 8, runSpacing: 8, children: [
-                          OutlinedButton(
-                              onPressed: () => _previewContent(content),
-                              child: Text(l10n.adminCmsPreviewAction)),
-                          OutlinedButton(
-                              onPressed: canEdit
-                                  ? () => _saveContent(content: content)
-                                  : null,
-                              child: Text(l10n.edit)),
-                          OutlinedButton(
-                              onPressed: canPublish
-                                  ? () => _togglePublish(content)
-                                  : null,
-                              child: Text(content.status == 'published'
-                                  ? l10n.adminCmsUnpublishAction
-                                  : l10n.adminCmsPublishAction)),
-                          OutlinedButton(
-                              onPressed: canDelete
-                                  ? () => _deleteContent(content)
-                                  : null,
-                              child: Text(l10n.delete)),
-                        ]),
-                      ]),
+        if (_contents.isEmpty)
+          AdminEmptyState(
+            message: l10n.adminCmsNoContents,
+            icon: Icons.library_books_outlined,
+          )
+        else
+          for (final content in _contents) ...[
+            _ContentCard(
+              content: content,
+              typeLabel: _contentTypeLabel(content.contentType, l10n),
+              typeIcon: _contentTypeIcon(content.contentType),
+              statusLabel: _statusLabel(content.status, l10n),
+              onPreview: () => _previewContent(content),
+              menu: _RowMenu(entries: [
+                _MenuEntry(
+                  label: l10n.edit,
+                  icon: Icons.edit_outlined,
+                  onTap: canEdit ? () => _saveContent(content: content) : null,
                 ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
+                _MenuEntry(
+                  label: content.status == 'published'
+                      ? l10n.adminCmsUnpublishAction
+                      : l10n.adminCmsPublishAction,
+                  icon: content.status == 'published'
+                      ? Icons.unpublished_outlined
+                      : Icons.publish_rounded,
+                  onTap: canPublish ? () => _togglePublish(content) : null,
+                ),
+                _MenuEntry(
+                  label: l10n.delete,
+                  icon: Icons.delete_outline,
+                  destructive: true,
+                  onTap: canDelete ? () => _deleteContent(content) : null,
+                ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+          ],
+        const SizedBox(height: 4),
         AdminPaginationBar(
           summary: l10n.adminPaginationSummary(
               (_contentPagination['page'] as int?) ?? _contentPage,
@@ -2381,12 +2396,24 @@ class _AdminContentManagementScreenState
       final compact = constraints.maxWidth < 720;
       final dropdownWidth = compact ? constraints.maxWidth : 200.0;
       final categoryWidth = compact ? constraints.maxWidth : 220.0;
-      return Column(children: [
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _TabToolbar(
+          summary: l10n.adminCmsQuizCount(
+              (_quizPagination['total'] as int?) ?? _quizzes.length),
+          action: FilledButton.icon(
+            onPressed: canCreate ? () => _saveQuiz() : null,
+            style: _naturalSize,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(l10n.adminCmsAddQuiz),
+          ),
+        ),
+        const SizedBox(height: 12),
         AdminFilterBar(children: [
           SizedBox(
             width: dropdownWidth,
             child: DropdownButtonFormFieldCompat<String>(
               initialValue: _quizStatus,
+              isExpanded: true,
               decoration: InputDecoration(labelText: l10n.adminCmsStatusLabel),
               items: [
                 DropdownMenuItem(
@@ -2407,15 +2434,10 @@ class _AdminContentManagementScreenState
             width: categoryWidth,
             child: DropdownButtonFormFieldCompat<int?>(
               initialValue: _quizCategoryId,
+              isExpanded: true,
               decoration:
                   InputDecoration(labelText: l10n.adminCmsCategoryLabel),
-              items: [
-                DropdownMenuItem<int?>(
-                    value: null, child: Text(l10n.adminCmsAllCategories)),
-                ..._categoriesForSelectedAxis.map((item) =>
-                    DropdownMenuItem<int?>(
-                        value: item.id, child: Text(item.titleEn))),
-              ],
+              items: _categoryFilterItems(context, l10n),
               onChanged: (value) {
                 setState(() {
                   _quizCategoryId = value;
@@ -2425,43 +2447,36 @@ class _AdminContentManagementScreenState
               },
             ),
           ),
-          FilledButton.icon(
-              onPressed: canCreate ? () => _saveQuiz() : null,
-              icon: const Icon(Icons.add),
-              label: Text(l10n.adminCmsAddQuiz)),
         ]),
         const SizedBox(height: 16),
-        Expanded(
-          child: ListView.separated(
-            itemCount: _quizzes.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final quiz = _quizzes[index];
-              return Card(
-                child: ListTile(
-                  title: Text(quiz.titleEn),
-                  subtitle: Text(
-                      '${quiz.questionCount} ${l10n.adminCmsQuestionsLabel} * ${quiz.category?.titleEn ?? l10n.notAvailable}'),
-                  trailing: Wrap(spacing: 8, children: [
-                    _CmsStatusChip(
-                        label: _statusLabel(quiz.status, l10n),
-                        status: quiz.status),
-                    IconButton(
-                        onPressed: () => _previewQuiz(quiz),
-                        icon: const Icon(Icons.visibility_outlined)),
-                    IconButton(
-                        onPressed: canEdit ? () => _saveQuiz(quiz: quiz) : null,
-                        icon: const Icon(Icons.edit_outlined)),
-                    IconButton(
-                        onPressed: canDelete ? () => _deleteQuiz(quiz) : null,
-                        icon: const Icon(Icons.delete_outline)),
-                  ]),
+        if (_quizzes.isEmpty)
+          AdminEmptyState(
+            message: l10n.adminCmsNoQuizzes,
+            icon: Icons.quiz_outlined,
+          )
+        else
+          for (final quiz in _quizzes) ...[
+            _QuizCard(
+              quiz: quiz,
+              statusLabel: _statusLabel(quiz.status, l10n),
+              onPreview: () => _previewQuiz(quiz),
+              menu: _RowMenu(entries: [
+                _MenuEntry(
+                  label: l10n.edit,
+                  icon: Icons.edit_outlined,
+                  onTap: canEdit ? () => _saveQuiz(quiz: quiz) : null,
                 ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
+                _MenuEntry(
+                  label: l10n.delete,
+                  icon: Icons.delete_outline,
+                  destructive: true,
+                  onTap: canDelete ? () => _deleteQuiz(quiz) : null,
+                ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+          ],
+        const SizedBox(height: 4),
         AdminPaginationBar(
           summary: l10n.adminPaginationSummary(
               (_quizPagination['page'] as int?) ?? _quizPage,
@@ -2482,169 +2497,6 @@ class _AdminContentManagementScreenState
         ),
       ]);
     });
-  }
-
-  Widget _buildAxisWorkspace(
-    BuildContext context,
-    AppLocalizations l10n,
-    dynamic admin,
-  ) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final axis = _selectedAxisSummary;
-    final canCreate = admin?.hasPermission('admin.content.create') ?? false;
-    final quickTypeItems = <({String type, IconData icon})>[
-      (type: 'lesson', icon: Icons.menu_book_outlined),
-      (type: 'story', icon: Icons.auto_stories_outlined),
-      (type: 'video', icon: Icons.play_circle_outline_rounded),
-      (type: 'activity', icon: Icons.extension_outlined),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: _axes
-              .map(
-                (axisItem) => _AxisSummaryCard(
-                  axis: axisItem,
-                  selected: axisItem.key == _selectedAxisKey,
-                  onTap: () => _selectAxis(axisItem),
-                ),
-              )
-              .toList(),
-        ),
-        if (axis != null) ...[
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          axis.titleEn,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (axis.titleAr.trim().isNotEmpty)
-                          Text(
-                            axis.titleAr,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                    FilledButton.icon(
-                      onPressed: canCreate ? () => _saveCategory() : null,
-                      icon: const Icon(Icons.create_new_folder_outlined),
-                      label: Text(l10n.adminCmsAddCategory),
-                    ),
-                    FilledButton.icon(
-                      onPressed: canCreate ? () => _saveContent() : null,
-                      icon: const Icon(Icons.note_add_outlined),
-                      label: Text(l10n.adminCmsAddContent),
-                    ),
-                    FilledButton.icon(
-                      onPressed: canCreate ? () => _saveQuiz() : null,
-                      icon: const Icon(Icons.quiz_outlined),
-                      label: Text(l10n.adminCmsAddQuiz),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    _AxisMetricCard(
-                      icon: Icons.folder_copy_outlined,
-                      label: l10n.adminCmsCategoriesTab,
-                      value: axis.categoryCount,
-                    ),
-                    _AxisMetricCard(
-                      icon: Icons.library_books_outlined,
-                      label: l10n.adminCmsContentsTab,
-                      value: axis.contentCount,
-                    ),
-                    _AxisMetricCard(
-                      icon: Icons.quiz_outlined,
-                      label: l10n.adminCmsQuizzesTab,
-                      value: axis.quizCount,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: quickTypeItems
-                      .map(
-                        (entry) => OutlinedButton.icon(
-                          onPressed: canCreate
-                              ? () => _createContentForType(entry.type)
-                              : null,
-                          icon: Icon(entry.icon, size: 18),
-                          label: Text(_contentTypeLabel(entry.type, l10n)),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _AxisQuickFilterChip(
-                      label: l10n.adminCmsContentsTab,
-                      selected: _tabs.index == 1 && _contentType.isEmpty,
-                      onTap: () {
-                        _openTab(1);
-                        setState(() {
-                          _contentType = '';
-                          _contentPage = 1;
-                        });
-                        _loadAll();
-                      },
-                    ),
-                    ...quickTypeItems.map(
-                      (entry) => _AxisQuickFilterChip(
-                        label: _contentTypeLabel(entry.type, l10n),
-                        selected:
-                            _tabs.index == 1 && _contentType == entry.type,
-                        onTap: () => _filterByContentType(entry.type),
-                      ),
-                    ),
-                    _AxisQuickFilterChip(
-                      label: l10n.adminCmsQuizzesTab,
-                      selected: _tabs.index == 2,
-                      onTap: () => _openTab(2),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
   }
 }
 
@@ -2703,8 +2555,82 @@ class _CmsStatusChip extends StatelessWidget {
   }
 }
 
-class _AxisSummaryCard extends StatelessWidget {
-  const _AxisSummaryCard({
+const _contentTypes = ['lesson', 'story', 'video', 'activity'];
+
+IconData _contentTypeIcon(String type) => switch (type) {
+      'lesson' => Icons.menu_book_outlined,
+      'story' => Icons.auto_stories_outlined,
+      'video' => Icons.play_circle_outline_rounded,
+      'activity' => Icons.extension_outlined,
+      _ => Icons.article_outlined,
+    };
+
+IconData _axisIcon(String key) => switch (key) {
+      'educational' => Icons.school_outlined,
+      'behavioral' => Icons.volunteer_activism_outlined,
+      'skillful' => Icons.handyman_outlined,
+      'entertaining' => Icons.celebration_outlined,
+      _ => Icons.category_outlined,
+    };
+
+/// The title in the page language, falling back to the other one.
+String _pickTitle(BuildContext context, String en, String ar) {
+  final arabic = Localizations.localeOf(context).languageCode == 'ar';
+  final first = (arabic ? ar : en).trim();
+  return first.isNotEmpty ? first : (arabic ? en : ar).trim();
+}
+
+/// The three content areas as cards; the chosen one drives every tab.
+class _AxisPicker extends StatelessWidget {
+  const _AxisPicker({
+    required this.axes,
+    required this.selectedKey,
+    required this.compact,
+    required this.onSelect,
+  });
+
+  final List<AdminCmsAxisSummary> axes;
+  final String selectedKey;
+  final bool compact;
+  final ValueChanged<AdminCmsAxisSummary> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [
+      for (final axis in axes)
+        _AxisCard(
+          axis: axis,
+          selected: axis.key == selectedKey,
+          onTap: () => onSelect(axis),
+        ),
+    ];
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, card) in cards.indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            card,
+          ],
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, card) in cards.indexed) ...[
+            if (i > 0) const SizedBox(width: 12),
+            Expanded(child: card),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AxisCard extends StatelessWidget {
+  const _AxisCard({
     required this.axis,
     required this.selected,
     required this.onTap,
@@ -2716,147 +2642,408 @@ class _AxisSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        width: 220,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color:
-              selected ? scheme.primaryContainer : scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
+    final counts = [
+      l10n.adminCmsCategoryCount(axis.categoryCount),
+      l10n.adminCmsContentCount(axis.contentCount),
+      l10n.adminCmsQuizCount(axis.quizCount),
+    ].join(' • ');
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? scheme.primaryContainer : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
             color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 1.5 : 1,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              axis.titleEn,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (axis.titleAr.trim().isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                axis.titleAr,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? scheme.primary
+                        : scheme.primaryContainer.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    _axisIcon(axis.key),
+                    color: selected ? scheme.onPrimary : scheme.primary,
+                  ),
                 ),
-              ),
-            ],
-            const SizedBox(height: 6),
-            Text(
-              '${axis.categoryCount} / ${axis.contentCount} / ${axis.quizCount}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _pickTitle(context, axis.titleEn, axis.titleAr),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: selected
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        counts,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: selected
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected) ...[
+                  const SizedBox(width: 8),
+                  Icon(Icons.check_circle_rounded, color: scheme.primary),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _AxisMetricCard extends StatelessWidget {
-  const _AxisMetricCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+/// "6 categories" on the reading side, the add button on the other.
+class _TabToolbar extends StatelessWidget {
+  const _TabToolbar({required this.summary, required this.action});
 
-  final IconData icon;
-  final String label;
-  final int value;
+  final String summary;
+  final Widget action;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            summary,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        action,
+      ],
+    );
+  }
+}
+
+class _MenuEntry {
+  const _MenuEntry({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool destructive;
+}
+
+/// Row actions behind one "More" button; hidden when none is allowed.
+class _RowMenu extends StatelessWidget {
+  const _RowMenu({required this.entries});
+
+  final List<_MenuEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    if (entries.every((entry) => entry.onTap == null)) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<int>(
+      tooltip: l10n.moreActions,
+      icon: const Icon(Icons.more_vert_rounded),
+      onSelected: (index) => entries[index].onTap?.call(),
+      itemBuilder: (context) => [
+        for (final (i, entry) in entries.indexed)
+          PopupMenuItem<int>(
+            value: i,
+            enabled: entry.onTap != null,
+            child: Row(
+              children: [
+                Icon(
+                  entry.icon,
+                  size: 20,
+                  color: entry.destructive ? scheme.error : null,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  entry.label,
+                  style: entry.destructive
+                      ? TextStyle(color: scheme.error)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CardShell extends StatelessWidget {
+  const _CardShell({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: 180,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 6, 14),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: scheme.outlineVariant),
       ),
+      child: child,
+    );
+  }
+}
+
+class _IconBadge extends StatelessWidget {
+  const _IconBadge({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, color: scheme.primary),
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({required this.category, required this.menu});
+
+  final AdminCmsCategory category;
+  final Widget menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return _CardShell(
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: scheme.primary),
-          ),
+          const _IconBadge(icon: Icons.folder_outlined),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  value.toString(),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  _pickTitle(context, category.titleEn, category.titleAr),
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  label,
+                  '${l10n.adminCmsContentCount(category.contentCount)}'
+                  ' • ${l10n.adminCmsQuizCount(category.quizCount)}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
+          menu,
         ],
       ),
     );
   }
 }
 
-class _AxisQuickFilterChip extends StatelessWidget {
-  const _AxisQuickFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
+class _ContentCard extends StatelessWidget {
+  const _ContentCard({
+    required this.content,
+    required this.typeLabel,
+    required this.typeIcon,
+    required this.statusLabel,
+    required this.onPreview,
+    required this.menu,
   });
 
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final AdminCmsContent content;
+  final String typeLabel;
+  final IconData typeIcon;
+  final String statusLabel;
+  final VoidCallback onPreview;
+  final Widget menu;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? scheme.primaryContainer : scheme.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? scheme.primary : scheme.outlineVariant,
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final description = _pickTitle(
+      context,
+      content.descriptionEn ?? '',
+      content.descriptionAr ?? '',
+    );
+    final category = content.category;
+    final meta = [
+      typeLabel,
+      if (category != null)
+        _pickTitle(context, category.titleEn, category.titleAr),
+      if (content.quizCount > 0) l10n.adminCmsQuizCount(content.quizCount),
+    ].join(' • ');
+    return _CardShell(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _IconBadge(icon: typeIcon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      _pickTitle(context, content.titleEn, content.titleAr),
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    _CmsStatusChip(label: statusLabel, status: content.status),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(meta,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: onPreview,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    icon: const Icon(Icons.visibility_outlined, size: 18),
+                    label: Text(l10n.adminCmsPreviewAction),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? scheme.primary : scheme.onSurface,
-            fontWeight: FontWeight.w600,
+          menu,
+        ],
+      ),
+    );
+  }
+}
+
+class _QuizCard extends StatelessWidget {
+  const _QuizCard({
+    required this.quiz,
+    required this.statusLabel,
+    required this.onPreview,
+    required this.menu,
+  });
+
+  final AdminCmsQuiz quiz;
+  final String statusLabel;
+  final VoidCallback onPreview;
+  final Widget menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final category = quiz.category;
+    final meta = [
+      l10n.adminCmsQuestionCount(quiz.questionCount),
+      if (category != null)
+        _pickTitle(context, category.titleEn, category.titleAr),
+    ].join(' • ');
+    return _CardShell(
+      child: Row(
+        children: [
+          const _IconBadge(icon: Icons.quiz_outlined),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      _pickTitle(context, quiz.titleEn, quiz.titleAr),
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    _CmsStatusChip(label: statusLabel, status: quiz.status),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  meta,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
-        ),
+          IconButton(
+            tooltip: l10n.adminCmsPreviewAction,
+            onPressed: onPreview,
+            icon: const Icon(Icons.visibility_outlined),
+          ),
+          menu,
+        ],
       ),
     );
   }

@@ -1,10 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/providers/plan_provider.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
-import 'package:kinder_world/core/widgets/plan_status_banner.dart';
 import 'package:kinder_world/core/widgets/premium_badge.dart';
 import 'package:kinder_world/core/widgets/premium_section_upsell.dart';
 import 'package:kinder_world/app.dart';
@@ -47,7 +49,8 @@ class _ParentalControlsScreenState
           _settings = Map<String, dynamic>.from(data);
           _sleepMode = data['sleep_mode'] == true;
           _bedtime = _normalizeTime(data['bedtime']?.toString() ?? _bedtime);
-          _wakeTime = _normalizeTime(data['wake_time']?.toString() ?? _wakeTime);
+          _wakeTime =
+              _normalizeTime(data['wake_time']?.toString() ?? _wakeTime);
         });
       }
     } catch (_) {
@@ -122,20 +125,31 @@ class _ParentalControlsScreenState
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            // Cap the reading width on wide screens by growing the side
+            // padding, so the scrollbar stays at the window edge.
+            final sidePadding = math.max(
+              20.0,
+              (constraints.maxWidth - AppBreakpoints.contentMaxWidth) / 2,
+            );
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
+              padding: EdgeInsets.fromLTRB(sidePadding, 0, sidePadding, 24),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_isLoading)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: const LinearProgressIndicator(
-                          color: ParentColors.parentGreenLight,
-                        ),
-                      ),
+                    // Same height loading or not, so the page does not jump.
+                    SizedBox(
+                      height: 4,
+                      child: _isLoading
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: const LinearProgressIndicator(
+                                color: ParentColors.parentGreenLight,
+                              ),
+                            )
+                          : null,
+                    ),
                     const SizedBox(height: 20),
                     Text(
                       l10n.contentRestrictionsAndScreenTime,
@@ -155,10 +169,7 @@ class _ParentalControlsScreenState
                         height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    const PlanStatusBanner(),
                     const SizedBox(height: 24),
-
                     _buildControlSection(
                       l10n.timeRestrictions,
                       Icons.access_time,
@@ -170,9 +181,12 @@ class _ParentalControlsScreenState
                             setState(() => _sleepMode = value);
                             _saveControls();
                           },
+                          icon: Icons.bedtime_outlined,
                         ),
+                        const Divider(height: 1),
                         _buildTimeSetting(l10n.bedtime, _bedtime,
                             isBedtime: true),
+                        const Divider(height: 1),
                         _buildTimeSetting(l10n.wakeTime, _wakeTime,
                             isBedtime: false),
                       ],
@@ -188,7 +202,6 @@ class _ParentalControlsScreenState
                             )
                           : null,
                     ),
-
                   ],
                 ),
               ),
@@ -207,70 +220,92 @@ class _ParentalControlsScreenState
     bool isDimmed = false,
     Widget? footer,
   }) {
-    return Opacity(
-      opacity: isDimmed ? 0.6 : 1.0,
-      child: ParentCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color:
-                        ParentColors.parentGreen.withValuesCompat(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, color: ParentColors.parentGreen, size: 18),
+    // Only the locked controls are dimmed; the heading and the upgrade box
+    // stay at full strength so the offer reads clearly.
+    return ParentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: ParentColors.parentGreen.withValuesCompat(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                    ),
+                child: Icon(icon, color: ParentColors.parentGreen, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                   ),
                 ),
-                if (trailing != null) trailing,
-              ],
-            ),
-            const SizedBox(height: 16),
-            Column(children: controls),
-            if (footer != null) ...[
-              const SizedBox(height: 12),
-              footer,
+              ),
+              if (trailing != null) trailing,
             ],
+          ),
+          const SizedBox(height: 8),
+          Opacity(
+            opacity: isDimmed ? 0.5 : 1.0,
+            child: Column(children: controls),
+          ),
+          if (footer != null) ...[
+            const SizedBox(height: 12),
+            footer,
           ],
-        ),
+        ],
       ),
+    );
+  }
+
+  /// A round tinted icon at the start of a setting row.
+  Widget _rowIcon(IconData icon) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: colors.primary.withValuesCompat(alpha: 0.10),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, size: 18, color: colors.primary),
     );
   }
 
   Widget _buildToggleSetting(
       String title, bool value, ValueChanged<bool> onChanged,
-      {bool enabled = true}) {
+      {bool enabled = true, required IconData icon}) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 10.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: textTheme.bodyMedium,
+          _rowIcon(icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
+          // A white knob on the coloured track, so on and off are easy to
+          // tell apart (the knob used to be the track's own colour).
           Switch(
             value: value,
             onChanged: enabled ? onChanged : null,
+            activeTrackColor: colors.primary,
             thumbColor: WidgetStateProperty.resolveWith(
-              (states) =>
-                  states.contains(WidgetState.selected) ? colors.primary : null,
+              (states) => states.contains(WidgetState.selected)
+                  ? colors.onPrimary
+                  : null,
             ),
           ),
         ],
@@ -283,15 +318,26 @@ class _ParentalControlsScreenState
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 10.0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            title,
-            style: textTheme.bodyMedium,
+          _rowIcon(
+              isBedtime ? Icons.nights_stay_outlined : Icons.wb_sunny_outlined),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
-          TextButton(
+          // The time is a tinted pill, so it reads as something to tap.
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              backgroundColor: colors.primary.withValuesCompat(alpha: 0.10),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            icon: Icon(Icons.schedule_rounded, size: 16, color: colors.primary),
             onPressed: () {
               _showTimePicker(
                 isBedtime,
@@ -307,11 +353,13 @@ class _ParentalControlsScreenState
                 },
               );
             },
-            child: Text(
+            // Times stay "20:00" left to right in Arabic too.
+            label: Text(
               time,
+              textDirection: TextDirection.ltr,
               style: textTheme.bodyMedium?.copyWith(
                 color: colors.primary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
@@ -337,8 +385,7 @@ class _ParentalControlsScreenState
   /// values and legacy 12-hour values like "8:00 PM".
   static String _normalizeTime(String value) {
     final text = value.trim();
-    final ampm =
-        RegExp(r'^(\d{1,2}):(\d{2})\s*([AaPp][Mm])$').firstMatch(text);
+    final ampm = RegExp(r'^(\d{1,2}):(\d{2})\s*([AaPp][Mm])$').firstMatch(text);
     if (ampm != null) {
       var hour = int.parse(ampm.group(1)!);
       final minute = int.parse(ampm.group(2)!);

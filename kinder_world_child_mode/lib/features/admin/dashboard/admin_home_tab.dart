@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/models/admin_analytics_overview.dart';
 import 'package:kinder_world/core/models/admin_audit_log.dart';
@@ -10,6 +10,7 @@ import 'package:kinder_world/core/models/admin_support_ticket.dart';
 import 'package:kinder_world/core/widgets/app_skeleton_widgets.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
+import 'package:kinder_world/features/admin/shared/admin_labels.dart';
 import 'package:kinder_world/features/admin/shared/admin_state_widgets.dart';
 import 'package:kinder_world/router.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
@@ -196,8 +197,8 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
         _snapshot?.pendingTickets.length;
     final activitiesToday =
         (overview?.kpis['activities_today'] as num?)?.toInt();
-    final totalAxisContents = (_snapshot?.axes ?? const <AdminCmsAxisSummary>[])
-        .fold<int>(0, (sum, axis) => sum + axis.contentCount);
+    // Section links only lead somewhere; their numbers repeated the stat
+    // cards above them.
     final actionCards = <_DashboardActionCardData>[
       if (_canOpen(admin, 'admin.users.view'))
         _DashboardActionCardData(
@@ -205,7 +206,6 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
           label: l10n.adminSidebarUsers,
           route: Routes.adminUsers,
           accent: colorScheme.primaryContainer,
-          metric: _formatCompact(totalUsers),
         ),
       if (_canOpen(admin, 'admin.children.view'))
         _DashboardActionCardData(
@@ -213,7 +213,6 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
           label: l10n.adminSidebarChildren,
           route: Routes.adminChildren,
           accent: colorScheme.secondaryContainer,
-          metric: _formatCompact(totalChildren),
         ),
       if (_canOpen(admin, 'admin.content.view'))
         _DashboardActionCardData(
@@ -221,7 +220,6 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
           label: l10n.adminSidebarContent,
           route: Routes.adminContent,
           accent: colorScheme.tertiaryContainer,
-          metric: _formatCompact(totalAxisContents),
         ),
       if (_canOpen(admin, 'admin.analytics.view'))
         _DashboardActionCardData(
@@ -229,7 +227,6 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
           label: l10n.adminSidebarReports,
           route: Routes.adminReports,
           accent: colorScheme.primary.withValuesCompat(alpha: 0.12),
-          metric: _formatCompact(activitiesToday),
         ),
       if (_canOpen(admin, 'admin.support.view'))
         _DashboardActionCardData(
@@ -237,7 +234,6 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
           label: l10n.adminSidebarSupport,
           route: Routes.adminSupport,
           accent: colorScheme.errorContainer,
-          metric: _formatCompact(openTickets),
         ),
       if (_canOpen(admin, 'admin.subscription.view'))
         _DashboardActionCardData(
@@ -272,29 +268,65 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 520;
-        final medium = constraints.maxWidth >= 980;
-        final cardWidth = medium
-            ? (constraints.maxWidth - 24) / 2
-            : compact
-                ? constraints.maxWidth
-                : (constraints.maxWidth - 12) / 2;
+        final pad = compact ? 16.0 : 24.0;
+        // Card widths come from the width inside the page padding. The old
+        // maths used the full width, so two cards never fitted on one row
+        // and every card stacked in a narrow column.
+        final inner = constraints.maxWidth - pad * 2;
+        double columnWidth(double space, int columns) =>
+            (space - 12 * (columns - 1)) / columns;
+        final statWidth = columnWidth(inner, inner >= 760 ? 4 : 2);
+        final linkWidth = columnWidth(
+          inner,
+          // Two to a row even on a phone: nine links one under another
+          // made a long list before the content numbers.
+          inner >= 900
+              ? 3
+              : inner >= 320
+                  ? 2
+                  : 1,
+        );
+        // Axis cards sit inside a section card with 16 padding each side.
+        final axisSpace = inner - 32;
+        final axisWidth = columnWidth(
+          axisSpace,
+          axisSpace >= 840
+              ? 3
+              : axisSpace >= 520
+                  ? 2
+                  : 1,
+        );
+        final feedWidth = inner >= 900 ? columnWidth(inner, 2) : inner;
+
+        Widget heading(String text) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                text,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            );
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(pad),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Greeting, refresh and the admin's role. The section buttons
+              // that used to sit here repeated the sidebar and the links
+              // below, so they are gone.
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(compact ? 20 : 24),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
                       colorScheme.primary,
                       colorScheme.primary.withValuesCompat(alpha: 0.75),
                     ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
                   ),
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -306,7 +338,6 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                       style: theme.textTheme.titleLarge?.copyWith(
                         color: colorScheme.onPrimary,
                         fontWeight: FontWeight.bold,
-                        fontSize: compact ? 24 : null,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -319,10 +350,11 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                             colorScheme.onPrimary.withValuesCompat(alpha: 0.85),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         OutlinedButton.icon(
                           onPressed: _refreshing
@@ -346,54 +378,49 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                               : const Icon(Icons.refresh_rounded, size: 18),
                           label: Text(l10n.adminRefreshTooltip),
                         ),
-                        for (final card in actionCards.take(compact ? 4 : 6))
-                          FilledButton.tonalIcon(
-                            onPressed: () => context.go(card.route),
-                            icon: Icon(card.icon, size: 18),
-                            label: Text(card.label),
+                        for (final role in admin?.roles ?? const <String>[])
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.onPrimary
+                                  .withValuesCompat(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.verified_user_outlined,
+                                  size: 16,
+                                  color: colorScheme.onPrimary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  adminRoleLabel(role, l10n),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: colorScheme.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                       ],
                     ),
-                    if (admin?.roles.isNotEmpty == true) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: admin!.roles.map((role) {
-                          return Chip(
-                            label: Text(
-                              role,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            backgroundColor: colorScheme.onPrimary,
-                            padding: EdgeInsets.zero,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                          );
-                        }).toList(),
-                      ),
-                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 24),
-              Text(
-                l10n.adminSidebarOverview,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
+              heading(l10n.adminSidebarOverview),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
                 children: [
                   _StatCard(
-                    width: cardWidth,
+                    width: statWidth,
                     icon: Icons.people_outline,
                     label: l10n.adminSidebarUsers,
                     value: _formatCompact(totalUsers),
@@ -402,7 +429,7 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                     iconColor: colorScheme.onPrimaryContainer,
                   ),
                   _StatCard(
-                    width: cardWidth,
+                    width: statWidth,
                     icon: Icons.child_care_outlined,
                     label: l10n.adminSidebarChildren,
                     value: _formatCompact(totalChildren),
@@ -411,7 +438,7 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                     iconColor: colorScheme.onSecondaryContainer,
                   ),
                   _StatCard(
-                    width: cardWidth,
+                    width: statWidth,
                     icon: Icons.bolt_outlined,
                     label: l10n.adminAnalyticsActivitiesToday,
                     value: _formatCompact(activitiesToday),
@@ -420,7 +447,7 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                     iconColor: colorScheme.onTertiaryContainer,
                   ),
                   _StatCard(
-                    width: cardWidth,
+                    width: statWidth,
                     icon: Icons.support_agent_outlined,
                     label: l10n.adminSidebarSupport,
                     value: _formatCompact(openTickets),
@@ -432,20 +459,16 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
               ),
               const SizedBox(height: 24),
               if (actionCards.isNotEmpty) ...[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: actionCards.map((card) {
-                        return _DashboardActionCard(
-                          width: cardWidth,
-                          data: card,
-                        );
-                      }).toList(),
-                    ),
-                  ),
+                heading(l10n.adminDashboardSectionsTitle),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: actionCards.map((card) {
+                    return _DashboardActionCard(
+                      width: linkWidth,
+                      data: card,
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 24),
               ],
@@ -471,7 +494,7 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                           (_snapshot?.axes ?? const <AdminCmsAxisSummary>[])
                               .map(
                                 (axis) => _AxisOverviewCard(
-                                  width: cardWidth,
+                                  width: axisWidth,
                                   axis: axis,
                                   categoriesLabel: l10n.adminCmsCategoriesTab,
                                   contentsLabel: l10n.adminCmsContentsTab,
@@ -489,7 +512,7 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                   runSpacing: 12,
                   children: [
                     _SectionCard(
-                      width: cardWidth,
+                      width: feedWidth,
                       title: l10n.adminAuditTitle,
                       icon: Icons.history_rounded,
                       actionLabel: l10n.adminSidebarAudit,
@@ -501,7 +524,7 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
                       ),
                     ),
                     _SectionCard(
-                      width: cardWidth,
+                      width: feedWidth,
                       title: l10n.adminSupportTicketsTitle,
                       icon: Icons.support_agent_outlined,
                       actionLabel: l10n.adminSidebarSupport,
@@ -517,37 +540,41 @@ class _AdminHomeTabState extends ConsumerState<AdminHomeTab> {
               ],
               if (admin?.permissions.isNotEmpty == true) ...[
                 const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Icon(
+                // The permission keys are for checking access, so they stay
+                // folded away until asked for.
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: ExpansionTile(
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    leading: Icon(
                       Icons.verified_user_outlined,
-                      size: 18,
                       color: colorScheme.primary,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
+                    title: Text(
                       l10n.adminDashboardPermissionsTitle,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: admin!.permissions.map((permission) {
-                        return Chip(
-                          label: Text(permission),
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                        );
-                      }).toList(),
-                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: admin!.permissions.map((permission) {
+                          return Chip(
+                            label: Text(
+                              permission,
+                              textDirection: TextDirection.ltr,
+                            ),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                          );
+                        }).toList(),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -646,14 +673,12 @@ class _DashboardActionCardData {
     required this.label,
     required this.route,
     required this.accent,
-    this.metric,
   });
 
   final IconData icon;
   final String label;
   final String route;
   final Color accent;
-  final String? metric;
 }
 
 class _DashboardActionCard extends StatelessWidget {
@@ -669,6 +694,9 @@ class _DashboardActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    // Two to a row on a phone: tighter padding and no chevron, so a name
+    // like "المستخدمون" stays on one line instead of breaking mid-word.
+    final narrow = width < 240;
 
     return SizedBox(
       width: width,
@@ -676,7 +704,7 @@ class _DashboardActionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: () => context.go(data.route),
         child: Ink(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(narrow ? 12 : 16),
           decoration: BoxDecoration(
             color: colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
@@ -687,7 +715,7 @@ class _DashboardActionCard extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: EdgeInsets.all(narrow ? 8 : 10),
                 decoration: BoxDecoration(
                   color: data.accent,
                   borderRadius: BorderRadius.circular(12),
@@ -698,32 +726,24 @@ class _DashboardActionCard extends StatelessWidget {
                   size: 20,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: narrow ? 10 : 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if ((data.metric ?? '').isNotEmpty)
-                      Text(
-                        data.metric!,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    Text(
-                      data.label,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  data.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              Icon(
-                Icons.arrow_forward_rounded,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
-              ),
+              if (!narrow)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
             ],
           ),
         ),
@@ -847,7 +867,7 @@ class _AuditFeed extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                margin: const EdgeInsets.only(top: 6, right: 8),
+                margin: const EdgeInsetsDirectional.only(top: 6, end: 8),
                 decoration: BoxDecoration(
                   color: colorScheme.primary,
                   shape: BoxShape.circle,
@@ -857,8 +877,11 @@ class _AuditFeed extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Action keys like "user.disable" read left to right
+                    // even on an Arabic page.
                     Text(
-                      '${log.action} - ${log.entityType}',
+                      '${log.action} · ${log.entityType}',
+                      textDirection: TextDirection.ltr,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -873,7 +896,7 @@ class _AuditFeed extends StatelessWidget {
                     ),
                     if (log.timestamp != null)
                       Text(
-                        _formatDate(log.timestamp!),
+                        _formatDate(context, log.timestamp!),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurface
                               .withValuesCompat(alpha: 0.45),
@@ -897,11 +920,9 @@ class _AuditFeed extends StatelessWidget {
         '-';
   }
 
-  String _formatDate(String raw) {
-    final date = DateTime.tryParse(raw)?.toLocal();
-    if (date == null) return raw;
-    return DateFormat('MMM d, h:mm a').format(date);
-  }
+  /// In the app language ("17 نوفمبر، 9:30 ص"), not always English.
+  String _formatDate(BuildContext context, String raw) =>
+      adminDateLabel(context, raw);
 }
 
 class _SupportQueue extends StatelessWidget {
@@ -1010,6 +1031,11 @@ class _AxisOverviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    // Lead with the name in the app language; the other one goes under it.
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final english = axis.titleEn.isNotEmpty ? axis.titleEn : axis.key;
+    final title = arabic && axis.titleAr.isNotEmpty ? axis.titleAr : english;
+    final subtitle = arabic ? english : axis.titleAr;
 
     return SizedBox(
       width: width,
@@ -1029,15 +1055,15 @@ class _AxisOverviewCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                axis.titleEn.isNotEmpty ? axis.titleEn : axis.key,
+                title,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              if (axis.titleAr.isNotEmpty) ...[
+              if (subtitle.isNotEmpty && subtitle != title) ...[
                 const SizedBox(height: 4),
                 Text(
-                  axis.titleAr,
+                  subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

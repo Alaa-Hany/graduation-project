@@ -6,7 +6,9 @@ import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/router.dart';
-import 'package:kinder_world/core/utils/color_compat.dart';
+import 'package:kinder_world/core/constants/app_constants.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 
 class UserTypeSelectionScreen extends ConsumerStatefulWidget {
   const UserTypeSelectionScreen({super.key});
@@ -154,7 +156,6 @@ class _UserTypeSelectionScreenState
     final l10n = AppLocalizations.of(context)!;
     final auth = context.authTheme;
     final textTheme = context.text;
-    final childTheme = context.childTheme;
 
     return PopScope(
       canPop: false,
@@ -168,367 +169,288 @@ class _UserTypeSelectionScreenState
       child: Scaffold(
         backgroundColor: auth.pageBackground,
         body: SafeArea(
-          child: Column(
-            children: [
-              // â”€â”€ Header â”€â”€
-              FadeTransition(
-                opacity: _headerFade,
-                child: SlideTransition(
-                  position: _headerSlide,
+          child: KwMaxWidth(
+            maxWidth: 560,
+            child: Column(
+              children: [
+                FadeTransition(
+                  opacity: _headerFade,
+                  child: SlideTransition(
+                    position: _headerSlide,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                        AppSpacing.lg,
+                        0,
+                      ),
+                      child: Column(
+                        children: [
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: IconButton(
+                              onPressed: () =>
+                                  context.appBack(fallback: Routes.welcome),
+                              tooltip: MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
+                              icon: const BackButtonIcon(),
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            l10n.whoIsUsingKinderWorld,
+                            textAlign: TextAlign.center,
+                            style: textTheme.headlineMedium?.copyWith(
+                              color: auth.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            l10n.selectUserTypeSubtitle,
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: auth.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
                     child: Column(
                       children: [
-                        // Back button row
-                        Row(
-                          children: [
-                            _CircleBackButton(
-                              onTap: () =>
-                                  context.appBack(fallback: Routes.welcome),
+                        // Child first: it is the door most visitors use, and
+                        // the only one a child should be drawn to.
+                        Flexible(
+                          flex: 6,
+                          child: FadeTransition(
+                            opacity: _childFade,
+                            child: SlideTransition(
+                              position: _childSlide,
+                              child: _ChildDoor(
+                                title: l10n.childMode,
+                                description: l10n.childModeDescription,
+                                onTap: () => _selectUserType('child'),
+                              ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          l10n.whoIsUsingKinderWorld,
-                          textAlign: TextAlign.center,
-                          style: textTheme.displayMedium?.copyWith(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w900,
-                            color: auth.textPrimary,
-                            letterSpacing: -0.8,
-                            height: 1.2,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.selectUserTypeSubtitle,
-                          textAlign: TextAlign.center,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontSize: 14,
-                            color: auth.textMuted,
-                            height: 1.5,
+                        const SizedBox(height: AppSpacing.lg),
+                        Flexible(
+                          flex: 4,
+                          child: FadeTransition(
+                            opacity: _parentFade,
+                            child: SlideTransition(
+                              position: _parentSlide,
+                              child: _ParentDoor(
+                                title: l10n.parentMode,
+                                description: l10n.parentModeDescription,
+                                onTap: () => _selectUserType('parent'),
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-              const SizedBox(height: 28),
+/// Child entry: the splash sky with the two kids. Bright and big.
+class _ChildDoor extends StatelessWidget {
+  const _ChildDoor({
+    required this.title,
+    required this.description,
+    required this.onTap,
+  });
 
-              // â”€â”€ Role panels â”€â”€
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  child: Column(
-                    children: [
-                      // Parent panel
-                      Expanded(
-                        child: FadeTransition(
-                          opacity: _parentFade,
-                          child: SlideTransition(
-                            position: _parentSlide,
-                            child: _RolePanel(
-                              title: l10n.parentMode,
-                              description: l10n.parentModeDescription,
-                              icon: Icons.shield_rounded,
-                              secondaryIcon: Icons.bar_chart_rounded,
-                              tertiaryIcon: Icons.family_restroom_rounded,
-                              gradientColors: [
-                                auth.brandDeep,
-                                auth.brand,
-                                auth.brandLight,
-                              ],
-                              accentColor: auth.brandLight,
-                              tag: l10n.secureAndStructured,
-                              tagIcon: Icons.verified_rounded,
-                              isPressed: _pressedPanel == 'parent',
-                              onTap: () => _selectUserType('parent'),
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 300),
+      child: StickerCard(
+        onTap: onTap,
+        semanticLabel: title,
+        color: ChildPalette.skyTop,
+        edgeColor: ChildPalette.violet.edge,
+        padding: EdgeInsets.zero,
+        clip: true,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [ChildPalette.skyTop, ChildPalette.skyBottom],
+            ),
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final mascotHeight =
+                  (constraints.maxHeight * 0.78).clamp(90.0, 260.0);
+              return Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.xxl,
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                        AppSpacing.lg,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  title,
+                                  style: textTheme.headlineSmall?.copyWith(
+                                    color: ChildPalette.ink,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                color: ChildPalette.violet.fill,
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            description,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: ChildPalette.inkSoft,
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      end: AppSpacing.md,
+                    ),
+                    child: KwMascot(height: mascotHeight),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Parent entry: quiet surface card, no gradient.
+class _ParentDoor extends StatelessWidget {
+  const _ParentDoor({
+    required this.title,
+    required this.description,
+    required this.onTap,
+  });
+
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 140),
+      child: KwPressable(
+        onTap: onTap,
+        semanticLabel: title,
+        focusRadius: AppRadius.lg,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Icon(
+                      Icons.shield_rounded,
+                      color: scheme.onPrimaryContainer,
+                      size: 28,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: textTheme.titleLarge?.copyWith(
+                          color: scheme.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      // Child panel
-                      Expanded(
-                        child: FadeTransition(
-                          opacity: _childFade,
-                          child: SlideTransition(
-                            position: _childSlide,
-                            child: _RolePanel(
-                              title: l10n.childMode,
-                              description: l10n.childModeDescription,
-                              icon: Icons.auto_awesome_rounded,
-                              secondaryIcon: Icons.sports_esports_rounded,
-                              tertiaryIcon: Icons.emoji_events_rounded,
-                              gradientColors: [
-                                childTheme.kindness,
-                                auth.child,
-                                auth.childLight,
-                              ],
-                              accentColor: auth.childBackground,
-                              tag: l10n.funAndPlayful,
-                              tagIcon: Icons.star_rounded,
-                              isPressed: _pressedPanel == 'child',
-                              onTap: () => _selectUserType('child'),
-                            ),
-                          ),
+                      Text(
+                        description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// _RolePanel â€” dramatic gradient panel for each role
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-class _RolePanel extends StatelessWidget {
-  final String title;
-  final String description;
-  final IconData icon;
-  final IconData secondaryIcon;
-  final IconData tertiaryIcon;
-  final List<Color> gradientColors;
-  final Color accentColor;
-  final String tag;
-  final IconData tagIcon;
-  final bool isPressed;
-  final VoidCallback onTap;
-
-  const _RolePanel({
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.secondaryIcon,
-    required this.tertiaryIcon,
-    required this.gradientColors,
-    required this.accentColor,
-    required this.tag,
-    required this.tagIcon,
-    required this.isPressed,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedScale(
-      scale: isPressed ? 0.96 : 1.0,
-      duration: const Duration(milliseconds: 150),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: gradientColors,
-              stops: const [0.0, 0.5, 1.0],
+                const SizedBox(width: AppSpacing.sm),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
             ),
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: gradientColors.first.withValuesCompat(alpha: 0.40),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-                spreadRadius: -4,
-              ),
-            ],
           ),
-          child: Stack(
-            children: [
-              // â”€â”€ Decorative circles â”€â”€
-              Positioned(
-                top: -30,
-                right: -30,
-                child: Container(
-                  width: 130,
-                  height: 130,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValuesCompat(alpha: 0.08),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -20,
-                left: -20,
-                child: Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValuesCompat(alpha: 0.06),
-                  ),
-                ),
-              ),
-              // â”€â”€ Floating secondary icons â”€â”€
-              Positioned(
-                top: 16,
-                right: 60,
-                child: Icon(
-                  secondaryIcon,
-                  size: 20,
-                  color: Colors.white.withValuesCompat(alpha: 0.20),
-                ),
-              ),
-              Positioned(
-                bottom: 20,
-                right: 24,
-                child: Icon(
-                  tertiaryIcon,
-                  size: 24,
-                  color: Colors.white.withValuesCompat(alpha: 0.18),
-                ),
-              ),
-
-              // â”€â”€ Main content â”€â”€
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Row(
-                  children: [
-                    // Icon area
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValuesCompat(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withValuesCompat(alpha: 0.30),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValuesCompat(alpha: 0.10),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Icon(icon, size: 36, color: Colors.white),
-                    ),
-                    const SizedBox(width: 20),
-
-                    // Text content
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // Tag badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValuesCompat(alpha: 0.20),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(tagIcon,
-                                    size: 11,
-                                    color: Colors.white
-                                        .withValuesCompat(alpha: 0.9)),
-                                const SizedBox(width: 4),
-                                Text(
-                                  tag,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white
-                                        .withValuesCompat(alpha: 0.9),
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: -0.5,
-                              height: 1.1,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            description,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.white.withValuesCompat(alpha: 0.80),
-                              height: 1.4,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Arrow
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValuesCompat(alpha: 0.20),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.arrow_forward_rounded,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// _CircleBackButton
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-class _CircleBackButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _CircleBackButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.authTheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: auth.inputBackground,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          Icons.arrow_back_rounded,
-          size: 20,
-          color: auth.textMuted,
         ),
       ),
     );

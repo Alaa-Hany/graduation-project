@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
@@ -6,10 +7,13 @@ import 'package:kinder_world/core/models/admin_rbac_models.dart';
 import 'package:kinder_world/core/models/admin_user.dart';
 import 'package:kinder_world/features/admin/auth/admin_auth_provider.dart';
 import 'package:kinder_world/features/admin/management/admin_management_repository.dart';
+import 'package:kinder_world/features/admin/shared/admin_filter_bar.dart';
 import 'package:kinder_world/features/admin/shared/admin_form_dialog.dart';
+import 'package:kinder_world/features/admin/shared/admin_labels.dart';
 import 'package:kinder_world/features/admin/shared/admin_permission_placeholder.dart';
 import 'package:kinder_world/features/admin/shared/admin_state_widgets.dart';
 import 'package:kinder_world/features/admin/shared/admin_table_widgets.dart';
+import 'package:kinder_world/features/admin/users/admin_user_badges.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 import 'package:kinder_world/core/widgets/material_compat.dart';
 
@@ -47,11 +51,38 @@ class _AdminAdminManagementScreenState
   AdminRoleRecord? _selectedRole;
   AdminPermissionsPayload? _permissionsPayload;
 
+  /// The ticks on the open role, saved only when the admin presses Save.
+  Set<int> _draftPermissionIds = {};
+
+  int _tab = 0;
+  bool _compact = false;
+  final _adminDetailsKey = GlobalKey();
+  final _roleDetailsKey = GlobalKey();
+
+  // Buttons take the theme's full width; let them keep their own size.
+  static final _naturalSize =
+      ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 44)));
+
   @override
   void initState() {
     super.initState();
     _loadUsers();
     _loadRoles();
+  }
+
+  Set<int> _permissionIdsOf(AdminRoleRecord? role) {
+    final payload = _permissionsPayload;
+    if (role == null || payload == null) return {};
+    return {
+      for (final permission in payload.items)
+        if (role.permissions.contains(permission.name)) permission.id,
+    };
+  }
+
+  String? _roleDescription(AdminRoleRecord role, AppLocalizations l10n) {
+    final known = l10n.adminRoleDescription(role.name);
+    if (known != null) return known;
+    return role.description.trim().isEmpty ? null : role.description;
   }
 
   Future<void> _loadUsers({int? selectId}) async {
@@ -129,6 +160,7 @@ class _AdminAdminManagementScreenState
         _roles = roles;
         _permissionsPayload = permissions;
         _selectedRole = selected;
+        _draftPermissionIds = _permissionIdsOf(selected);
         _loadingRoles = false;
         _roleDetailLoading = false;
       });
@@ -143,6 +175,11 @@ class _AdminAdminManagementScreenState
         _roleDetailLoading = false;
       });
     }
+  }
+
+  void _refreshAll() {
+    _loadUsers();
+    _loadRoles();
   }
 
   Future<void> _selectAdmin(int adminUserId, {bool quiet = false}) async {
@@ -183,6 +220,7 @@ class _AdminAdminManagementScreenState
         );
     setState(() {
       _selectedRole = placeholder;
+      _draftPermissionIds = _permissionIdsOf(placeholder);
       _roleDetailLoading = true;
       _roleDetailError = null;
       if (!quiet) {
@@ -196,6 +234,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       setState(() {
         _selectedRole = role;
+        _draftPermissionIds = _permissionIdsOf(role);
         _roleDetailLoading = false;
       });
     } catch (e) {
@@ -205,6 +244,29 @@ class _AdminAdminManagementScreenState
         _roleDetailLoading = false;
       });
     }
+  }
+
+  /// On a phone the details sit under the list, so bring them into view.
+  Future<void> _reveal(GlobalKey key) async {
+    if (!mounted || !_compact) return;
+    final target = key.currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  Future<void> _openAdmin(int adminUserId) async {
+    await _selectAdmin(adminUserId);
+    await _reveal(_adminDetailsKey);
+  }
+
+  Future<void> _openRole(int roleId) async {
+    await _selectRole(roleId);
+    await _reveal(_roleDetailsKey);
   }
 
   String _describeError(Object error) {
@@ -278,24 +340,26 @@ class _AdminAdminManagementScreenState
                       ),
                       const SizedBox(height: 8),
                       ..._roles.map(
-                        (role) => CheckboxListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          value: selectedRoleIds.contains(role.id),
-                          title: Text(role.name),
-                          subtitle: role.description.isEmpty
-                              ? null
-                              : Text(role.description),
-                          onChanged: (value) {
-                            setDialogState(() {
-                              if (value ?? false) {
-                                selectedRoleIds.add(role.id);
-                              } else {
-                                selectedRoleIds.remove(role.id);
-                              }
-                            });
-                          },
-                        ),
+                        (role) {
+                          final description = _roleDescription(role, l10n);
+                          return CheckboxListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            value: selectedRoleIds.contains(role.id),
+                            title: Text(adminRoleLabel(role.name, l10n)),
+                            subtitle:
+                                description == null ? null : Text(description),
+                            onChanged: (value) {
+                              setDialogState(() {
+                                if (value ?? false) {
+                                  selectedRoleIds.add(role.id);
+                                } else {
+                                  selectedRoleIds.remove(role.id);
+                                }
+                              });
+                            },
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -338,8 +402,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -428,8 +491,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -456,6 +518,11 @@ class _AdminAdminManagementScreenState
                 child: Text(l10n.cancel),
               ),
               FilledButton(
+                style: enabled
+                    ? null
+                    : FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.error,
+                      ),
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(
                   enabled
@@ -487,8 +554,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -507,11 +573,13 @@ class _AdminAdminManagementScreenState
               title: Text(l10n.adminAdminsAssignRoleTitle),
               content: DropdownButtonFormFieldCompat<int>(
                 initialValue: selectedRoleId,
+                isExpanded: true,
+                decoration: const InputDecoration(border: OutlineInputBorder()),
                 items: availableRoles
                     .map(
                       (role) => DropdownMenuItem<int>(
                         value: role.id,
-                        child: Text(role.name),
+                        child: Text(adminRoleLabel(role.name, l10n)),
                       ),
                     )
                     .toList(),
@@ -553,8 +621,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -567,7 +634,8 @@ class _AdminAdminManagementScreenState
           builder: (context) => AlertDialog(
             title: Text(l10n.adminAdminsRemoveRoleTitle),
             content: Text(
-              l10n.adminAdminsRemoveRoleConfirm(role.name),
+              l10n.adminAdminsRemoveRoleConfirm(
+                  adminRoleLabel(role.name, l10n)),
             ),
             actions: [
               TextButton(
@@ -575,6 +643,9 @@ class _AdminAdminManagementScreenState
                 child: Text(l10n.cancel),
               ),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                ),
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(
                   l10n.adminAdminsRemoveRoleAction,
@@ -603,8 +674,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -683,8 +753,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -762,8 +831,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -791,8 +859,7 @@ class _AdminAdminManagementScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
+          content: Text(l10n.adminAdminsActionFailedMessage(_describeError(e))),
         ),
       );
     }
@@ -805,206 +872,224 @@ class _AdminAdminManagementScreenState
       return const AdminPermissionPlaceholder();
     }
     final l10n = AppLocalizations.of(context)!;
+    final busy = _loadingUsers || _loadingRoles;
     return DefaultTabController(
       length: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AdminPageHeader(
-              title: l10n.adminAdminsTitle,
-              subtitle: l10n.adminAdminsSubtitle,
-              actions: [
-                OutlinedButton.icon(
-                  onPressed: _loadUsers,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(l10n.retry),
+      initialIndex: _tab,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _compact = constraints.maxWidth < 760;
+          final wide = constraints.maxWidth >= 900;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(_compact ? 16 : 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AdminPageHeader(
+                      title: l10n.adminAdminsTitle,
+                      subtitle: l10n.adminAdminsSubtitle,
+                      actions: [
+                        if (_tab == 0)
+                          FilledButton.icon(
+                            onPressed: _showCreateAdminDialog,
+                            style: _naturalSize,
+                            icon: const Icon(Icons.person_add_alt_1_rounded,
+                                size: 18),
+                            label: Text(l10n.adminAdminsCreateAction),
+                          )
+                        else
+                          FilledButton.icon(
+                            onPressed: _showCreateRoleDialog,
+                            style: _naturalSize,
+                            icon: const Icon(Icons.add_moderator_outlined,
+                                size: 18),
+                            label: Text(l10n.adminAdminsCreateRoleAction),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: busy ? null : _refreshAll,
+                          style: _naturalSize,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(l10n.adminRefreshTooltip),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TabBar(
+                        isScrollable: true,
+                        onTap: (index) => setState(() => _tab = index),
+                        tabs: [
+                          Tab(text: l10n.adminAdminsUsersTab),
+                          Tab(text: l10n.adminAdminsRolesTab),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_tab == 0)
+                      ..._buildUsersTab(context, l10n, currentAdmin, wide)
+                    else
+                      ..._buildRolesTab(context, l10n, wide),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TabBar(
-              isScrollable: true,
-              tabs: [
-                Tab(text: l10n.adminAdminsUsersTab),
-                Tab(text: l10n.adminAdminsRolesTab),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _buildUsersTab(context, l10n, currentAdmin),
-                  _buildRolesTab(context, l10n),
-                ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildUsersTab(
+  List<Widget> _buildUsersTab(
     BuildContext context,
     AppLocalizations l10n,
     AdminUser? currentAdmin,
+    bool wide,
   ) {
+    // On a phone the bar stacks its fields; let each take the bar's width.
+    final searchWidth = _compact ? double.infinity : 280.0;
+    final fieldWidth = _compact ? double.infinity : 200.0;
+    final fieldDecoration = InputDecoration(
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+    );
+    final Widget body;
     if (_loadingUsers) {
-      return const AdminLoadingState();
-    }
-    if (_usersError != null) {
-      return AdminErrorState(message: _usersError!, onRetry: _loadUsers);
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1100;
-        final compact = constraints.maxWidth < 720;
-        final fieldWidth = compact ? constraints.maxWidth : 260.0;
-        final dropdownWidth = compact ? constraints.maxWidth : 200.0;
-        final list = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: fieldWidth,
-                  child: TextFormField(
-                    initialValue: _search,
-                    decoration: InputDecoration(
-                      labelText: l10n.adminAdminsSearchLabel,
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                    onFieldSubmitted: (value) {
-                      setState(() {
-                        _search = value.trim();
-                        _page = 1;
-                      });
-                      _loadUsers();
-                    },
-                  ),
-                ),
-                SizedBox(
-                  width: dropdownWidth,
-                  child: DropdownButtonFormFieldCompat<String>(
-                    initialValue: _status,
-                    isDense: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.adminAdminsStatusFilter,
-                      prefixIcon:
-                          const Icon(Icons.filter_list_rounded, size: 18),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8)),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'all',
-                        child: Text(l10n.adminUsersStatusAll),
-                      ),
-                      DropdownMenuItem(
-                        value: 'active',
-                        child: Text(l10n.adminUsersStatusActive),
-                      ),
-                      DropdownMenuItem(
-                        value: 'disabled',
-                        child: Text(l10n.adminUsersStatusDisabled),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _status = value ?? 'all';
-                        _page = 1;
-                      });
-                      _loadUsers();
-                    },
-                  ),
-                ),
-                FilledButton.icon(
-                  onPressed: _showCreateAdminDialog,
-                  icon: const Icon(Icons.person_add_alt_1),
-                  label: Text(l10n.adminAdminsCreateAction),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _loadUsers,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(l10n.retry),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ..._adminUsers.map(
-              (adminUser) => Card(
-                color: _selectedAdmin?.id == adminUser.id
-                    ? Theme.of(context)
-                        .colorScheme
-                        .primaryContainer
-                        .withValuesCompat(alpha: 0.35)
-                    : null,
-                child: ListTile(
-                  onTap: () => _selectAdmin(adminUser.id),
-                  title: Text(adminUser.email),
-                  subtitle: Text(
-                    '${adminUser.name.isEmpty ? '-' : adminUser.name}\n${adminUser.roles.join(', ')}',
-                  ),
-                  isThreeLine: true,
-                  trailing: _StatusChip(
-                    active: adminUser.isActive,
-                    activeLabel: l10n.adminUsersStatusActive,
-                    disabledLabel: l10n.adminUsersStatusDisabled,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            AdminPaginationBar(
-              summary: l10n.adminPaginationSummary(
-                (_adminPagination['page'] as int?) ?? _page,
-                (_adminPagination['total_pages'] as int?) ?? 1,
-                (_adminPagination['total'] as int?) ?? _adminUsers.length,
-              ),
-              hasPrevious: (_adminPagination['has_previous'] as bool?) ?? false,
-              hasNext: (_adminPagination['has_next'] as bool?) ?? false,
-              previousLabel: l10n.adminPaginationPrevious,
-              nextLabel: l10n.adminPaginationNext,
-              onPrevious: () {
-                setState(() => _page -= 1);
-                _loadUsers();
-              },
-              onNext: () {
-                setState(() => _page += 1);
-                _loadUsers();
-              },
+      body = const AdminLoadingState();
+    } else if (_usersError != null) {
+      body = AdminErrorState(message: _usersError!, onRetry: _loadUsers);
+    } else if (_adminUsers.isEmpty) {
+      body = AdminEmptyState(
+        message: l10n.adminAdminsNoItems,
+        icon: Icons.manage_accounts_outlined,
+      );
+    } else {
+      final list = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, adminUser) in _adminUsers.indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _AdminRow(
+              admin: adminUser,
+              isYou: currentAdmin?.id == adminUser.id,
+              selected: _selectedAdmin?.id == adminUser.id,
+              onTap: () => _openAdmin(adminUser.id),
             ),
           ],
-        );
-        final detail = _buildAdminDetail(context, l10n, currentAdmin);
-        if (!wide) {
-          return SingleChildScrollView(
-            child: Column(
+        ],
+      );
+      final detail = _buildAdminDetail(context, l10n, currentAdmin);
+      body = wide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 5, child: list),
+                const SizedBox(width: 16),
+                Expanded(flex: 6, child: detail),
+              ],
+            )
+          : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [list, const SizedBox(height: 16), detail],
+            );
+    }
+    return [
+      AdminFilterBar(
+        children: [
+          SizedBox(
+            width: searchWidth,
+            child: TextFormField(
+              initialValue: _search,
+              textInputAction: TextInputAction.search,
+              decoration: fieldDecoration.copyWith(
+                hintText: l10n.adminAdminsSearchLabel,
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              ),
+              onFieldSubmitted: (value) {
+                setState(() {
+                  _search = value.trim();
+                  _page = 1;
+                });
+                _loadUsers();
+              },
             ),
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 5, child: SingleChildScrollView(child: list)),
-            const SizedBox(width: 16),
-            Expanded(flex: 4, child: SingleChildScrollView(child: detail)),
-          ],
-        );
-      },
+          ),
+          SizedBox(
+            width: fieldWidth,
+            child: DropdownButtonFormFieldCompat<String>(
+              initialValue: _status,
+              isExpanded: true,
+              isDense: true,
+              decoration: fieldDecoration.copyWith(
+                labelText: l10n.adminAdminsStatusFilter,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: 'all',
+                  child: Text(l10n.adminUsersStatusAll),
+                ),
+                DropdownMenuItem(
+                  value: 'active',
+                  child: Text(l10n.adminUsersStatusActive),
+                ),
+                DropdownMenuItem(
+                  value: 'disabled',
+                  child: Text(l10n.adminUsersStatusDisabled),
+                ),
+              ],
+              onChanged: (value) {
+                setState(() {
+                  _status = value ?? 'all';
+                  _page = 1;
+                });
+                _loadUsers();
+              },
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      body,
+      if (!_loadingUsers && _usersError == null && _adminUsers.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        AdminPaginationBar(
+          summary: l10n.adminPaginationSummary(
+            (_adminPagination['page'] as int?) ?? _page,
+            (_adminPagination['total_pages'] as int?) ?? 1,
+            (_adminPagination['total'] as int?) ?? _adminUsers.length,
+          ),
+          hasPrevious: (_adminPagination['has_previous'] as bool?) ?? false,
+          hasNext: (_adminPagination['has_next'] as bool?) ?? false,
+          previousLabel: l10n.adminPaginationPrevious,
+          nextLabel: l10n.adminPaginationNext,
+          onPrevious: () {
+            setState(() => _page -= 1);
+            _loadUsers();
+          },
+          onNext: () {
+            setState(() => _page += 1);
+            _loadUsers();
+          },
+        ),
+      ],
+    ];
+  }
+
+  Widget _detailFrame(BuildContext context, GlobalKey key, Widget child) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: key,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: child,
     );
   }
 
@@ -1014,387 +1099,835 @@ class _AdminAdminManagementScreenState
     AdminUser? currentAdmin,
   ) {
     final adminUser = _selectedAdmin;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final Widget body;
     if (adminUser == null) {
-      return AdminEmptyState(
+      body = AdminEmptyState(
         message: l10n.adminAdminsNoSelection,
         icon: Icons.manage_accounts_outlined,
       );
-    }
-    if (_adminDetailLoading) {
-      return const Card(
-        child: AdminLoadingState(padding: EdgeInsets.all(24)),
+    } else if (_adminDetailLoading) {
+      body = const AdminLoadingState(padding: EdgeInsets.all(24));
+    } else if (_adminDetailError != null) {
+      body = AdminErrorState(
+        message: _adminDetailError!,
+        onRetry: () => _selectAdmin(adminUser.id),
       );
-    }
-    if (_adminDetailError != null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: AdminErrorState(
-            message: _adminDetailError!,
-            onRetry: () => _selectAdmin(adminUser.id),
-          ),
-        ),
-      );
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    adminUser.email,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
+    } else {
+      final isYou = currentAdmin?.id == adminUser.id;
+      final hasName = adminUser.name.trim().isNotEmpty;
+      final canAssign =
+          _roles.any((role) => !adminUser.roles.contains(role.name));
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _Avatar(name: adminUser.name, email: adminUser.email, radius: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasName ? adminUser.name : adminUser.email,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (hasName)
+                      Text(
+                        adminUser.email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                  ],
                 ),
-                _StatusChip(
-                  active: adminUser.isActive,
-                  activeLabel: l10n.adminUsersStatusActive,
-                  disabledLabel: l10n.adminUsersStatusDisabled,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${l10n.adminAdminsNameField}: ${adminUser.name.isEmpty ? l10n.notAvailable : adminUser.name}',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            Text(
-              '${l10n.adminAdminsIdLabel}: ${adminUser.id}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValuesCompat(alpha: 0.6),
-                  ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.adminAdminsRolesSection,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: adminUser.roles.map((roleName) {
-                final role = _roles.cast<AdminRoleRecord?>().firstWhere(
-                      (item) => item?.name == roleName,
-                      orElse: () => null,
-                    );
-                return InputChip(
-                  label: Text(roleName),
-                  onDeleted:
-                      role == null ? null : () => _removeRole(adminUser, role),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => _showAssignRoleDialog(adminUser),
-                  icon: const Icon(Icons.add_moderator_outlined, size: 18),
-                  label: Text(l10n.adminAdminsAssignRoleAction),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _showEditAdminDialog(adminUser),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: Text(l10n.adminAdminsEditAction),
-                ),
-                OutlinedButton.icon(
-                  onPressed: adminUser.isActive
-                      ? () => _setAdminEnabled(adminUser, false)
-                      : () => _setAdminEnabled(adminUser, true),
-                  icon: Icon(
-                    adminUser.isActive
-                        ? Icons.block_outlined
-                        : Icons.check_circle_outline,
-                    size: 18,
-                  ),
-                  label: Text(
-                    adminUser.isActive
-                        ? l10n.adminAdminsDisableAction
-                        : l10n.adminAdminsEnableAction,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.adminAdminsPermissionsSection,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: adminUser.permissions
-                  .map((permission) => Chip(
-                        label: Text(permission),
-                        labelStyle: Theme.of(context).textTheme.bodySmall,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ))
-                  .toList(),
-            ),
-            if (currentAdmin?.id == adminUser.id) ...[
-              const SizedBox(height: 16),
-              Text(
-                l10n.adminAdminsCurrentAdminHint,
-                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              AdminUserStatusPill(isActive: adminUser.isActive),
+              if (isYou) _YouPill(label: l10n.adminAdminsYou),
+            ],
+          ),
+          if (adminUser.createdAt != null || adminUser.updatedAt != null) ...[
+            const SizedBox(height: 16),
+            _InfoGrid(entries: [
+              if (adminUser.createdAt != null)
+                (
+                  l10n.adminAdminsAddedOn,
+                  adminDateLabel(context, adminUser.createdAt!,
+                      withTime: false),
+                ),
+              if (adminUser.updatedAt != null)
+                (
+                  l10n.adminAdminsUpdatedOn,
+                  adminDateLabel(context, adminUser.updatedAt!),
+                ),
+            ]),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRolesTab(BuildContext context, AppLocalizations l10n) {
-    if (_loadingRoles) {
-      return const AdminLoadingState();
-    }
-    if (_rolesError != null) {
-      return AdminErrorState(message: _rolesError!, onRetry: _loadRoles);
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1100;
-        final list = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                FilledButton.icon(
-                  onPressed: _showCreateRoleDialog,
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.adminAdminsCreateRoleAction),
-                ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _showEditAdminDialog(adminUser),
+                style: _naturalSize,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(l10n.adminAdminsEditAction),
+              ),
+              if (adminUser.isActive)
+                TextButton.icon(
+                  onPressed: () => _setAdminEnabled(adminUser, false),
+                  style: _naturalSize.merge(
+                    TextButton.styleFrom(foregroundColor: scheme.error),
+                  ),
+                  icon: const Icon(Icons.block_rounded, size: 18),
+                  label: Text(l10n.adminAdminsDisableAction),
+                )
+              else
                 OutlinedButton.icon(
-                  onPressed: _loadRoles,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(l10n.retry),
+                  onPressed: () => _setAdminEnabled(adminUser, true),
+                  style: _naturalSize,
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: Text(l10n.adminAdminsEnableAction),
                 ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _SectionTitle(
+            title: l10n.adminAdminsRolesSection,
+            count: adminUser.roles.length,
+          ),
+          const SizedBox(height: 10),
+          if (adminUser.roles.isEmpty)
+            Text(
+              l10n.adminAdminsNoRoles,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final roleName in adminUser.roles)
+                  Builder(builder: (context) {
+                    final role = _roles.cast<AdminRoleRecord?>().firstWhere(
+                          (item) => item?.name == roleName,
+                          orElse: () => null,
+                        );
+                    return InputChip(
+                      avatar: Icon(Icons.shield_outlined,
+                          size: 16, color: scheme.primary),
+                      label: Text(adminRoleLabel(roleName, l10n)),
+                      deleteButtonTooltipMessage:
+                          l10n.adminAdminsRemoveRoleAction,
+                      onDeleted: role == null
+                          ? null
+                          : () => _removeRole(adminUser, role),
+                    );
+                  }),
               ],
             ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed:
+                  canAssign ? () => _showAssignRoleDialog(adminUser) : null,
+              style: _naturalSize,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(l10n.adminAdminsAssignRoleAction),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionTitle(title: l10n.adminAdminsPermissionsSection),
+          const SizedBox(height: 10),
+          _PermissionSummary(
+            names: adminUser.permissions,
+            all: _permissionsPayload?.items,
+          ),
+          if (isYou) ...[
             const SizedBox(height: 16),
-            ..._roles.map(
-              (role) => Card(
-                color: _selectedRole?.id == role.id
-                    ? Theme.of(context)
-                        .colorScheme
-                        .primaryContainer
-                        .withValuesCompat(alpha: 0.35)
-                    : null,
-                child: ListTile(
-                  onTap: () => _selectRole(role.id),
-                  title: Text(role.name),
-                  subtitle: Text(
-                    '${role.description.isEmpty ? '-' : role.description}\n${l10n.adminRoleStats(role.permissionCount, role.adminCount)}',
-                  ),
-                  isThreeLine: true,
-                ),
-              ),
-            ),
+            _Note(text: l10n.adminAdminsCurrentAdminHint),
           ],
-        );
-        final detail = _buildRoleDetail(context, l10n);
-        if (!wide) {
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [list, const SizedBox(height: 16), detail],
-            ),
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 4, child: SingleChildScrollView(child: list)),
-            const SizedBox(width: 16),
-            Expanded(flex: 5, child: SingleChildScrollView(child: detail)),
-          ],
-        );
-      },
+        ],
+      );
+    }
+    return _detailFrame(context, _adminDetailsKey, body);
+  }
+
+  List<Widget> _buildRolesTab(
+    BuildContext context,
+    AppLocalizations l10n,
+    bool wide,
+  ) {
+    if (_loadingRoles) {
+      return const [AdminLoadingState()];
+    }
+    if (_rolesError != null) {
+      return [AdminErrorState(message: _rolesError!, onRetry: _loadRoles)];
+    }
+    if (_roles.isEmpty) {
+      return [
+        AdminEmptyState(
+          message: l10n.adminAdminsNoRoleSelection,
+          icon: Icons.security_outlined,
+        ),
+      ];
+    }
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, role) in _roles.indexed) ...[
+          if (i > 0) const SizedBox(height: 10),
+          _RoleRow(
+            role: role,
+            description: _roleDescription(role, l10n),
+            selected: _selectedRole?.id == role.id,
+            onTap: () => _openRole(role.id),
+          ),
+        ],
+      ],
     );
+    final detail = _buildRoleDetail(context, l10n);
+    if (!wide) return [list, const SizedBox(height: 16), detail];
+    return [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(flex: 5, child: list),
+          const SizedBox(width: 16),
+          Expanded(flex: 6, child: detail),
+        ],
+      ),
+    ];
   }
 
   Widget _buildRoleDetail(BuildContext context, AppLocalizations l10n) {
     final role = _selectedRole;
     final permissionsPayload = _permissionsPayload;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final Widget body;
     if (role == null || permissionsPayload == null) {
-      return AdminEmptyState(
+      body = AdminEmptyState(
         message: l10n.adminAdminsNoRoleSelection,
         icon: Icons.security_outlined,
       );
-    }
-    if (_roleDetailLoading) {
-      return const Card(
-        child: AdminLoadingState(padding: EdgeInsets.all(24)),
+    } else if (_roleDetailLoading) {
+      body = const AdminLoadingState(padding: EdgeInsets.all(24));
+    } else if (_roleDetailError != null) {
+      body = AdminErrorState(
+        message: _roleDetailError!,
+        onRetry: () => _selectRole(role.id),
       );
-    }
-    if (_roleDetailError != null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: AdminErrorState(
-            message: _roleDetailError!,
-            onRetry: () => _selectRole(role.id),
-          ),
-        ),
+    } else {
+      final description = _roleDescription(role, l10n);
+      final changed = !setEquals(_draftPermissionIds, _permissionIdsOf(role));
+      final groups = _groupByArea(
+        permissionsPayload.items,
+        (permission) => permission.name,
       );
-    }
-    final selectedPermissionIds = permissionsPayload.items
-        .where((permission) => role.permissions.contains(permission.name))
-        .map((permission) => permission.id)
-        .toSet();
-    return StatefulBuilder(
-      builder: (context, setRoleState) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      role.name,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _showEditRoleDialog(role),
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: Text(l10n.adminAdminsEditRoleAction),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                role.description.isEmpty ? '-' : role.description,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValuesCompat(alpha: 0.7),
-                    ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.adminAdminsPermissionsSection,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              ...permissionsPayload.groups.entries.map(
-                (entry) => Column(
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        entry.key.toUpperCase(),
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                  letterSpacing: 0.5,
-                                ),
-                      ),
+                    Text(
+                      adminRoleLabel(role.name, l10n),
+                      style: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: 8),
-                    ...entry.value.map(
-                      (permission) => CheckboxListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        value: selectedPermissionIds.contains(permission.id),
-                        title: Text(permission.name),
-                        subtitle: permission.description.isEmpty
-                            ? null
-                            : Text(permission.description),
-                        onChanged: (value) {
-                          setRoleState(() {
-                            if (value ?? false) {
-                              selectedPermissionIds.add(permission.id);
-                            } else {
-                              selectedPermissionIds.remove(permission.id);
-                            }
-                          });
-                        },
+                    if (description != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        description,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
+                    ],
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.adminRoleStats(
+                          role.permissionCount, role.adminCount),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
-                    const Divider(height: 24),
                   ],
                 ),
               ),
-              FilledButton.icon(
-                onPressed: () =>
-                    _saveRolePermissions(role, selectedPermissionIds),
-                icon: const Icon(Icons.save_outlined, size: 18),
-                label: Text(l10n.adminAdminsSavePermissionsAction),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: l10n.adminAdminsEditRoleAction,
+                onPressed: () => _showEditRoleDialog(role),
+                icon: const Icon(Icons.edit_outlined),
               ),
             ],
           ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: _SectionTitle(title: l10n.adminAdminsPermissionsSection),
+              ),
+              Text(
+                l10n.adminAdminsPermissionsPicked(
+                  _draftPermissionIds.length,
+                  permissionsPayload.items.length,
+                ),
+                style: theme.textTheme.labelMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final (area, permissions) in groups) ...[
+            Text(
+              _areaLabel(area, l10n),
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final permission in permissions)
+                  FilterChip(
+                    label: Text(_actionLabel(permission.name, l10n)),
+                    tooltip: permission.description.isEmpty
+                        ? null
+                        : permission.description,
+                    selected: _draftPermissionIds.contains(permission.id),
+                    onSelected: (value) {
+                      setState(() {
+                        if (value) {
+                          _draftPermissionIds.add(permission.id);
+                        } else {
+                          _draftPermissionIds.remove(permission.id);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.icon(
+              onPressed: changed
+                  ? () => _saveRolePermissions(role, {..._draftPermissionIds})
+                  : null,
+              style: _naturalSize,
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: Text(l10n.adminAdminsSavePermissionsAction),
+            ),
+          ),
+        ],
+      );
+    }
+    return _detailFrame(context, _roleDetailsKey, body);
+  }
+}
+
+// --- Permission names -------------------------------------------------------
+//
+// The API sends "admin.<area>.<action>" keys. They read as an area heading
+// ("Content") with short actions under it ("View", "Publish").
+
+const _areaOrder = [
+  'content',
+  'users',
+  'children',
+  'support',
+  'subscription',
+  'reports',
+  'analytics',
+  'audit',
+  'diagnostics',
+  'settings',
+  'admins',
+];
+
+const _actionOrder = [
+  'view',
+  'create',
+  'edit',
+  'publish',
+  'reply',
+  'close',
+  'ban',
+  'override',
+  'manage',
+  'delete',
+];
+
+(String, String)? _permissionParts(String name) {
+  final parts = name.split('.');
+  if (parts.length != 3 || parts.first != 'admin') return null;
+  return (parts[1], parts[2]);
+}
+
+int _rank(List<String> order, String key) {
+  final index = order.indexOf(key);
+  return index < 0 ? order.length : index;
+}
+
+String _areaLabel(String area, AppLocalizations l10n) =>
+    l10n.adminPermissionArea(area) ?? area;
+
+/// "admin.content.publish" → "Publish". Names that don't follow the
+/// pattern come back whole so nothing is hidden.
+String _actionLabel(String name, AppLocalizations l10n) {
+  final parts = _permissionParts(name);
+  if (parts == null) return name;
+  return l10n.adminPermissionAction(parts.$2) ?? parts.$2;
+}
+
+/// Groups permissions by area, areas and actions in a steady order.
+List<(String, List<T>)> _groupByArea<T>(
+  Iterable<T> items,
+  String Function(T) nameOf,
+) {
+  final groups = <String, List<T>>{};
+  for (final item in items) {
+    final area = _permissionParts(nameOf(item))?.$1 ?? 'other';
+    groups.putIfAbsent(area, () => []).add(item);
+  }
+  for (final list in groups.values) {
+    list.sort((a, b) {
+      final actionA = _permissionParts(nameOf(a))?.$2 ?? nameOf(a);
+      final actionB = _permissionParts(nameOf(b))?.$2 ?? nameOf(b);
+      return _rank(_actionOrder, actionA)
+          .compareTo(_rank(_actionOrder, actionB));
+    });
+  }
+  final areas = groups.keys.toList()
+    ..sort((a, b) => _rank(_areaOrder, a).compareTo(_rank(_areaOrder, b)));
+  return [for (final area in areas) (area, groups[area]!)];
+}
+
+// --- Pieces -----------------------------------------------------------------
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.name, required this.email, this.radius = 20});
+
+  final String name;
+  final String email;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final source = name.trim().isNotEmpty ? name.trim() : email;
+    final initial = source.isEmpty ? '?' : source.characters.first;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: scheme.primaryContainer,
+      child: Text(
+        initial.toUpperCase(),
+        style: TextStyle(
+          color: scheme.onPrimaryContainer,
+          fontWeight: FontWeight.bold,
+          fontSize: radius * 0.75,
         ),
       ),
     );
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
-    required this.active,
-    required this.activeLabel,
-    required this.disabledLabel,
+class _YouPill extends StatelessWidget {
+  const _YouPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = Theme.of(context).colorScheme.tertiary;
+    return AdminUserPill(
+      icon: Icons.person_rounded,
+      label: label,
+      foreground: tone,
+      background: tone.withValuesCompat(alpha: 0.12),
+    );
+  }
+}
+
+class _RolePill extends StatelessWidget {
+  const _RolePill({required this.role});
+
+  final String role;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final tone = Theme.of(context).colorScheme.primary;
+    return AdminUserPill(
+      icon: Icons.shield_outlined,
+      label: adminRoleLabel(role, l10n),
+      foreground: tone,
+      background: tone.withValuesCompat(alpha: 0.1),
+    );
+  }
+}
+
+/// A tappable list card with the selected look the other admin lists use.
+class _SelectableCard extends StatelessWidget {
+  const _SelectableCard({
+    required this.selected,
+    required this.onTap,
+    required this.child,
   });
 
-  final bool active;
-  final String activeLabel;
-  final String disabledLabel;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: active ? scheme.primaryContainer : scheme.errorContainer,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        active ? activeLabel : disabledLabel,
-        style: TextStyle(
-          color: active ? scheme.primary : scheme.error,
-          fontWeight: FontWeight.w700,
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected
+            ? scheme.primaryContainer.withValuesCompat(alpha: 0.45)
+            : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.all(14), child: child),
         ),
       ),
     );
+  }
+}
+
+class _AdminRow extends StatelessWidget {
+  const _AdminRow({
+    required this.admin,
+    required this.isYou,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AdminUser admin;
+  final bool isYou;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final hasName = admin.name.trim().isNotEmpty;
+    return _SelectableCard(
+      selected: selected,
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Avatar(name: admin.name, email: admin.email),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hasName ? admin.name : admin.email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                if (hasName)
+                  Text(
+                    admin.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final role in admin.roles) _RolePill(role: role),
+                    if (admin.roles.isEmpty)
+                      Text(
+                        l10n.adminAdminsNoRoles,
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
+                    // Active is the norm; only call out the exception.
+                    if (!admin.isActive)
+                      const AdminUserStatusPill(isActive: false),
+                    if (isYou) _YouPill(label: l10n.adminAdminsYou),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoleRow extends StatelessWidget {
+  const _RoleRow({
+    required this.role,
+    required this.description,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AdminRoleRecord role;
+  final String? description;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onSurfaceVariant;
+    return _SelectableCard(
+      selected: selected,
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValuesCompat(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.shield_outlined, color: scheme.primary, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  adminRoleLabel(role.name, l10n),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                if (description != null)
+                  Text(
+                    description!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                const SizedBox(height: 6),
+                Text(
+                  l10n.adminRoleStats(role.permissionCount, role.adminCount),
+                  style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What an admin may do, by area. Everything reads as one line.
+class _PermissionSummary extends StatelessWidget {
+  const _PermissionSummary({required this.names, required this.all});
+
+  final List<String> names;
+  final List<AdminPermissionRecord>? all;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (names.isEmpty) {
+      return Text(
+        l10n.adminAdminsNoPermissions,
+        style: theme.textTheme.bodyMedium
+            ?.copyWith(color: scheme.onSurfaceVariant),
+      );
+    }
+    final every = all;
+    if (every != null &&
+        every.isNotEmpty &&
+        every.every((permission) => names.contains(permission.name))) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: AdminUserPill(
+          icon: Icons.verified_user_rounded,
+          label: l10n.adminAdminsAllPermissions,
+          foreground: scheme.primary,
+          background: scheme.primary.withValuesCompat(alpha: 0.1),
+        ),
+      );
+    }
+    final separator =
+        Directionality.of(context) == TextDirection.rtl ? '، ' : ', ';
+    return _InfoGrid(entries: [
+      for (final (area, list) in _groupByArea(names, (name) => name))
+        (
+          _areaLabel(area, l10n),
+          list.map((name) => _actionLabel(name, l10n)).join(separator),
+        ),
+    ]);
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValuesCompat(alpha: 0.6),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lock_outline_rounded,
+              size: 18, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.count});
+
+  final String title;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+        if (count != null) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$count',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Labelled facts, two per row when there is room.
+class _InfoGrid extends StatelessWidget {
+  const _InfoGrid({required this.entries});
+
+  final List<(String, String)> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(builder: (context, constraints) {
+      const gap = 12.0;
+      final columns = constraints.maxWidth >= 300 ? 2 : 1;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: 12,
+        children: [
+          for (final (label, value) in entries)
+            SizedBox(
+              width: width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    });
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:kinder_world/app.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/models/privacy_settings.dart';
 import 'package:kinder_world/core/navigation/app_navigation_controller.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/widgets/parent_design_system.dart';
 import 'package:kinder_world/features/parent_mode/safety/ai_buddy_safety_alerts_card.dart';
@@ -110,10 +113,21 @@ class _SafetyDashboardScreenState extends ConsumerState<SafetyDashboardScreen> {
               );
             }
 
+            // Cap the reading width on wide screens by growing the side
+            // padding, so the scrollbar stays at the window edge.
+            final sidePadding = math.max(
+              20.0,
+              (MediaQuery.sizeOf(context).width -
+                      AppBreakpoints.contentMaxWidth) /
+                  2,
+            );
             return RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.symmetric(
+                  horizontal: sidePadding,
+                  vertical: 20,
+                ),
                 children: [
                   ParentCard(
                     backgroundColor:
@@ -173,47 +187,51 @@ class _SafetyDashboardScreenState extends ConsumerState<SafetyDashboardScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      SizedBox(
-                        width: (MediaQuery.sizeOf(context).width - 52) / 2,
-                        child: ParentStatCard(
-                          value: '${data.todayScreenTimeMinutes}',
+                  // Two per row on phones, all four in one row once there is
+                  // room; sized from the space the list gives, not the window.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 10.0;
+                      final columns = constraints.maxWidth >= 600 ? 4 : 2;
+                      final cardWidth =
+                          ((constraints.maxWidth - gap * (columns - 1)) /
+                                  columns)
+                              .floorToDouble();
+                      final cards = [
+                        ParentStatCard(
+                          value: l10n.minutesShort(data.todayScreenTimeMinutes),
                           label: l10n.screenTime,
                           icon: Icons.timer_outlined,
                           color: context.rewardColor,
                         ),
-                      ),
-                      SizedBox(
-                        width: (MediaQuery.sizeOf(context).width - 52) / 2,
-                        child: ParentStatCard(
+                        ParentStatCard(
                           value: '${data.unreadAlertsCount}',
                           label: l10n.notifications,
                           icon: Icons.notification_important_outlined,
                           color: context.warningColor,
                         ),
-                      ),
-                      SizedBox(
-                        width: (MediaQuery.sizeOf(context).width - 52) / 2,
-                        child: ParentStatCard(
+                        ParentStatCard(
                           value: '${data.children.length}',
                           label: l10n.childProfiles,
                           icon: Icons.child_care_outlined,
                           color: parent.primary,
                         ),
-                      ),
-                      SizedBox(
-                        width: (MediaQuery.sizeOf(context).width - 52) / 2,
-                        child: ParentStatCard(
+                        ParentStatCard(
                           value: '${data.openSupportTicketsCount}',
                           label: l10n.support,
                           icon: Icons.support_agent_rounded,
                           color: context.infoColor,
                         ),
-                      ),
-                    ],
+                      ];
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final card in cards)
+                            SizedBox(width: cardWidth, child: card),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
                   _StatusSection(data: data),
@@ -264,7 +282,7 @@ class _StatusSection extends StatelessWidget {
             icon: Icons.shield_outlined,
             title: l10n.parentalControls,
             subtitle:
-                '${data.controls.hoursPerDay}h/day \u2022 ${data.controls.sleepMode ? data.controls.bedtime : l10n.inactiveLabel}',
+                '${l10n.hoursPerDayShort(data.controls.hoursPerDay)} \u2022 ${data.controls.sleepMode ? '\u2066${data.controls.bedtime}\u2069' : l10n.inactiveLabel}',
             status: data.controls.hasActiveProtection
                 ? ParentBadgeStatus.active
                 : ParentBadgeStatus.inactive,
@@ -312,8 +330,8 @@ class _ActivitySection extends StatelessWidget {
           const SizedBox(height: 16),
           _MetricTile(
             title: l10n.screenTimeReport,
-            value: _formatMinutes(data.weeklyScreenTimeMinutes),
-            subtitle: '${data.todayScreenTimeMinutes} min',
+            value: _formatMinutes(l10n, data.weeklyScreenTimeMinutes),
+            subtitle: l10n.minutesToday(data.todayScreenTimeMinutes),
             icon: Icons.timer_rounded,
             color: context.rewardColor,
           ),
@@ -366,9 +384,10 @@ class _AlertsSection extends StatelessWidget {
             ...alerts.map((alert) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
+                // The alert's own title leads; the internal type id
+                // ("SCREEN_TIME_LIMIT") is only used to pick the icon.
                 child: _MetricTile(
-                  title: alert.title,
-                  value: alert.type.replaceAll('_', ' '),
+                  value: alert.title,
                   subtitle: alert.body,
                   icon: _alertIcon(alert.type),
                   color: context.warningColor,
@@ -456,10 +475,10 @@ class _QuickActionsSection extends StatelessWidget {
             title: l10n.quickActions,
             subtitle: l10n.safety,
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          const SizedBox(height: 8),
+          // A list of rows instead of five solid buttons: lighter to scan,
+          // and each row says where it leads with a chevron.
+          Column(
             children: [
               _ActionButton(
                 label: l10n.parentalControls,
@@ -552,14 +571,14 @@ class _StatusRow extends StatelessWidget {
 
 class _MetricTile extends StatelessWidget {
   const _MetricTile({
-    required this.title,
+    this.title,
     required this.value,
     required this.subtitle,
     required this.icon,
     required this.color,
   });
 
-  final String title;
+  final String? title;
   final String value;
   final String subtitle;
   final IconData icon;
@@ -592,14 +611,16 @@ class _MetricTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12,
+                if (title case final title?) ...[
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
+                  const SizedBox(height: 4),
+                ],
                 Text(
                   value,
                   style: const TextStyle(
@@ -637,24 +658,44 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.tonalIcon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 18),
-      label: Text(label),
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsetsDirectional.only(start: 4, end: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: colors.primary.withValuesCompat(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, size: 19, color: colors.primary),
+      ),
+      title: Text(
+        label,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      // chevron_right is mirrored in Arabic, so it points the way to go.
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        color: colors.onSurfaceVariant,
+      ),
     );
   }
 }
 
-String _formatMinutes(int totalMinutes) {
+/// "45 د", "5 س", "5 س 40 د" in Arabic; "45 min", "5 h 40 min" in English.
+String _formatMinutes(AppLocalizations l10n, int totalMinutes) {
   if (totalMinutes < 60) {
-    return '${totalMinutes}m';
+    return l10n.minutesShort(math.max(0, totalMinutes));
   }
   final hours = totalMinutes ~/ 60;
   final minutes = totalMinutes % 60;
   if (minutes == 0) {
-    return '${hours}h';
+    return l10n.hoursShort(hours);
   }
-  return '${hours}h ${minutes}m';
+  return '${l10n.hoursShort(hours)} ${l10n.minutesShort(minutes)}';
 }
 
 String _timeAgo(BuildContext context, DateTime timestamp) {

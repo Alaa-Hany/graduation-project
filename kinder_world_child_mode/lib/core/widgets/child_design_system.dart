@@ -4,6 +4,8 @@
 // Used across Home, Learn, Play, AI Buddy, and Profile screens.
 
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/localization/app_localizations.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 
@@ -63,12 +65,13 @@ class ChildSectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  color: colors.onSurface,
-                  letterSpacing: -0.3,
-                ),
+            style: AppFonts.childHeading(
+              Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 19,
+                    color: colors.onSurface,
+                  ),
+            ),
           ),
         ),
         if (actionLabel != null && onAction != null)
@@ -303,7 +306,7 @@ class ChildStreakBadge extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            '$streak day${streak == 1 ? '' : 's'}',
+            AppLocalizations.of(context)!.streakDaysBadge(streak),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
@@ -536,7 +539,13 @@ class _TypingDotsIndicatorState extends State<TypingDotsIndicator>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctrl.loopUnlessReduced(context);
   }
 
   @override

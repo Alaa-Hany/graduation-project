@@ -15,7 +15,9 @@ import 'package:kinder_world/core/providers/auth_controller.dart';
 import 'package:kinder_world/core/providers/maintenance_mode_provider.dart';
 import 'package:kinder_world/core/providers/child_session_controller.dart';
 import 'package:kinder_world/core/services/child_profiles_view_service.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/core/utils/email_validation.dart';
 import 'package:kinder_world/core/widgets/avatar_view.dart';
 import 'package:kinder_world/core/widgets/picture_password_row.dart';
@@ -201,8 +203,7 @@ class _ChildLoginScreenState extends ConsumerState<ChildLoginScreen> {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     final isInMaintenance = ref.read(maintenanceModeProvider);
-    final displayMessage =
-        isInMaintenance ? l10n.maintenanceMode : message;
+    final displayMessage = isInMaintenance ? l10n.maintenanceMode : message;
 
     setState(() {
       _isLoading = false;
@@ -643,7 +644,8 @@ class _ChildLoginScreenState extends ConsumerState<ChildLoginScreen> {
                                                         .colorScheme
                                                         .onSurfaceVariant,
                                                   ),
-                                                  if (option.unlockLevel != null)
+                                                  if (option.unlockLevel !=
+                                                      null)
                                                     Text(
                                                       'LV${option.unlockLevel}',
                                                       style: TextStyle(
@@ -948,68 +950,98 @@ class _ChildLoginScreenState extends ConsumerState<ChildLoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
+    final brightness = Theme.of(context).brightness;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        leading: _isLoading
-            ? const SizedBox.shrink()
-            : AppBackButton(
-                fallback: Routes.selectUserType,
-                icon: Icons.arrow_back,
-                iconSize: 24,
-              ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 20),
-              Text(
-                l10n.childLogin,
-                style: TextStyle(
-                  fontSize: AppConstants.largeFontSize * 1.2,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.chooseProfileToContinue,
-                style: TextStyle(
-                  fontSize: AppConstants.fontSize,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 40),
-              FutureBuilder<List<ChildProfile>>(
-                future: _childrenFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(40.0),
-                        child: CircularProgressIndicator(
-                          color: Theme.of(context).colorScheme.primary,
+      body: ChildSkyBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.xxl,
+            ),
+            child: KwMaxWidth(
+              maxWidth: AppBreakpoints.formMaxWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Inside the width-capped column, so on wide screens the
+                  // arrow sits with the form instead of the far corner.
+                  SizedBox(
+                    height: 56,
+                    child: _isLoading
+                        ? null
+                        : Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: AppBackButton(
+                              fallback: Routes.selectUserType,
+                              icon: Icons.arrow_back,
+                              iconSize: 24,
+                              color: ChildPalette.text(brightness),
+                            ),
+                          ),
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.childLogin,
+                              style: textTheme.headlineMedium?.copyWith(
+                                color: ChildPalette.text(brightness),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              l10n.chooseProfileToContinue,
+                              style: textTheme.bodyLarge?.copyWith(
+                                color: ChildPalette.textSoft(brightness),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  }
+                      const KwMascot(
+                        height: 130,
+                        motion: KwMascotMotion.wave,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  FutureBuilder<List<ChildProfile>>(
+                    future: _childrenFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(40.0),
+                            child: CircularProgressIndicator(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        );
+                      }
 
-                  if (snapshot.hasError) {
-                    return _buildErrorState(l10n);
-                  }
+                      if (snapshot.hasError) {
+                        return _buildErrorState(l10n);
+                      }
 
-                  final children = ref
-                      .read(childProfilesViewServiceProvider)
-                      .dedupeChildren(snapshot.data ?? const <ChildProfile>[]);
-                  return _buildLoginFlow(l10n, children);
-                },
+                      final children = ref
+                          .read(childProfilesViewServiceProvider)
+                          .dedupeChildren(
+                              snapshot.data ?? const <ChildProfile>[]);
+                      return _buildLoginFlow(l10n, children);
+                    },
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

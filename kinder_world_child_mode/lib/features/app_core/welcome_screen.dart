@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kinder_world/core/localization/app_localizations.dart';
+import 'package:kinder_world/core/constants/app_constants.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
+import 'package:kinder_world/core/widgets/kw_components.dart';
 import 'package:kinder_world/core/widgets/auth_widgets.dart';
 import 'package:kinder_world/router.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
@@ -74,57 +77,58 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final size = MediaQuery.of(context).size;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final textTheme = theme.textTheme;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: Column(
-        children: [
-          FadeTransition(
-            opacity: _heroFade,
-            child: SlideTransition(
-              position: _heroSlide,
-              child: _HeroHeader(screenHeight: size.height),
-            ),
+      body: SafeArea(
+        // One scroll view for the whole page: the old fixed header kept a
+        // third of a phone screen and pushed the button below the fold.
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.xxl,
           ),
-          Expanded(
-            child: FadeTransition(
-              opacity: _contentFade,
-              child: SlideTransition(
-                position: _contentSlide,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
+          child: KwMaxWidth(
+            maxWidth: AppBreakpoints.formMaxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FadeTransition(
+                  opacity: _heroFade,
+                  child: SlideTransition(
+                    position: _heroSlide,
+                    child: const _WelcomeHero(),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                FadeTransition(
+                  opacity: _contentFade,
+                  child: SlideTransition(
+                    position: _contentSlide,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
                           l10n.welcomeTitle,
                           style: textTheme.headlineMedium?.copyWith(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
                             color: colors.onSurface,
-                            letterSpacing: -0.8,
-                            height: 1.1,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpacing.sm),
                         Text(
                           l10n.welcomeSubtitle,
                           style: textTheme.bodyLarge?.copyWith(
-                            fontSize: 16,
                             color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                            height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        _FeatureGrid(l10n: l10n),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: AppSpacing.xl),
+                        _FeatureList(l10n: l10n),
+                        const SizedBox(height: AppSpacing.xxl),
                         GradientButton(
                           label: l10n.getStarted,
                           onPressed: () => context.go(Routes.selectUserType),
@@ -139,14 +143,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                             size: 18,
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpacing.md),
                         Center(
                           child: TextButton(
                             onPressed: () => context.push(Routes.parentLogin),
-                            child: RichText(
-                              text: TextSpan(
-                                style: textTheme.bodyMedium
-                                    ?.copyWith(fontSize: 14),
+                            child: Text.rich(
+                              TextSpan(
                                 children: [
                                   TextSpan(
                                     text: l10n.alreadyHaveAccount,
@@ -166,319 +168,151 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Center(
-                          child: Text(
-                            l10n.coppaGdprNote,
-                            style: textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
                       ],
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _HeroHeader extends StatelessWidget {
-  final double screenHeight;
-  const _HeroHeader({required this.screenHeight});
+/// The splash sky with the two kids: the same picture the app opens with,
+/// instead of repeating the app name the title already says.
+class _WelcomeHero extends StatelessWidget {
+  const _WelcomeHero();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final headerHeight = screenHeight * 0.30;
-    final gradientColors = [
-      colors.primary,
-      Color.lerp(colors.primary, colors.secondary, 0.35)!,
-      Color.lerp(colors.primary, colors.tertiary, 0.5)!,
-    ];
-
-    return Container(
-      height: headerHeight,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradientColors,
+    final brightness = Theme.of(context).brightness;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.xxl),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: ChildPalette.skyGradient(brightness),
+          ),
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -30,
-            right: -30,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colors.onPrimary.withValuesCompat(alpha: 0.07),
-              ),
-            ),
+        child: const Padding(
+          padding: EdgeInsets.only(top: AppSpacing.lg),
+          child: Center(
+            child: KwMascot(height: 170, motion: KwMascotMotion.wave),
           ),
-          Positioned(
-            bottom: -20,
-            left: -20,
-            child: Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colors.onPrimary.withValuesCompat(alpha: 0.06),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: colors.shadow.withValuesCompat(alpha: 0.15),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
-                      child: Image.asset(
-                        'assets/icons/kinderworld-logo.png',
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(
-                          Icons.child_care_rounded,
-                          size: 44,
-                          color: colors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    AppLocalizations.of(context)!.appTitle,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      color: colors.onPrimary,
-                      letterSpacing: -0.5,
-                      shadows: [
-                        Shadow(
-                          color: colors.shadow.withValuesCompat(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    AppLocalizations.of(context)!.splashTagline,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: colors.onPrimary.withValuesCompat(alpha: 0.85),
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _FeatureGrid extends StatelessWidget {
+class _FeatureList extends StatelessWidget {
+  const _FeatureList({required this.l10n});
+
   final AppLocalizations l10n;
-  const _FeatureGrid({required this.l10n});
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final childTheme = context.childTheme;
-    final features = [
+    final features = <_FeatureItem>[
       _FeatureItem(
         icon: Icons.school_rounded,
         label: l10n.educational,
         description: l10n.interactiveLessons,
         color: colors.primary,
-        gradientColors: [
-          colors.primary,
-          Color.lerp(colors.primary, colors.tertiary, 0.35)!,
-        ],
       ),
       _FeatureItem(
         icon: Icons.sports_esports_rounded,
         label: l10n.funGames,
         description: l10n.learnThroughPlay,
         color: childTheme.fun,
-        gradientColors: [
-          childTheme.fun,
-          Color.lerp(childTheme.fun, colors.secondary, 0.45)!,
-        ],
       ),
       _FeatureItem(
         icon: Icons.psychology_rounded,
         label: l10n.aiPowered,
         description: l10n.personalizedForChild,
         color: childTheme.kindness,
-        gradientColors: [
-          childTheme.kindness,
-          Color.lerp(childTheme.kindness, colors.tertiary, 0.35)!,
-        ],
       ),
       _FeatureItem(
         icon: Icons.shield_rounded,
         label: l10n.safe,
         description: l10n.coppaGdprCompliant,
         color: childTheme.success,
-        gradientColors: [
-          childTheme.success,
-          Color.lerp(childTheme.success, colors.primary, 0.35)!,
-        ],
       ),
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 380;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: features.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            mainAxisExtent: compact ? 132 : 122,
-          ),
-          itemBuilder: (context, index) => _FeatureCard(
-            item: features[index],
-            compact: compact,
-          ),
-        );
-      },
+    return Column(
+      children: [
+        for (var i = 0; i < features.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.md),
+          _FeatureRow(item: features[i]),
+        ],
+      ],
     );
   }
 }
 
 class _FeatureItem {
-  final IconData icon;
-  final String label;
-  final String description;
-  final Color color;
-  final List<Color> gradientColors;
-
   const _FeatureItem({
     required this.icon,
     required this.label,
     required this.description,
     required this.color,
-    required this.gradientColors,
   });
+
+  final IconData icon;
+  final String label;
+  final String description;
+  final Color color;
 }
 
-class _FeatureCard extends StatelessWidget {
+class _FeatureRow extends StatelessWidget {
+  const _FeatureRow({required this.item});
+
   final _FeatureItem item;
-  final bool compact;
-  const _FeatureCard({required this.item, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final iconColor =
-        ThemeData.estimateBrightnessForColor(item.gradientColors.first) ==
-                Brightness.dark
-            ? colors.onPrimary
-            : colors.onSurface;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        compact ? 10 : 12,
-        compact ? 8 : 10,
-        compact ? 10 : 12,
-        compact ? 8 : 10,
-      ),
-      decoration: BoxDecoration(
-        color: item.color.withValuesCompat(alpha: 0.06),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: item.color.withValuesCompat(alpha: 0.15),
-          width: 1.2,
+    return Row(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: item.color.withValuesCompat(alpha: 0.14),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Icon(item.icon, size: 24, color: item.color),
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          Container(
-            width: compact ? 40 : 42,
-            height: compact ? 40 : 42,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: item.gradientColors,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: [
-                BoxShadow(
-                  color: item.color.withValuesCompat(alpha: 0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.label,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.onSurface,
                 ),
-              ],
-            ),
-            child: Icon(item.icon, size: compact ? 18 : 20, color: iconColor),
+              ),
+              Text(
+                item.description,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            item.label,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontSize: compact ? 11 : 12,
-              fontWeight: FontWeight.w700,
-              color: item.color,
-              height: 1.15,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            item.description,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: compact ? 9.4 : 10,
-              color: colors.onSurfaceVariant,
-              height: 1.15,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

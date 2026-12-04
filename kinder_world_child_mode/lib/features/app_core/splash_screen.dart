@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/theme/app_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -309,67 +310,70 @@ class _SplashBranding extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appName = AppLocalizations.of(context)!.appTitle;
+    final baseStyle = TextStyle(
+      fontSize: layout.titleFontSize,
+      fontWeight: FontWeight.w700,
+      height: 1.25,
+    );
+    const gradient = LinearGradient(
+      colors: [
+        Color(0xFFD9489F),
+        Color(0xFF6F66E0),
+        Color(0xFF2E8FE8),
+        Color(0xFF2FA85A),
+        Color(0xFFC79A12),
+        Color(0xFFE2703F),
+      ],
+    );
+
+    // White outline drawn as hard shadows around the letters. A stroked copy
+    // of the text filled the gaps between letters and read as a white box.
+    final outline = layout.titleStrokeWidth / 2.4;
+    final outlineShadows = <Shadow>[
+      for (var i = 0; i < 12; i++)
+        Shadow(
+          color: Colors.white,
+          blurRadius: 1.5,
+          offset: Offset(
+            outline * math.cos(i * math.pi / 6),
+            outline * math.sin(i * math.pi / 6),
+          ),
+        ),
+    ];
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            if (kDebugMode)
-              ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                child: Text(
-                  'Kinder World',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValuesCompat(alpha: 0.95),
-                    fontSize: layout.titleFontSize,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1,
-                    height: 1,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(
+                appName,
+                maxLines: 1,
+                style: baseStyle.copyWith(
+                  color: Colors.white,
+                  shadows: outlineShadows,
+                ),
+              ),
+              ExcludeSemantics(
+                // The mask's bounds are the text's own box, so the rainbow
+                // always spans the letters in both text directions. A shader
+                // set on the text paint is positioned in screen space.
+                child: ShaderMask(
+                  blendMode: BlendMode.srcIn,
+                  shaderCallback: gradient.createShader,
+                  child: Text(
+                    appName,
+                    maxLines: 1,
+                    style: baseStyle.copyWith(color: Colors.white),
                   ),
                 ),
               ),
-            Text(
-              'Kinder World',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                foreground: Paint()
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = layout.titleStrokeWidth
-                  ..color = Colors.white,
-                fontSize: layout.titleFontSize,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1,
-                height: 1,
-              ),
-            ),
-            ShaderMask(
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color(0xFFE98BC8),
-                  Color(0xFF8F89E7),
-                  Color(0xFF77B8FF),
-                  Color(0xFF8BE18A),
-                  Color(0xFFF1DA75),
-                  Color(0xFFF3A281),
-                ],
-              ).createShader(bounds),
-              child: Text(
-                'Kinder World',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: layout.titleFontSize,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1,
-                  height: 1,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         SizedBox(height: layout.taglineSpacing),
         Text(
@@ -445,11 +449,18 @@ class _AnimatedAssetState extends State<_AnimatedAsset>
     _controller = AnimationController(
       vsync: this,
       duration: widget.animation.duration,
-    )..repeat(reverse: true);
+    );
     _curvedAnimation = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeInOut,
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 0.5 is the middle of the float: the picture sits where it belongs.
+    _controller.loopUnlessReduced(context, reverse: true, rest: 0.5);
   }
 
   @override
@@ -571,9 +582,10 @@ class _SplashLayout {
       bookTop: height * 0.15,
       bookLeft: width * 0.07,
       bookWidth: width * 0.16,
-      book2Top: height * 0.65,
-      book2Left: width * 0.33,
-      book2Width: width * 0.15,
+      // Kept clear of the wordmark; it used to sit behind the app name.
+      book2Top: height * 0.56,
+      book2Left: width * 0.05,
+      book2Width: width * 0.14,
       starTop: height * 0.13,
       starLeft: width * 0.6,
       starWidth: starWidth,

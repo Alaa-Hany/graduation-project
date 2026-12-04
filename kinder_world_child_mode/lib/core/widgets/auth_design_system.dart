@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kinder_world/core/localization/app_localizations.dart';
 import 'package:kinder_world/core/theme/theme_extensions.dart';
 import 'package:kinder_world/core/utils/color_compat.dart';
 
@@ -271,9 +272,10 @@ class AuthSecondaryButton extends StatelessWidget {
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class AuthOrDivider extends StatelessWidget {
-  final String label;
+  /// Defaults to the localized "or".
+  final String? label;
 
-  const AuthOrDivider({super.key, this.label = 'OR'});
+  const AuthOrDivider({super.key, this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -287,12 +289,11 @@ class AuthOrDivider extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            label,
+            label ?? AppLocalizations.of(context)!.orLabel,
             style: textTheme.labelSmall?.copyWith(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
               color: auth.textHint,
-              letterSpacing: 1.5,
             ),
           ),
         ),
