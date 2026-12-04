@@ -37,12 +37,21 @@ String adminPlanLabel(String plan, AppLocalizations l10n) {
 }
 
 /// An API timestamp in the app language ("17 نوفمبر، 9:30 ص"), not ISO.
-/// Text that doesn't parse comes back as it was.
+/// Digits stay Western in Arabic too, like every other admin number (intl
+/// would write ١٧). Text that doesn't parse comes back as it was.
 String adminDateLabel(BuildContext context, String raw,
     {bool withTime = true}) {
   final date = DateTime.tryParse(raw)?.toLocal();
   if (date == null) return raw;
   final locale = Localizations.localeOf(context).toLanguageTag();
   final day = withTime ? DateFormat.MMMd(locale) : DateFormat.yMMMd(locale);
-  return withTime ? day.add_jm().format(date) : day.format(date);
+  final text = withTime ? day.add_jm().format(date) : day.format(date);
+  return _westernDigits(text);
+}
+
+/// ٠١٢٣٤٥٦٧٨٩ → 0123456789; everything else is kept.
+String _westernDigits(String text) {
+  return String.fromCharCodes(text.runes.map(
+    (c) => c >= 0x0660 && c <= 0x0669 ? c - 0x0660 + 0x30 : c,
+  ));
 }

@@ -714,6 +714,11 @@ commit, then show in the browser.
   - Picked by file name: not listened to by Claude. Owner to listen and
     swap any that feel wrong.
   - Test: `test/sound_assets_test.dart` (4 tests).
+- Admin dates, Western digits (2026-12-04, owner's call):
+  - `adminDateLabel` now writes 17 نوفمبر instead of ١٧ نوفمبر, so dates
+    match every other admin number. Month names and ص/م stay Arabic.
+    Covers every admin screen that shows a date.
+  - Test: `test/admin_date_label_test.dart` (4 tests).
 - Backend (not this branch): registration fails with 503 because the Brevo API
   key is disabled ("API Key is not enabled").
 - Test data left on the live site during the audit: child "شش" (id 12) has one
